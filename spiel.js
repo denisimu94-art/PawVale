@@ -10,6 +10,7 @@ import {ladeFigur} from './figur.js';
 import {ladeHund} from './hund.js';
 import {hundAktion, GR} from './aktion.js';
 import {spielzeugKiste} from './spielzeug.js';
+import {draussen} from './garten.js';
 
 const $ = id => document.getElementById(id);
 const rd = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
@@ -19,6 +20,7 @@ document.body.prepend(rd.domElement);
 const szene = new THREE.Scene(); szene.background = new THREE.Color(0xf6ecdc);
 const kamera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
 lichter(szene, rd);
+const garten = draussen(); szene.add(garten);          // statt eines leeren Rands steht das Haus im Garten
 
 /* ---------- Zimmer: das Wohnzimmer sofort, die anderen nach und nach im Hintergrund ---------- */
 const BAUER = {wohnen:baueRaum, kueche:baueKueche, schlaf:baueSchlaf, bad:baueBad}, zimmerAlle = {}, backen = [];
@@ -33,8 +35,8 @@ baue('wohnen'); lichtFertig(zimmerAlle.wohnen); backen.length=0;
 let ort='wohnen', hier=zimmerAlle.wohnen;
 const warm = window.claude?.hot?.data || {}, S0=hier.start;
 const ich = {x:warm.x??S0.x, z:warm.z??S0.z, w:warm.w??S0.w};
-const sicht = {w:warm.sw??0.30, h:warm.sh??0.50, d:warm.sd??6.9};
-const HUND = {x:-0.5, z:0.55, y:0.022, w:0.6, v:0, geh:0, ort:'wohnen', platz:null};
+const sicht = {w:warm.sw??0.66, h:warm.sh??0.50, d:warm.sd??6.9};
+const HUND = {x:-0.55, z:-0.45, y:0.022, w:0.6, v:0, geh:0, ort:'wohnen', platz:null};
 
 /* ---------- Laufen und Anstoßen ---------- */
 const RI = 0.26, winkel = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -59,7 +61,7 @@ function nahAn(an){ if(an===nah) return; if(an && HUND.ort!==ort){ meldung('Dein
   if(an){ vorSicht={...sicht}; sicht.w=HUND.w+0.5; sicht.h=0.2; sicht.d=2.2; } else Object.assign(sicht, vorSicht); }
 hundKnopf.addEventListener('click', () => nahAn(!nah));
 const WO={wohnen:'im Wohnzimmer',kueche:'in der Küche',bad:'im Bad',schlaf:'im Schlafzimmer'};
-function betrete(name){ hier=baue(name); ort=name; if(hier.licht){ lichtFertig(hier); backen.splice(backen.indexOf(hier),1); } for(const n in zimmerAlle) zimmerAlle[n].haus.visible = n===name; hunde?.neuerRaum(); }
+function betrete(name){ hier=baue(name); ort=name; garten.haus(hier.B,hier.T); if(hier.licht){ lichtFertig(hier); backen.splice(backen.indexOf(hier),1); } for(const n in zimmerAlle) zimmerAlle[n].haus.visible = n===name; hunde?.neuerRaum(); }
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
 const fehlt = (was) => e => { $('lade').hidden=false; $('lade').textContent = was+' konnte nicht geladen werden. Bitte die Seite neu öffnen.'; console.error(e); };
 Promise.all([ladeFigur().then(f => { figur=f; szene.add(f.objekt); }).catch(fehlt('Die Figur')),
@@ -83,15 +85,15 @@ cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); fin
 cv.addEventListener('pointermove', e => { const a=finger.get(e.pointerId); if(!a) return; if(tippStart&&Math.hypot(e.clientX-tippStart.x,e.clientY-tippStart.y)>9) tippStart=null;
   if(finger.size===1){ sicht.w -= (e.clientX-a[0])*0.0065; sicht.h = THREE.MathUtils.clamp(sicht.h+(e.clientY-a[1])*0.005, nah?0.02:0.16, 1.3); }
   finger.set(e.pointerId,[e.clientX,e.clientY]);
-  if(finger.size===2){ const [p,q]=[...finger.values()], d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(abstand) sicht.d=THREE.MathUtils.clamp(sicht.d*abstand/d, nah?1.1:2.6, 13); abstand=d; }
+  if(finger.size===2){ const [p,q]=[...finger.values()], d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(abstand) sicht.d=THREE.MathUtils.clamp(sicht.d*abstand/d, nah?1.1:2.6, 11); abstand=d; }
   if(!tippStart) tipp.style.opacity=0; });
 cv.addEventListener('pointerup', e => { if(tippStart&&performance.now()-tippStart.t<400&&!wechsel){ const w=getippt(e.clientX,e.clientY); if(w==='kiste') spielzeug.tippKiste(); else if(w) spielzeug.tippSpielzeug(w); if(w) tipp.style.opacity=0; } tippStart=null; });
 for(const n of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(n, e => { finger.delete(e.pointerId); abstand=0; });
-cv.addEventListener('wheel', e => { e.preventDefault(); sicht.d=THREE.MathUtils.clamp(sicht.d*(1+e.deltaY*0.001), nah?1.1:2.6, 13); }, {passive:false});
+cv.addEventListener('wheel', e => { e.preventDefault(); sicht.d=THREE.MathUtils.clamp(sicht.d*(1+e.deltaY*0.001), nah?1.1:2.6, 11); }, {passive:false});
 addEventListener('keydown', e => { tasten[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { tasten[e.code]=false; });
 addEventListener('blur', () => { for(const k in tasten) tasten[k]=false; los(); });
-function groesse(){ const w=innerWidth, h=innerHeight; rd.setSize(w,h); kamera.aspect=w/h; kamera.fov = w<h ? 52 : 40; kamera.updateProjectionMatrix(); }
+function groesse(){ const w=innerWidth, h=innerHeight; rd.setSize(w,h); rd.domElement.style.width='100%'; rd.domElement.style.height='100%'; kamera.aspect=w/h; kamera.fov = w<h ? 52 : 40; kamera.updateProjectionMatrix(); }
 addEventListener('resize', groesse); groesse();
 
 /* ---------- durch die Tür ---------- */
@@ -114,7 +116,8 @@ function bildschritt(dt){
     ich.x += vx*v; ich.z += vz*v; frei(hier,ich,RI); tempo = dt>0 ? Math.hypot(ich.x-ax, ich.z-az)/dt : 0;
     ich.w += winkel(Math.atan2(vx,vz)-ich.w)*Math.min(1,dt*12);
     for(const t of hier.tueren){ const [nx,nz]=t.n;    // n zeigt durch die Tür nach draußen
-      if(Math.abs(nx ? ich.z-t.z : ich.x-t.x)<0.5 && (t.x-ich.x)*nx+(t.z-ich.z)*nz<0.5 && vx*nx+vz*nz>0.35*l) wechsel={t:0, nach:t.nach}; } }
+      if(Math.abs(nx ? ich.z-t.z : ich.x-t.x)<0.5 && (t.x-ich.x)*nx+(t.z-ich.z)*nz<0.5 && vx*nx+vz*nz>0.35*l) wechsel={t:0, nach:t.nach}; }
+    const ht=hier.haustuer; if(ht && Math.hypot(ht.x-ich.x,ht.z-ich.z)<0.62 && vx*ht.n[0]+vz*ht.n[1]>0.5*l){ if(meldeT<=0) meldung('Nach draußen geht es bald 🌳'); } }
   if(figur){ figur.objekt.position.set(ich.x,0.022,ich.z); figur.objekt.rotation.y=ich.w; figur.animiere(dt,tempo,ich.w); figur.objekt.visible=!nah; }
   spielzeug.schritt(dt); hunde?.schritt(dt);
   if(nah && HUND.ort!==ort) nahAn(false);

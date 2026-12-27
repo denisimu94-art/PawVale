@@ -1,6 +1,6 @@
 // Das Badezimmer, mit dem Pflegeschrank für den Hund (Bürste, Kamm, Shampoo)
 import * as THREE from 'three';
-import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel} from './bau.js';
+import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,weben,stoffMat} from './bau.js';
 import {werk,fliesen,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,TON,WEISS} from './werk.js';
 
 const B=2.6, T=2.4, METALL=0xc6ced2;
@@ -24,7 +24,7 @@ export function baueBad(scene){
     t(rbox(0.20,0.026,0.98,0.010), HOLZ_H, {p:[0.62,0.700,0]}); t(zyl(0.036,0.036,0.085,18), CREME, {p:[0.62,0.755,-0.16]}); t(kugel(0.013,8,8), 0xffc46a, {p:[0.62,0.815,-0.16], s:[0.8,1.6,0.8], m:'glanz'}); t(rbox(0.085,0.034,0.055,0.016), 0xf2a9bd, {p:[0.62,0.73,0.15], m:'glanz'});
     t(zyl(0.018,0.022,0.86,12), GOLD, {p:[-1.08,0.43,-0.10], m:'glanz'}); t(zyl(0.06,0.07,0.025,22), GOLD, {p:[-1.08,0.012,-0.10], m:'glanz'}); t(schlauch([[-1.08,0.85,-0.10],[-1.07,0.99,-0.09],[-0.95,1.02,-0.06],[-0.86,0.90,-0.03]],0.019,20,8), GOLD, {m:'glanz'}); for(const a of [-1,1]) t(kugel(0.027,12,9), WEISS, {p:[-1.08+a*0.065,0.82,-0.10], m:'glanz'}); t(zyl(0.009,0.009,0.14,8), GOLD, {p:[-1.08,0.82,-0.10], r:[0,0,Math.PI/2], m:'glanz'});
     block(x-0.06,z-0.2,2.08,1.4); fleck(x,z,2.4,1.5); }
-  { const tex=bild(512,512,(c,w)=>{ const m=w/2, k=(r,f)=>{ c.fillStyle=f; c.beginPath(); c.arc(m,m,r,0,7); c.fill(); }; c.fillStyle='#9db592'; c.fillRect(0,0,w,w); k(256,'#9db592'); k(226,'#f6ecd8'); k(150,'#ecb497'); k(134,'#f6ecd8'); for(let i=0;i<12;i++){ const a=i/12*6.283; c.fillStyle=i%2?'#e39b72':'#d98a6c'; for(let q=0;q<5;q++){ const b=q*1.257; c.beginPath(); c.arc(m+Math.cos(a)*188+Math.cos(b)*11,m+Math.sin(a)*188+Math.sin(b)*11,8.5,0,7); c.fill(); } c.fillStyle='#f7d58a'; c.beginPath(); c.arc(m+Math.cos(a)*188,m+Math.sin(a)*188,6,0,7); c.fill(); } for(let i=0;i<6;i++){ const a=i/6*6.283; c.fillStyle='#dd8d70'; c.beginPath(); c.ellipse(m+Math.cos(a)*52,m+Math.sin(a)*52,42,28,a,0,7); c.fill(); } k(24,'#f4cd7c'); for(let i=0;i<16000;i++){ c.fillStyle=wuerfel()<.5?'rgba(255,255,255,.2)':'rgba(120,76,48,.1)'; c.fillRect(wuerfel()*w,wuerfel()*w,2,3); } });
+  { const tex=bild(1024,1024,(c)=>{ const w=512, m=w/2; c.scale(2,2); const k=(r,f)=>{ c.fillStyle=f; c.beginPath(); c.arc(m,m,r,0,7); c.fill(); }; c.fillStyle='#9db592'; c.fillRect(0,0,w,w); k(256,'#9db592'); k(226,'#f6ecd8'); k(150,'#ecb497'); k(134,'#f6ecd8'); for(let i=0;i<12;i++){ const a=i/12*6.283; c.fillStyle=i%2?'#e39b72':'#d98a6c'; for(let q=0;q<5;q++){ const b=q*1.257; c.beginPath(); c.arc(m+Math.cos(a)*188+Math.cos(b)*11,m+Math.sin(a)*188+Math.sin(b)*11,8.5,0,7); c.fill(); } c.fillStyle='#f7d58a'; c.beginPath(); c.arc(m+Math.cos(a)*188,m+Math.sin(a)*188,6,0,7); c.fill(); } for(let i=0;i<6;i++){ const a=i/6*6.283; c.fillStyle='#dd8d70'; c.beginPath(); c.ellipse(m+Math.cos(a)*52,m+Math.sin(a)*52,42,28,a,0,7); c.fill(); } k(24,'#f4cd7c'); weben(c,w,w,'flor',0.52); });
     W.teppich(-0.10,0.35,1.75,1.75,tex,0.018,0x8ba381,true); }
 
   /* ---------- Waschtisch mit Spiegel ---------- */

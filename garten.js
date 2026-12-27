@@ -51,6 +51,34 @@ export function ausblick(w,h,versatz=0,yMitte=1.7){
     }`});
   return new THREE.Mesh(new THREE.PlaneGeometry(w,h),m); }
 
+/* Rund ums Haus: Wiese, Blumen, Zaun, Büsche, Bäume, Himmel. Ein einziges Bild, das nur dort gerechnet wird, wo kein Zimmer ist */
+export function draussen(){
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0, 3,-1,0, -1,3,0]),3));
+  const m=new THREE.ShaderMaterial({depthWrite:false, uniforms:{uA:{value:atlas},uZeit:zeit,uHaus:{value:new THREE.Vector2(4.8,4.1)}}, vertexShader:`varying vec3 vD; void main(){ vec4 v=inverse(projectionMatrix)*vec4(position.xy,1.,1.); vD=(inverse(viewMatrix)*vec4(v.xyz/v.w,0.)).xyz; gl_Position=vec4(position.xy,.99999,1.); }`,
+    fragmentShader:`uniform sampler2D uA; uniform float uZeit; uniform vec2 uHaus; varying vec3 vD;
+    float hz(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); } float wo(vec2 p){ return ra(p)*.5+ra(p*2.1+7.)*.3+ra(p*4.3+3.)*.2; }
+    const float G=-.16;
+    // Kulisse als Kasten ums Haus: hintere Wand, von innen gesehen
+    vec4 ring(vec3 o,vec3 d,float s,float breit,float hoch,float band,float weh){ vec2 b=uHaus+s, t2=(sign(d.xz)*b-o.xz)/d.xz; float t=min(t2.x,t2.y); if(t<0.) return vec4(0.); vec3 q=o+d*t; if(abs(q.x)>b.x+.01||abs(q.z)>b.y+.01) return vec4(0.); float v=(q.y-G)/hoch; if(v<0.||v>.995) return vec4(0.);
+      float u=t2.x<t2.y?q.z*sign(d.x)+40.:q.x*-sign(d.z); u+=s*.37+sin(uZeit*.9+u*1.7+s)*weh*v*v; vec4 c=texture2D(uA,vec2(u/breit,1.-(band+1.-v*.992-.004)/4.)); return c; }
+    void main(){ vec3 o=cameraPosition, d=normalize(vD); vec3 c=mix(vec3(.90,.95,.95),vec3(.56,.78,.93),smoothstep(-.02,.50,d.y));
+      vec2 w=d.xz/max(d.y+.22,.05); float wk=smoothstep(.50,.74,wo(w*.55+vec2(uZeit*.006,2.))); c=mix(c,vec3(1.,.995,.98),wk*.92*smoothstep(-.05,.10,d.y));
+      vec4 f=ring(o,d,17.,15.,6.2,3.,.0); c=mix(c,mix(f.rgb,vec3(.88,.94,.90),.24),f.a);
+      if(d.y<0.){ float t=(G-o.y)/d.y; vec3 q=o+d*t; vec2 a=abs(q.xz)-uHaus; float ab=length(max(a,0.))+min(max(a.x,a.y),0.); if(max(a.x,a.y)<17.){ float n=wo(q.xz*.8), k=wo(q.xz*vec2(3.1,2.7)+5.), naeh=smoothstep(26.,9.,t); vec3 g=mix(vec3(.50,.68,.33),vec3(.69,.82,.45),n*.65+k*.35);
+          float halm=ra(q.xz*vec2(31.,23.))*.6+ra(q.xz*vec2(13.,17.)+3.)*.4; g*=mix(1.,.86+.26*halm,naeh);
+          vec2 z=floor(q.xz*2.6), r=vec2(hz(z),hz(z+7.3)); float l=length(fract(q.xz*2.6)-.25-.5*r), gr=.10+.05*r.y; float da=step(.80,hz(z+3.1))*smoothstep(.35,.62,wo(q.xz*.35+9.)+.12); float bl=.72+.28*cos(atan(fract(q.x*2.6)-.25-.5*r.x,fract(q.z*2.6)-.25-.5*r.y)*5.); vec3 bf=r.x<.45?vec3(1.,.99,.94):r.x<.72?vec3(.98,.72,.78):vec3(.99,.84,.45); g=mix(g,g*.80,da*smoothstep(gr*1.9,gr,l)*.7); g=mix(g,bf,da*smoothstep(gr*bl+.02,gr*bl-.01,l)); g=mix(g,vec3(.96,.76,.30),da*smoothstep(gr*.36,gr*.26,l)*step(r.x,.72));
+          // Trittsteine von der Haustür zum Zaun, Beet und Schatten am Haus
+          vec2 st_=vec2(q.x+.10+.16*sin(q.z*1.3),q.z+uHaus.y); if(st_.y<-.35&&st_.y>-6.2){ float i=floor(st_.y/.78), e=length((vec2(st_.x+(hz(vec2(i,2.))-.5)*.22,(fract(st_.y/.78)-.5)*.78))/vec2(.46,.31))+.10*(ra(q.xz*4.)-.5); vec3 s=mix(vec3(.80,.76,.69),vec3(.90,.87,.80),k); g=mix(g,g*.70,smoothstep(1.22,1.0,e)); g=mix(g,s*(.92+.12*halm),smoothstep(1.02,.95,e)); }
+          g*=mix(.50,1.,smoothstep(-.02,1.0,ab)); g*=mix(.82,1.,smoothstep(.0,2.6,length(max(vec2(q.x-uHaus.x*.2,q.z+uHaus.y*.1)*vec2(1.,1.)-uHaus,0.)))); g=mix(g,vec3(.84,.91,.76),smoothstep(7.,17.,max(a.x,a.y))*.55); c=g; } }
+      f=ring(o,d,8.6,9.,3.5,2.,.05); c=mix(c,mix(f.rgb*1.03,vec3(.88,.94,.88),.08),f.a);
+      f=ring(o,d,5.9,5.4,1.25,1.,.0); c=mix(c,f.rgb,f.a);
+      f=ring(o,d,5.5,5.2,.86,0.,.03); c=mix(c,f.rgb,f.a);
+      c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.10); c=mix(c,vec3(.95,.95,.86),.09);      // etwas zurückgenommen, damit das Zimmer im Mittelpunkt bleibt
+      gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(2.2)),1.);
+      #include <colorspace_fragment>
+    }`});
+  const n=new THREE.Mesh(g,m); n.frustumCulled=false; n.renderOrder=0.5; n.haus=(B,T)=>m.uniforms.uHaus.value.set(B+0.21,T+0.21); return n; }
+
 /* Blick durch einen offenen Durchgang ins Nachbarzimmer: Boden, Wände und ein helles Fenster hinten, mit echter Tiefe */
 export function durchblick(w,h,{wand='#f3e8d6',boden='#b98455',sockel='#a9bd9c',fliesen=0}={}){
   const f=x=>{ const c=new THREE.Color(x).convertLinearToSRGB(); return new THREE.Vector3(c.r,c.g,c.b); };

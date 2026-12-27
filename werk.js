@@ -1,6 +1,6 @@
 // Gemeinsames Werkzeug für alle Zimmer: Wände mit echten Öffnungen, Fenster, Durchgänge, Boden, Pflanzen, Möbel
 import * as THREE from 'three';
-import {teil,roh,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,istHolz,netz,zeit,MAT,OBERFLAECHE} from './bau.js';
+import {teil,roh,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,istHolz,netz,zeit,keder,weben,stoffMat,relief,STOFFE,HELL} from './bau.js';
 import {ausblick,durchblick} from './garten.js';
 
 export const HOCH=3.0;
@@ -78,7 +78,7 @@ export function werk(scene, B, T, wandFarbe=WAND, {sockel=SALBEI, sockelH=0.98, 
     if(vorhang){ const yo=y+h/2+0.24, yu=vorhang==='lang'?0.10:y-h/2-0.24, l=yo-yu;
       q(zyl(0.021,0.021,w+1.0,10), HOLZ, {p:[u,yo,0.135], r:[0,0,Math.PI/2]}); for(const k of [-1,1]){ q(kugel(0.045,14,10), HOLZ, {p:[u+k*(w/2+0.52),yo,0.135]}); q(rbox(0.03,0.05,0.13,0.01), HOLZ, {p:[u+k*(w/2+0.40),yo,0.065]}); }
       for(const k of [-1,1]){ const aussen=u+k*(w/2+0.42), n=30, m=18, P=[],C=[],V=[], N=[]; const pkt=(i,j)=>{ const a=i/n, t=j/m, tb=0.60, eng=t<tb?1-0.60*Math.pow(t/tb,1.6):0.40+0.30*Math.pow((t-tb)/(1-tb),0.7), br=0.52*eng, x=aussen-k*(a*br+0.02*(1-eng)), f=Math.sin(a*Math.PI*2*5.5+0.6)*(0.036*eng+0.006)*(0.65+0.35*Math.min(1,t*6)); return [x,yo-0.012-t*l,0.135+f]; };
-        for(let i=0;i<n;i++) for(let j=0;j<m;j++) for(const [a,b] of (k<0?[[i,j],[i,j+1],[i+1,j],[i+1,j],[i,j+1],[i+1,j+1]]:[[i,j],[i+1,j],[i,j+1],[i,j+1],[i+1,j],[i+1,j+1]])){ const p=pkt(a,b); P.push(...s.o(...p)); F.set(LEINEN); C.push(F.r,F.g,F.b); V.push(a/n*1.6,b/m);
+        for(let i=0;i<n;i++) for(let j=0;j<m;j++) for(const [a,b] of (k<0?[[i,j],[i,j+1],[i+1,j],[i+1,j],[i,j+1],[i+1,j+1]]:[[i,j],[i+1,j],[i,j+1],[i,j+1],[i+1,j],[i+1,j+1]])){ const p=pkt(a,b); P.push(...s.o(...p)); F.set(LEINEN); C.push(F.r,F.g,F.b); V.push(a/n*1.7,b/m*3.1);
           const e=0.01, p1=pkt(a+e,b), p2=pkt(a,b+e), ax=(p1[0]-p[0]),az=p1[2]-p[2], nx=-az*k*-1, nz=Math.abs(ax), L=Math.hypot(nx,nz)||1, wn=s.n, tu=s.o(1,0,0).map((v,q_)=>v-s.o(0,0,0)[q_]); N.push((tu[0]*nx+wn[0]*nz)/L,0,(tu[2]*nx+wn[2]*nz)/L); }
         const g2=new THREE.BufferGeometry(); g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g2.setAttribute('normal',new THREE.Float32BufferAttribute(N,3)); g2.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g2.setAttribute('uv',new THREE.Float32BufferAttribute(V,2)); roh(s.w,g2,'vorhang');
         for(let i=0;i<6;i++) q(ring(0.034,0.007,14,5), HOLZ_D, {p:[aussen-k*(0.03+i*0.092),yo,0.135], r:[0,Math.PI/2,0]});
@@ -101,12 +101,32 @@ export function werk(scene, B, T, wandFarbe=WAND, {sockel=SALBEI, sockelH=0.98, 
     const [x,,zz]=s.o(u,0,0); return {x,z:zz,n:[-s.n[0],-s.n[2]]};
   }
 
+  /* ---------- Haustür: schweres Holz, Glas mit Blick in den Garten, Fußmatte ---------- */
+  function haustuer(seite,u){ const q=an(seite), s=seiten[seite], w=1.04, h=2.2, tief=0.16, t=-0.075;
+    loch[seite].push({u0:u-w/2,u1:u+w/2,y0:-0.01,y1:h,rahmen:0.13}); fensterLicht.push([...s.o(u,1.55,0.02),...s.n,0.8,0.9]);
+    const g=ausblick(0.80,1.24,u+({hinten:0,links:9,rechts:18,vorne:27})[seite],1.44); g.position.set(...s.o(u,1.44,-tief+0.02)); g.rotation.y=s.a; s.w.add(g);
+    for(const k of [-1,1]){ q(rbox(0.03,h,tief,0.004), HOLZ_D, {p:[u+k*(w/2-0.012),h/2,-tief/2]}); q(rbox(0.15,h+0.06,0.065,0.016), HOLZ, {p:[u+k*(w/2+0.06),h/2+0.02,0.030]}); q(rbox(0.18,0.20,0.08,0.016), HOLZ, {p:[u+k*(w/2+0.06),0.10,0.032]}); }
+    q(rbox(w,0.03,tief,0.004), HOLZ_D, {p:[u,h-0.012,-tief/2]}); q(rbox(w+0.36,0.16,0.075,0.018), HOLZ, {p:[u,h+0.08,0.034]}); q(rbox(w+0.46,0.045,0.12,0.014), HOLZ_H, {p:[u,h+0.175,0.052]}); teil(zimmer, rbox(w,0.035,0.24,0.008), HOLZ_D, {p:[...s.o(u,0.012,-0.05)], r:[0,s.a,0]});
+    // Türblatt: Rahmen, sechs Scheiben, zwei Füllungen
+    for(const k of [-1,1]) q(rbox(0.135,h-0.05,0.055,0.012), HOLZ_H, {p:[u+k*(w/2-0.092),h/2,t]}); for(const [y,b] of [[2.115,0.13],[0.80,0.13],[0.115,0.20]]) q(rbox(w-0.28,b,0.055,0.012), HOLZ_H, {p:[u,y,t]});
+    q(rbox(0.036,1.24,0.04,0.010), HOLZ_H, {p:[u,1.455,t]}); for(const y of [1.28,1.67]) q(rbox(0.78,0.036,0.04,0.010), HOLZ_H, {p:[u,y,t]});
+    q(rbox(0.09,0.54,0.05,0.010), HOLZ_H, {p:[u,0.475,t]}); for(const k of [-1,1]){ q(rbox(0.36,0.54,0.022,0.004), HOLZ, {p:[u+k*0.20,0.475,t-0.008]}); q(rbox(0.25,0.43,0.036,0.016), HOLZ_T, {p:[u+k*0.20,0.475,t]}); }
+    // Klinke, Schloss, Bänder
+    const kx=u+w/2-0.092; q(rbox(0.045,0.19,0.012,0.006), GOLD, {p:[kx,1.02,t+0.033], m:'glanz'}); q(zyl(0.011,0.011,0.05,10), GOLD, {p:[kx,1.055,t+0.06], r:[Math.PI/2,0,0], m:'glanz'}); q(rbox(0.12,0.020,0.018,0.008), GOLD, {p:[kx-0.045,1.055,t+0.085], m:'glanz'}); q(zyl(0.010,0.010,0.012,10), 0x5a3d22, {p:[kx,0.975,t+0.038], r:[Math.PI/2,0,0]}); for(const y of [0.32,1.10,1.90]) q(zyl(0.014,0.014,0.10,8), GOLD, {p:[u-w/2+0.03,y,t+0.03], m:'glanz'});
+    // Fußmatte mit Pfote
+    const tex=bild(512,320,(c,W,H)=>{ c.fillStyle='#b98f5f'; c.fillRect(0,0,W,H); c.strokeStyle='#7f9a74'; c.lineWidth=26; c.strokeRect(24,24,W-48,H-48); c.fillStyle='#6e4a2c'; const f=(x,y,a,b)=>{ c.beginPath(); c.ellipse(x,y,a,b,0,0,7); c.fill(); }; f(W/2,H/2+26,46,36); f(W/2-54,H/2-18,17,23); f(W/2-20,H/2-46,17,24); f(W/2+20,H/2-46,17,24); f(W/2+54,H/2-18,17,23); weben(c,W,H,'flor',0.62); });
+    const [mx,,mz]=s.o(u,0,0.42), g2=new THREE.PlaneGeometry(1.0,0.60,8,5); g2.rotateX(-Math.PI/2); g2.rotateY(s.a); const m=netz(zimmer,g2,stoffMat(tex,{hoch:0.014,schimmer:0.1,hell:HELL.flor}),mx,0.026,mz); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(1.03,0.024,0.63,0.008), 0x8f6c45, {p:[mx,0.011,mz], r:[0,s.a,0], m:'stoff'});
+    const [x,,z]=s.o(u,0,0); return {x,z,n:[-s.n[0],-s.n[2]]};
+  }
+
   /* ---------- Boden: fein geteilt, damit das weiche Licht darauf liegt ---------- */
-  function boden(tex, d, rau=0.6){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; const f=0.15, nx=Math.ceil(2*B/f), nz=Math.ceil(2*T/f), g=new THREE.PlaneGeometry(2*B,2*T,nx,nz); g.rotateX(-Math.PI/2); const P=g.attributes.position, V=g.attributes.uv; for(let i=0;i<P.count;i++) V.setXY(i,P.getX(i)*d[0],P.getZ(i)*d[1]);
-    const m=netz(zimmer,g,new THREE.MeshStandardMaterial({map:tex, roughness:rau})); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(B*2+0.42,0.28,T*2+0.42,0.05), HOLZ_D, {p:[0,-0.155,0]}); return m; }
-  function teppich(x,z,w,d,tex,y=0.022,rand=0xe8d9bf,rundF=false){ const f=0.14, g=rundF?new THREE.CircleGeometry(w/2,56,0):new THREE.PlaneGeometry(w,d,Math.ceil(w/f),Math.ceil(d/f)); g.rotateX(-Math.PI/2);
-    if(rundF){ const r=new THREE.RingGeometry(0.001,w/2,64,9); r.rotateX(-Math.PI/2); const m=netz(zimmer,r,new THREE.MeshStandardMaterial({map:tex, roughness:0.98}),x,y,z); m.castShadow=false; m.userData.flach=true; teil(zimmer, zyl(w/2+0.012,w/2+0.02,y-0.002,64), rand, {p:[x,y/2-0.001,z], m:'stoff'}); return m; }
-    const m=netz(zimmer,g,new THREE.MeshStandardMaterial({map:tex, roughness:0.98}),x,y,z); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(w+0.035,y,d+0.035,0.008), rand, {p:[x,y/2-0.002,z], m:'stoff'}); return m; }
+  function boden(tex, d, rau=0.6, hell=1){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; const f=0.15, nx=Math.ceil(2*B/f), nz=Math.ceil(2*T/f), g=new THREE.PlaneGeometry(2*B,2*T,nx,nz); g.rotateX(-Math.PI/2); const P=g.attributes.position, V=g.attributes.uv; for(let i=0;i<P.count;i++) V.setXY(i,P.getX(i)*d[0],P.getZ(i)*d[1]);
+    const m=netz(zimmer,g,relief(new THREE.MeshStandardMaterial({map:tex, roughness:rau, color:new THREE.Color(hell,hell,hell)}),0.004)); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(B*2+0.42,0.28,T*2+0.42,0.05), HOLZ_D, {p:[0,-0.155,0]}); return m; }
+  function teppich(x,z,w,d,tex,y=0.022,rand=0xe8d9bf,rundF=false,fransen=''){ const f=0.14, g=rundF?new THREE.CircleGeometry(w/2,56,0):new THREE.PlaneGeometry(w,d,Math.ceil(w/f),Math.ceil(d/f)); g.rotateX(-Math.PI/2);
+    if(rundF){ const r=new THREE.RingGeometry(0.001,w/2,64,9); r.rotateX(-Math.PI/2); const m=netz(zimmer,r,stoffMat(tex,{hoch:0.016,schimmer:0.22,hell:HELL.flor}),x,y,z); m.castShadow=false; m.userData.flach=true; teil(zimmer, zyl(w/2+0.012,w/2+0.02,y-0.002,64), rand, {p:[x,y/2-0.001,z], m:'stoff'}); return m; }
+    const m=netz(zimmer,g,stoffMat(tex,{hoch:0.016,schimmer:0.22,hell:HELL.flor}),x,y,z); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(w+0.035,y,d+0.035,0.008), rand, {p:[x,y/2-0.002,z], m:'stoff'});
+    if(fransen) for(const k of [-1,1]) for(let i=0;i<Math.floor((fransen==='x'?d:w)/0.045);i++){ const u=-(fransen==='x'?d:w)/2+0.024+i*0.045, l=0.085+wuerfel()*0.02, q=(wuerfel()-0.5)*0.35; teil(zimmer, zyl(0.0045,0.011,l,5), 0xf1e2c8, fransen==='x'?{p:[x+k*(w/2+l/2),0.012,z+u], r:[q,0,k*Math.PI/2], m:'stoff'}:{p:[x+u,0.012,z+k*(d/2+l/2)], r:[-k*Math.PI/2,0,q], m:'stoff'}); }
+    return m; }
 
   /* ---------- Sonnenlicht, das durchs Fenster auf den Boden fällt (mit Sprossen und wackelnden Blätterschatten) ---------- */
   const sonnen=[];
@@ -149,21 +169,24 @@ export function werk(scene, B, T, wandFarbe=WAND, {sockel=SALBEI, sockelH=0.98, 
     for(const a of [-1,1]){ t(kugel(0.018*gr,8,6), 0x2c1c12, {p:[a*0.055*gr,0.34*gr,0.172*gr], m:'glanz'}); t(kugel(0.08*gr,12,8), 0xf7c22c, {p:[a*0.145*gr,0.14*gr,-0.02*gr], s:[0.35,0.65,1], m:'glanz'}); } };
 
   /* ---------- Möbel, die mehrere Zimmer brauchen ---------- */
-  const muster=(grund,f,art,wdh)=>bild(256,256,(c,w)=>{ c.fillStyle=grund; c.fillRect(0,0,w,w); c.strokeStyle=f; c.fillStyle=f; c.lineWidth=5;
-    if(art==='raute') for(let i=-8;i<9;i++){ c.beginPath(); c.moveTo(i*43,0); c.lineTo(i*43+w,w); c.stroke(); c.beginPath(); c.moveTo(i*43,w); c.lineTo(i*43+w,0); c.stroke(); }
-    else if(art==='plus') for(let x=21;x<w;x+=43) for(let y=21;y<w;y+=43){ c.fillRect(x-9,y-2.5,18,5); c.fillRect(x-2.5,y-9,5,18); }
-    else for(let x=32;x<w;x+=64) for(let y=32;y<w;y+=64) for(let k=0;k<4;k++){ const a=k*1.571; c.beginPath(); c.ellipse(x+Math.cos(a)*9,y+Math.sin(a)*9,9,5,a,0,7); c.fill(); }
-    for(let i=0;i<5200;i++){ c.fillStyle=wuerfel()<0.5?'rgba(255,255,255,.20)':'rgba(100,70,50,.10)'; c.fillRect(wuerfel()*w,wuerfel()*w,2,2); } },{wdh});
-  function kissen(x,y,z,w,kipp,tex,gr=1){ const g=new THREE.SphereGeometry(0.33,24,18), p=g.attributes.position;
+  const muster=(grund,f,art,wdh)=>bild(512,512,(c,w)=>{ c.fillStyle=grund; c.fillRect(0,0,w,w); c.strokeStyle=f; c.fillStyle=f; c.lineWidth=11; const k=w/6;
+    if(art==='raute') for(let i=-8;i<9;i++){ c.beginPath(); c.moveTo(i*k,0); c.lineTo(i*k+w,w); c.stroke(); c.beginPath(); c.moveTo(i*k,w); c.lineTo(i*k+w,0); c.stroke(); }
+    else if(art==='plus') for(let x=k/2;x<w;x+=k) for(let y=k/2;y<w;y+=k){ c.fillRect(x-18,y-5,36,10); c.fillRect(x-5,y-18,10,36); }
+    else for(let x=64;x<w;x+=128) for(let y=64;y<w;y+=128) for(let q=0;q<4;q++){ const a=q*1.571; c.beginPath(); c.ellipse(x+Math.cos(a)*18,y+Math.sin(a)*18,18,10,a,0,7); c.fill(); }
+    weben(c,w,w,'leinen',0.86); },{wdh});
+  function kissen(x,y,z,w,kipp,tex,gr=1,sx=1,sy=1){ const g=new THREE.SphereGeometry(0.33,24,18), p=g.attributes.position;
     for(let i=0;i<p.count;i++){ const a=p.getX(i)/0.33,b=p.getY(i)/0.33,c=p.getZ(i)/0.33, q=(v)=>Math.sign(v)*Math.pow(Math.abs(v),0.42); p.setXYZ(i,q(a)*0.27*gr*(1-0.07*(1-b*b)),q(b)*0.27*gr*(1-0.07*(1-a*a)),c*0.125*gr*(1-0.6*Math.max(a*a,b*b))); }
     g.computeVertexNormals(); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setXY(i,p.getX(i)*1.7+0.5,p.getY(i)*1.7+0.5);
-    const m=netz(zimmer,g,new THREE.MeshStandardMaterial({map:tex,roughness:0.95}),x,y,z); m.rotation.order='YXZ'; m.rotation.set(kipp,w,0); return m; }
+    const m=netz(zimmer,g,stoffMat(tex),x,y,z); m.rotation.order='YXZ'; m.rotation.set(kipp,w,0); m.scale.set(sx,sy,1);
+    // Naht rundum und eine Falte in der Mitte: Kissen sind weich
+    const P=[]; for(let i=0;i<40;i++){ const a=i/40*Math.PI*2, q=v=>Math.sign(v)*Math.pow(Math.abs(v),0.42), X=q(Math.cos(a)),Y=q(Math.sin(a)); P.push([X*0.27*gr*(1-0.07*(1-Y*Y)),Y*0.27*gr*(1-0.07*(1-X*X)),0]); }
+    const n=new THREE.Euler(kipp,w,0,'YXZ'), e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(n)); teil(zimmer, schlauch(P,0.0075*gr,72,5,true), 0xf0dfc4, {p:[x,y,z], r:[e.x,e.y,e.z], s:[sx,sy,1], m:'stoff'}); return m; }
   // Sofa oder Sessel mit runden Armlehnen; Sitzhöhe 0.50
   function sofa(x,z,w,breite,sitze,f=0xeee4d3){ const t=stelle(zimmer,x,0,z,w), fh=0xf4ecdf, naht=0xd8c9b2;
     for(const a of [-1,1]) for(const b of [-1,1]) t(zyl(0.045,0.03,0.13,12), HOLZ_D, {p:[a*(breite/2-0.13),0.065,b*0.35]});
     t(rbox(breite-0.06,0.24,0.92,0.06), f, {p:[0,0.25,0], m:'stoff'}); t(rbox(breite-0.10,0.66,0.24,0.10,3), f, {p:[0,0.60,-0.36], r:[-0.07,0,0], m:'stoff'});
     for(const a of [-1,1]){ const u=a*(breite/2-0.135); t(rbox(0.24,0.44,0.94,0.07,3), f, {p:[u,0.38,0], m:'stoff'}); t(zyl(0.142,0.142,0.90,22), f, {p:[u+a*0.012,0.60,0], r:[Math.PI/2,0,0], m:'stoff'}); t(kugel(0.142,22,10), f, {p:[u+a*0.012,0.60,0.45], s:[1,1,0.24], m:'stoff'}); t(ring(0.128,0.006,28,5), naht, {p:[u+a*0.012,0.60,0.468]}); t(kugel(0.142,22,10), f, {p:[u+a*0.012,0.60,-0.45], s:[1,1,0.24], m:'stoff'}); }
-    const sw=(breite-0.56)/sitze; for(let i=0;i<sitze;i++){ const u=-(breite-0.56)/2+sw*(i+0.5); t(rbox(sw-0.012,0.19,0.76,0.075,3), fh, {p:[u,0.415,0.085], m:'stoff'}); t(rbox(sw-0.03,0.46,0.20,0.09,3), fh, {p:[u,0.73,-0.215], r:[-0.17,0,0], m:'stoff'}); t(rbox(sw-0.05,0.006,0.02,0.003), naht, {p:[u,0.414,0.462]}); } }
+    const sw=(breite-0.56)/sitze; for(let i=0;i<sitze;i++){ const u=-(breite-0.56)/2+sw*(i+0.5); t(rbox(sw-0.012,0.19,0.76,0.075,3), fh, {p:[u,0.415,0.085], m:'stoff'}); t(rbox(sw-0.03,0.46,0.20,0.09,3), fh, {p:[u,0.73,-0.215], r:[-0.17,0,0], m:'stoff'}); for(const y of [-0.052,0.058]) t(keder(sw-0.014,0.758,0.075), naht, {p:[u,0.415+y,0.085], m:'stoff'}); t(keder(sw-0.036,0.454,0.09), naht, {p:[u,0.73,-0.125], r:[-0.17+Math.PI/2,0,0], m:'stoff'}); } }
   function stehlampe(x,z,h=1.5){ const t=stelle(zimmer,x,0,z); t(dreh([[0,0],[0.19,0],[0.195,0.02],[0.15,0.045],[0.05,0.06],[0.03,0.10],[0,0.10]],28), HOLZ_H); t(dreh([[0.018,0.06],[0.03,0.12],[0.018,0.2],[0.017,h*0.45],[0.03,h*0.48],[0.03,h*0.52],[0.017,h*0.55],[0.016,h-0.18],[0,h-0.18]],14), HOLZ_H); schirm(x,h,z,0.17,0.29,0.32,0.55); rund(x,z,0.22); }
   function schirm(x,y,z,ro,ru,h,hell=0.5){ const n=44,P=[],V=[],I=[],C=[]; for(let j=0;j<=1;j++) for(let i=0;i<=n;i++){ const a=i/n*Math.PI*2, r=(j?ro:ru)*(1+0.022*(i%2)); P.push(Math.cos(a)*r,j?h/2:-h/2,Math.sin(a)*r); V.push(i/n,j); } for(let i=0;i<n;i++) I.push(i,i+n+1,i+1,i+1,i+n+1,i+n+2); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(V,2)); g.setIndex(I); const g2=g.toNonIndexed(); g2.computeVertexNormals();
     const m=new THREE.Mesh(g2,new THREE.MeshStandardMaterial({color:0xfff1d8,emissive:0xffcf8a,emissiveIntensity:hell,roughness:0.95,side:THREE.DoubleSide})); m.position.set(x,y-h/2+0.02,z); m.castShadow=true; zimmer.add(m); const t=stelle(zimmer,x,y,z); t(ring(ru,0.008,40,6), 0xe9cfa4, {p:[0,-h+0.02,0], r:[Math.PI/2,0,0]}); t(ring(ro,0.008,32,6), 0xe9cfa4, {p:[0,0.02,0], r:[Math.PI/2,0,0]}); }
@@ -172,12 +195,14 @@ export function werk(scene, B, T, wandFarbe=WAND, {sockel=SALBEI, sockelH=0.98, 
   const griff=(t,x,y,z)=>t(kugel(0.022,12,9), GOLD, {p:[x,y,z], m:'glanz'});
   // Schranktür mit Rahmen und Füllung
   const front=(t,x,y,z,b,h,f=HOLZ_H,fi=HOLZ_T)=>{ t(rbox(b,h,0.035,0.012), f, {p:[x,y,z]}); t(rbox(b-0.11,h-0.11,0.018,0.006), fi, {p:[x,y,z+0.012]}); };
-  return {tuer, haus, zimmer, wand, hindernisse, fensterLicht, B, T, HOCH, block, rund, fleck, seiten, an, fenster, schliessen, boden, teppich, sonnenfleck, knochen, topfpflanze, palme, haengepflanze, farn, ente, muster, kissen, sofa, stehlampe, schirm, korb, buecher, griff, front, plaetze:[]};
+  return {tuer, haustuer, haus, zimmer, wand, hindernisse, fensterLicht, B, T, HOCH, block, rund, fleck, seiten, an, fenster, schliessen, boden, teppich, sonnenfleck, knochen, topfpflanze, palme, haengepflanze, farn, ente, muster, kissen, sofa, stehlampe, schirm, korb, buecher, griff, front, plaetze:[]};
 }
 
 /* ---------- Bodenbilder ---------- */
-export const dielen=(t=[178,128,86])=>bild(1024,1024,(c,w,h)=>{ const n=8, k=h/n; for(let j=0;j<n;j++){ let x=-wuerfel()*500; while(x<w){ const l=380+wuerfel()*420, d=(wuerfel()-0.5)*22, f=[t[0]+d,t[1]+d*0.85,t[2]+d*0.7]; for(const o of [0,w]){ if(x+l<w&&o) continue; const X=x-o; const g=c.createLinearGradient(0,j*k,0,j*k+k); g.addColorStop(0,`rgb(${f[0]+10},${f[1]+9},${f[2]+7})`); g.addColorStop(1,`rgb(${f[0]-8},${f[1]-7},${f[2]-6})`); c.fillStyle=g; c.fillRect(X,j*k,l,k); c.save(); c.beginPath(); c.rect(X,j*k,l,k); c.clip();
-        for(let i=0;i<20;i++){ const y=j*k+wuerfel()*k, a=wuerfel()*5; c.strokeStyle=wuerfel()<0.7?`rgba(96,54,26,${0.05+wuerfel()*0.13})`:`rgba(255,220,176,${wuerfel()*0.16})`; c.lineWidth=0.8+wuerfel()*2.6; c.beginPath(); c.moveTo(X,y); c.bezierCurveTo(X+l*.3,y+a,X+l*.6,y-a,X+l,y+a*.5); c.stroke(); } if(wuerfel()<0.35){ const ax=X+40+wuerfel()*(l-80), ay=j*k+k*.5; for(let i=5;i>0;i--){ c.strokeStyle='rgba(92,50,24,.16)'; c.lineWidth=1.6; c.beginPath(); c.ellipse(ax,ay,i*7,i*3.2,0,0,7); c.stroke(); } } c.restore();
-        c.fillStyle='rgba(70,38,18,.62)'; c.fillRect(X,j*k,2.5,k); c.fillStyle='rgba(255,226,186,.30)'; c.fillRect(X+2.5,j*k,2,k); } x+=l; } c.fillStyle='rgba(70,38,18,.62)'; c.fillRect(0,j*k,w,2.5); c.fillStyle='rgba(255,226,186,.28)'; c.fillRect(0,j*k+2.5,w,2); } });
+// Dielen: jedes Brett ist ein eigener Ausschnitt aus dem gemalten Holz, mal heller, mal rötlicher
+export const dielen=(t=[186,130,84])=>bild(2048,1024,(c,w,h)=>{ const n=8, k=h/n, bw=960, bh=350, stueck=(X,y,l,d)=>{ c.save(); c.beginPath(); c.rect(X,y,l,k); c.clip(); c.fillStyle=`rgb(${t[0]*d[0]+18|0},${t[1]*d[1]+14|0},${t[2]*d[2]+10|0})`; c.fillRect(X,y,l,k); c.globalCompositeOperation='multiply'; for(let a=X-d[3]*bw;a<X+l;a+=bw) for(let b=y-d[4]*bh;b<y+k;b+=bh) c.drawImage(STOFFE.holz,a,b,bw+1,bh+1); c.globalCompositeOperation='source-over';
+      const g=c.createLinearGradient(0,y,0,y+k); g.addColorStop(0,'rgba(60,30,12,.46)'); g.addColorStop(.035,'rgba(60,30,12,.10)'); g.addColorStop(.07,'rgba(255,232,196,.22)'); g.addColorStop(.14,'rgba(255,232,196,0)'); g.addColorStop(.93,'rgba(60,30,12,0)'); g.addColorStop(1,'rgba(60,30,12,.34)'); c.fillStyle=g; c.fillRect(X,y,l,k);
+      const e=c.createLinearGradient(X,0,X+16,0); e.addColorStop(0,'rgba(50,24,10,.80)'); e.addColorStop(.28,'rgba(50,24,10,.22)'); e.addColorStop(.5,'rgba(255,232,196,.26)'); e.addColorStop(1,'rgba(255,232,196,0)'); c.fillStyle=e; c.fillRect(X,y,16,k); for(const q of [0.24,0.76]) for(const a of [26,l-22]){ c.fillStyle='rgba(56,28,12,.62)'; c.beginPath(); c.arc(X+a,y+k*q,3.4,0,7); c.fill(); c.fillStyle='rgba(255,230,194,.30)'; c.beginPath(); c.arc(X+a+1,y+k*q+1.6,2,0,7); c.fill(); } c.restore(); };
+  for(let j=0;j<n;j++){ const start=wuerfel()*500, laengen=[]; let r=w; while(r>0){ let l=560+wuerfel()*460; if(r-l<420) l=r; laengen.push(l); r-=l; } let x=start; for(const l of laengen){ const hell=1+(wuerfel()-0.5)*0.17, rot=(wuerfel()-0.5)*0.05, d=[hell+rot,hell,hell-rot,wuerfel(),wuerfel()]; stueck(x,j*k,l,d); if(x+l>w) stueck(x-w,j*k,l,d); x+=l; } } });
 export const fliesen=(a,b,fuge,n,muster=true)=>bild(512,512,(c,w)=>{ const k=w/n; c.fillStyle=fuge; c.fillRect(0,0,w,w);
   for(let i=0;i<n;i++) for(let j=0;j<n;j++){ c.fillStyle=muster&&(i+j)%2?a:b; c.beginPath(); c.roundRect(i*k+2.5,j*k+2.5,k-5,k-5,7); c.fill(); const g=c.createLinearGradient(i*k,j*k,i*k+k,j*k+k), h=wuerfel()*0.12; g.addColorStop(0,`rgba(255,255,255,${0.16+h})`); g.addColorStop(1,`rgba(120,80,50,${0.05+h*0.7})`); c.fillStyle=g; c.fill(); c.strokeStyle='rgba(255,255,255,.35)'; c.lineWidth=1.5; c.beginPath(); c.moveTo(i*k+7,j*k+4); c.lineTo(i*k+k-7,j*k+4); c.stroke(); } });

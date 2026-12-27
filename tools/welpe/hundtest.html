@@ -1,7 +1,7 @@
 <!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#888">
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from 'three'; import {ladeHund,HALTUNG} from '/spiel/hund.js'; window.HALTUNG=HALTUNG;
+import * as THREE from 'three'; import {ladeHund,HALTUNG,SEIT} from '/spiel/hund.js'; window.HALTUNG=HALTUNG; window.SEIT=SEIT;
 const rd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true}); rd.setClearColor(0,0); document.body.append(rd.domElement); rd.shadowMap.enabled=true;
 const sc=new THREE.Scene(); const h=await ladeHund(); sc.add(h.objekt); window.H=h; window.THREE=THREE;
 const cam=new THREE.PerspectiveCamera(); cam.matrixAutoUpdate=false;

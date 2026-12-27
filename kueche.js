@@ -1,6 +1,6 @@
 // Die Küche, mit der Hunde-Fressecke an der linken Wand
 import * as THREE from 'three';
-import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel} from './bau.js';
+import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,weben,stoffMat} from './bau.js';
 import {werk,fliesen,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,TON,WEISS} from './werk.js';
 
 const B=3.2, T=2.8, FRONT=0x9fb595, FUELL=0xb4c6a9, DUNKEL=0x4d413c, MINZE=0xa9cbb8;
@@ -57,7 +57,7 @@ export function baueKueche(scene){
   { const x=1.05,z=1.05,t=stelle(zimmer,x,0,z); t(zyl(0.52,0.52,0.05,48), HOLZ_H, {p:[0,0.70,0]}); t(dreh([[0,0],[0.30,0],[0.30,0.03],[0.10,0.08],[0.055,0.16],[0.05,0.45],[0.075,0.60],[0.18,0.675],[0,0.675]],28), HOLZ); t(dreh([[0,0],[0.07,0],[0.115,0.055],[0.13,0.085],[0.118,0.088],[0.06,0.03],[0,0.025]],30), WEISS, {p:[0.02,0.725,0], m:'glanz'}); for(let i=0;i<4;i++) t(kugel(0.045,14,10), [0xd9685a,0xf0a03c,0x9cc25a,0xe07a5c][i], {p:[0.02+Math.cos(i*1.7)*0.048,0.80+(i===3?0.035:0),Math.sin(i*1.7)*0.048]});
     for(const [sx,w] of [[-0.78,Math.PI/2+0.1],[0.78,-Math.PI/2-0.15]]){ const c=stelle(zimmer,x+sx,0,z,w); c(rbox(0.42,0.045,0.40,0.02), HOLZ_H, {p:[0,0.43,0]}); c(rbox(0.36,0.045,0.34,0.02,3), sx<0?PFIRSICH:SALBEI, {p:[0,0.468,0.005], m:'stoff'}); for(const a of [-1,1]){ c(zyl(0.021,0.016,0.43,10), HOLZ, {p:[a*0.165,0.215,0.155], r:[-0.06,0,a*0.05]}); c(zyl(0.018,0.021,0.95,10), HOLZ, {p:[a*0.170,0.47,-0.185], r:[-0.07,0,0]}); } for(const y of [0.66,0.80]) c(rbox(0.33,0.05,0.022,0.008), HOLZ_H, {p:[0,y,-0.19-(y-0.47)*0.07]}); c(rbox(0.38,0.09,0.028,0.012), HOLZ_H, {p:[0,0.925,-0.218]}); rund(x+sx,z,0.24); fleck(x+sx,z,0.7,0.7); }
     rund(x,z,0.52); fleck(x,z,1.4,1.4); }
-  { const tex=bild(512,160,(c,w,h)=>{ c.fillStyle='#e6a98a'; c.fillRect(0,0,w,h); c.fillStyle='#f6ead6'; c.fillRect(14,14,w-28,h-28); for(let i=0;i<13;i++){ c.fillStyle=['#dd8d70','#8fb3a4','#eeb765'][i%3]; const x=34+i*37; c.beginPath(); c.moveTo(x,h/2-30); c.lineTo(x+16,h/2); c.lineTo(x,h/2+30); c.lineTo(x-16,h/2); c.fill(); } for(let i=0;i<9000;i++){ c.fillStyle=wuerfel()<.5?'rgba(255,255,255,.2)':'rgba(120,76,48,.1)'; c.fillRect(wuerfel()*w,wuerfel()*h,2,3); } }); W.teppich(0.05,-1.62,2.1,0.66,tex,0.014,0xe0a184); }
+  { const tex=bild(1024,320,(c)=>{ const w=512,h=160; c.scale(2,2); c.fillStyle='#e6a98a'; c.fillRect(0,0,w,h); c.fillStyle='#f6ead6'; c.fillRect(14,14,w-28,h-28); for(let i=0;i<13;i++){ c.fillStyle=['#dd8d70','#8fb3a4','#eeb765'][i%3]; const x=34+i*37; c.beginPath(); c.moveTo(x,h/2-30); c.lineTo(x+16,h/2); c.lineTo(x,h/2+30); c.lineTo(x-16,h/2); c.fill(); } weben(c,w,h,'flor',0.43); }); W.teppich(0.05,-1.62,2.1,0.66,tex,0.014,0xe0a184); }
 
   fertig();
   plaetze.push({art:'teppich', vor:{x:-0.6,z:0.55}, w:0.5});

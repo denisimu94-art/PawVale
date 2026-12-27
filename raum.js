@@ -1,27 +1,29 @@
 // Das Wohnzimmer. x: links/rechts, z: hinten/vorne, Meter. Links geht es ins Schlafzimmer, rechts in Küche und Bad.
 import * as THREE from 'three';
-import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,netz} from './bau.js';
+import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,netz,weben,stoffMat} from './bau.js';
 import {werk,dielen,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,ROSE,SALBEI,BLAU,TON,GOLD,WEISS} from './werk.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
-export const KOERBCHEN={x:-3.62,z:1.05}, KISTE={x:4.16,z:0.36};
+export const KOERBCHEN={x:-3.62,z:-0.36}, KISTE={x:4.16,z:0.36};
 
 export function baueRaum(scene){
   const W = werk(scene, B, T);
   const {zimmer, block, rund, fleck, seiten, an, fenster, plaetze} = W;
-  W.boden(dielen(), [0.42,0.62], 0.58);
+  W.boden(dielen(), [0.31,0.62], 0.55, 1.10);
 
   /* ---------- Fenster und Durchgänge ---------- */
-  fenster('hinten', -1.75, 1.78, 2.2, 1.45, {vorhang:true, sprossen:[1,1]});
-  fenster('hinten',  1.78, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});
-  fenster('links',  -0.95, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});   // über dem Körbchen (z = 0.95)
-  fenster('vorne',   0.6, 1.78, 1.9, 1.45, {vorhang:true, sprossen:[1,1]});
+  fenster('hinten', -2.72, 1.78, 1.7, 1.45, {vorhang:true, sprossen:[1,1]});
+  fenster('hinten',  1.95, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});
+  fenster('links',  -1.95, 1.82, 2.0, 1.40, {vorhang:true, sprossen:[1,1]});   // über dem Sofa
+  fenster('vorne',   1.55, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});   // hinter dem Sessel
+  fenster('vorne',  -2.30, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});
+  const haustuer=W.haustuer('hinten', -0.10);
   const tS=W.tuer('links', 1.95, 'schlaf', {wand:'#f6e5d8', boden:'#c08d5c', sockel:'#c9b3a4'});
   const tK=W.tuer('rechts', -1.72, 'kueche', {wand:'#f7ecd9', boden:'#e9cda9', sockel:'#aebfa4', fliesen:1});
   const tB=W.tuer('rechts', 2.42, 'bad', {wand:'#f7f0e2', boden:'#efdcc3', sockel:'#b7cdbb', fliesen:1});
   W.schliessen();
-  W.sonnenfleck('links', -0.95, 1.78, 1.5, 1.45, {staerke:0.62});
-  W.sonnenfleck('hinten', 1.78, 1.78, 1.5, 1.45, {staerke:0.30, lang:0.9});
+  W.sonnenfleck('links', -1.95, 1.82, 2.0, 1.40, {staerke:0.55});
+  W.sonnenfleck('vorne', -2.30, 1.78, 1.5, 1.45, {staerke:0.62});
 
   /* ---------- Teppich mit Gänseblümchen-Rand und Wellen ---------- */
   const tex = bild(1536,1088,(c,w,h)=>{
@@ -35,23 +37,25 @@ export function baueRaum(scene){
     welle(318,36,rosa,8,.085); welle(228,26,petrol,8,.09,Math.PI); welle(150,24,rosa,8,.09);
     blume(mx,my,74,terra,'#f4cd7c'); for(let i=0;i<6;i++){ const t=i/6*Math.PI*2+0.5; blume(mx+Math.cos(t)*268,my+Math.sin(t)*188,34,terra,'#f4cd7c'); }
     for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const x=mx+sx*470,y=my+sy*268; blume(x,y,64,terra,'#f4cd7c'); for(const [dx,dy,f] of [[-72,-14,gelb],[66,-30,petrol],[-22,-74,petrol],[30,70,gelb],[-60,52,petrol]]) blume(x+dx*sx*-1,y+dy,28,f,'#fbeac4'); }
-    for(let i=0;i<46000;i++){ const x=wuerfel()*w,y=wuerfel()*h; c.fillStyle=wuerfel()<0.5?'rgba(255,255,255,.20)':'rgba(120,76,48,.10)'; c.fillRect(x,y,2,4); } });
-  W.teppich(-0.75,-0.72,4.9,3.45,tex,0.022,0xe4b79c);
+    weben(c,w,h,'flor',0.72); });
+  tex.center.set(0.5,0.5); tex.rotation=Math.PI/2;
+  W.teppich(-2.14,1.86,2.95,3.75,tex,0.024,0xe4b79c,false,'z');
 
   /* ---------- Sofa, Sessel, Tisch, Lampe ---------- */
   const kR=W.muster('#e2936c','#f6d5b8','raute'), kP=W.muster('#f5ead8','#dd8f69','plus'), kG=W.muster('#93b18c','#eef0dc','plus');
-  { const x=-1.72,z=-3.12; W.sofa(x,z,0,2.75,3); block(x,z,2.75,1.0); fleck(x,z+0.1,3.3,1.6);
-    W.kissen(x-0.98,0.76,z+0.06,0.30,-0.24,kR); W.kissen(x-0.62,0.73,z+0.16,-0.12,-0.30,kP,0.94); W.kissen(x+1.0,0.76,z+0.06,-0.28,-0.24,kR);
-    plaetze.push({art:'sofa', vor:{x:x+0.35,z:z+0.86}, auf:{x:x+0.25,y:0.505,z:z+0.10}, w:1.25, drauf:true}); }
-  { const x=1.72,z=-2.72,w=-0.42; W.sofa(x,z,w,1.18,1); rund(x,z,0.64); fleck(x,z,1.7,1.6); const k=W.kissen(x+0.02,0.76,z-0.02,w,-0.24,kG); k.position.x-=Math.sin(-w)*0.05; }
-  { const x=-1.55,z=-1.32,t=stelle(zimmer,x,0,z);
+  // Sitzecke vorn links: Sofa unterm Fenster, Sessel übereck, Tisch in der Mitte
+  { const x=-4.02,z=1.95; W.sofa(x,z,Math.PI/2,2.62,3); block(x-0.05,z,1.05,2.62); fleck(x+0.1,z,1.6,3.2);
+    W.kissen(x+0.06,0.76,z+0.96,Math.PI/2+0.28,-0.24,kR); W.kissen(x+0.16,0.73,z+0.58,Math.PI/2-0.12,-0.30,kP,0.94); W.kissen(x+0.06,0.76,z-0.98,Math.PI/2-0.28,-0.24,kR);
+    plaetze.push({art:'sofa', vor:{x:-3.12,z:1.22}, auf:{x:x+0.12,y:0.505,z:z-0.16}, w:0.10, seite:-1, drauf:true}); }
+  { const x=-1.56,z=3.10,w=Math.PI+0.42; W.sofa(x,z,w,1.18,1); rund(x,z,0.64); fleck(x,z,1.7,1.6); W.kissen(x-0.02,0.76,z+0.05,w,-0.24,kG); }
+  { const x=-2.34,z=1.72,t=stelle(zimmer,x,0,z,Math.PI/2);
     t(rbox(1.35,0.055,0.66,0.018), HOLZ_H, {p:[0,0.415,0]}); t(rbox(1.18,0.035,0.52,0.012), HOLZ_H, {p:[0,0.15,0]}); t(rbox(1.18,0.07,0.50,0.01), HOLZ, {p:[0,0.355,0]});
     for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.07,0.40,0.07,0.014), HOLZ_H, {p:[a*0.58,0.20,b*0.25]});
     t(rbox(0.34,0.035,0.25,0.006), 0x7fb0aa, {p:[0.30,0.462,0.02], r:[0,-0.32,0]}); t(rbox(0.325,0.026,0.242,0.003), 0xf6eedc, {p:[0.302,0.462,0.026], r:[0,-0.32,0]}); t(rbox(0.30,0.04,0.22,0.005), 0xd98a6c, {p:[-0.28,0.19,0], r:[0,0.12,0]}); t(rbox(0.28,0.035,0.21,0.005), CREME, {p:[-0.27,0.228,0], r:[0,-0.06,0]});
-    W.topfpflanze(zimmer,x-0.34,0.443,z,0.62,'kaktee',CREME); block(x,z,1.35,0.66); fleck(x,z,1.8,1.05,0.034); }
-  W.stehlampe(0.12,-3.42,1.55);
+    W.topfpflanze(zimmer,x,0.443,z+0.36,0.62,'kaktee',CREME); block(x,z,0.66,1.35); fleck(x,z,1.05,1.8,0.034); }
+  W.stehlampe(-4.10,3.52,1.62);
   W.palme(-4.02,-3.36,1.02);
-  W.haengepflanze('links', -2.72, 2.05);
+  W.haengepflanze('links', 0.36, 2.05);
 
   /* ---------- Bücherregal mit Körben ---------- */
   { const x=3.72,z=-T+0.21,t=stelle(zimmer,x,0,z), b=1.18, h=1.86;
@@ -63,13 +67,13 @@ export function baueRaum(scene){
     block(x,z,b,0.42); fleck(x,z+0.05,1.6,0.9); }
 
   /* ---------- Hundekörbchen (Karostoff) ---------- */
-  { const {x,z}=KOERBCHEN, karo=bild(256,256,(c,w)=>{ c.fillStyle='#f8ead6'; c.fillRect(0,0,w,w); c.fillStyle='rgba(222,132,88,.52)'; for(let i=0;i<w;i+=64){ c.fillRect(i,0,32,w); c.fillRect(0,i,w,32); } for(let i=0;i<7000;i++){ c.fillStyle=wuerfel()<.5?'rgba(255,255,255,.16)':'rgba(110,60,34,.08)'; c.fillRect(wuerfel()*w,wuerfel()*w,2,2); } },{wdh:[13,4]});
+  { const {x,z}=KOERBCHEN, karo=bild(512,512,(c,w)=>{ c.fillStyle='#f8ead6'; c.fillRect(0,0,w,w); c.fillStyle='rgba(222,132,88,.52)'; for(let i=0;i<w;i+=64){ c.fillRect(i,0,32,w); c.fillRect(0,i,w,32); } weben(c,w,w,'leinen',0.72); },{wdh:[6.5,2]});
     const g=dreh([[0.57,0.02],[0.76,0.03],[0.86,0.12],[0.865,0.23],[0.80,0.33],[0.70,0.35],[0.61,0.30],[0.565,0.18],[0.56,0.08]],64), p=g.attributes.position;
     for(let i=0;i<p.count;i++){ const px=p.getX(i),pz=p.getZ(i),r=Math.hypot(px,pz)||1, a=Math.atan2(pz,px), vorn=Math.max(0,Math.cos(a-0.25)); let y=p.getY(i); if(y>0.10) y=0.10+(y-0.10)*(1-0.62*Math.pow(vorn,5)); const beule=1+0.012*Math.sin(a*11); p.setXYZ(i,px*beule,y+0.006*Math.sin(a*11),pz*beule); }
-    g.computeVertexNormals(); netz(zimmer,g,new THREE.MeshStandardMaterial({map:karo,roughness:0.96}),x,0,z);
+    g.computeVertexNormals(); netz(zimmer,g,stoffMat(karo),x,0,z);
     const t=stelle(zimmer,x,0,z); t(zyl(0.62,0.64,0.10,44), 0xf2d9bf, {p:[0,0.055,0], m:'stoff'}); t(kugel(0.56,36,14), 0xf6e3cc, {p:[0,0.095,0], s:[1,0.10,1], m:'stoff'});
     block(x,z,1.45,1.45,{weich:'koerbchen'}); fleck(x,z,2.2,2.2);
-    plaetze.push({art:'koerbchen', vor:{x:x+1.10,z:z+0.22}, auf:{x:x-0.02,y:0.125,z:z-0.02}, w:1.30, drauf:true}); }
+    plaetze.push({art:'koerbchen', vor:{x:x+1.10,z:z+0.22}, auf:{x:x+0.03,y:0.148,z:z-0.10}, w:1.30, seite:1, drauf:true}); }
 
   /* ---------- Spielzeugkiste: Deckel und Inhalt liegen in spielzeug.js, hier nur der Kasten ---------- */
   { const {x,z}=KISTE,t=stelle(zimmer,x,0,z,-Math.PI/2);
@@ -81,15 +85,15 @@ export function baueRaum(scene){
     for(const a of [-1,1]) t(ring(0.045,0.010,16,6,Math.PI), GOLD, {p:[a*0.545,0.33,0], r:[Math.PI,Math.PI/2,0], m:'glanz'});
     block(x,z,0.62,1.14); fleck(x,z,1.1,1.6); }
 
-  /* ---------- Leine am Haken neben dem Bad ---------- */
-  { const q=an('rechts'), u=1.38; q(rbox(0.30,0.13,0.035,0.014), HOLZ_H, {p:[u,1.72,0.018]}); for(const a of [-0.07,0.07]) { q(zyl(0.012,0.015,0.07,10), HOLZ, {p:[u+a,1.715,0.06], r:[Math.PI/2,0,0]}); q(kugel(0.018,10,8), HOLZ, {p:[u+a,1.718,0.096]}); }
+  /* ---------- Leine am Haken neben der Haustür ---------- */
+  { const q=an('hinten'), u=-1.06; q(rbox(0.30,0.13,0.035,0.014), HOLZ_H, {p:[u,1.72,0.018]}); for(const a of [-0.07,0.07]) { q(zyl(0.012,0.015,0.07,10), HOLZ, {p:[u+a,1.715,0.06], r:[Math.PI/2,0,0]}); q(kugel(0.018,10,8), HOLZ, {p:[u+a,1.718,0.096]}); }
     q(schlauch([[u-0.07,1.74,0.085],[u-0.13,1.56,0.075],[u-0.12,1.30,0.07],[u-0.06,1.24,0.07],[u-0.015,1.34,0.075],[u-0.06,1.735,0.10]],0.011,40,6), 0xc8674a); q(schlauch([[u-0.07,1.735,0.092],[u-0.05,1.4,0.085],[u-0.06,1.10,0.07]],0.011,30,6), 0xc8674a); q(rbox(0.03,0.05,0.02,0.006), 0xb9c2c8, {p:[u-0.06,1.07,0.07], m:'glanz'}); }
 
   fertig();
   const spawns={
     kueche:{x:B-0.95, z:tK.z, w:-Math.PI/2, sw:0.18, sh:0.52, sd:6.9},
     bad:   {x:B-0.95, z:tB.z, w:-Math.PI/2, sw:0.10, sh:0.52, sd:6.9},
-    schlaf:{x:-B+0.95, z:tS.z, w:Math.PI/2, sw:0.30, sh:0.52, sd:6.9}};
-  plaetze.push({art:'teppich', vor:{x:0.55,z:-0.35}, w:0.3}, {art:'fenster', vor:{x:0.9,z:-1.75}, w:Math.PI*0.86}, {art:'sonne', vor:{x:-2.35,z:0.15}, w:1.9});
-  return {...W, spawns, spawn:spawns.schlaf, start:{x:0.35,z:0.75,w:0.25}, tueren:[{...tS,nach:'schlaf'},{...tK,nach:'kueche'},{...tB,nach:'bad'}]};
+    schlaf:{x:-B+0.95, z:tS.z, w:Math.PI/2, sw:0.62, sh:0.52, sd:6.9}};
+  plaetze.push({art:'teppich', vor:{x:-1.18,z:1.02}, w:0.55}, {art:'fenster', vor:{x:1.75,z:-2.35}, w:Math.PI*0.97}, {art:'sonne', vor:{x:2.45,z:1.95}, w:0.5});
+  return {...W, spawns, spawn:spawns.schlaf, start:{x:0.15,z:0.55,w:0.55}, haustuer, tueren:[{...tS,nach:'schlaf'},{...tK,nach:'kueche'},{...tB,nach:'bad'}]};
 }

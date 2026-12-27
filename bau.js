@@ -13,40 +13,42 @@ export function bild(w,h,mal,{wdh}={}){
   if(wdh){ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(wdh[0],wdh[1]); }
   return t;
 }
-/* ---------- Oberflächen: fast weiße Bilder, die mit der Farbe malgenommen werden ---------- */
-const maserung = bild(512,256,(c,w,h)=>{ c.fillStyle='#f6f1ec'; c.fillRect(0,0,w,h);
-  for(let i=0;i<150;i++){ const y=wuerfel()*h, a=2+wuerfel()*7, ph=wuerfel()*6, dunkel=wuerfel()<0.7; c.strokeStyle=dunkel?`rgba(120,74,44,${0.05+wuerfel()*0.13})`:`rgba(255,250,240,${0.10+wuerfel()*0.2})`; c.lineWidth=0.6+wuerfel()*2.4;
-    for(const o of [-h,0,h]){ c.beginPath(); for(let x=0;x<=w;x+=16){ const yy=y+o+Math.sin(x/w*Math.PI*2+ph)*a+Math.sin(x/w*Math.PI*4+ph*2)*a*0.35; x?c.lineTo(x,yy):c.moveTo(x,yy); } c.stroke(); } }
-  for(let i=0;i<5;i++){ const x=40+wuerfel()*(w-80), y=30+wuerfel()*(h-60); for(let k=6;k>0;k--){ c.strokeStyle=`rgba(110,66,38,${0.07})`; c.lineWidth=1.4; c.beginPath(); c.ellipse(x,y,k*4.2,k*1.7,0,0,7); c.stroke(); } } },{wdh:[1,1]});
-const gewebe = bild(256,256,(c,w,h)=>{ c.fillStyle='#f3efea'; c.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=4) for(let x=0;x<w;x+=4){ const s=((x+y)/4)%2; c.fillStyle=s?`rgba(120,96,74,${0.05+wuerfel()*0.09})`:`rgba(255,255,255,${0.12+wuerfel()*0.25})`; c.fillRect(x,y,4,4); }
-  for(let i=0;i<260;i++){ c.strokeStyle=`rgba(130,104,80,${wuerfel()*0.08})`; const x=wuerfel()*w,y=wuerfel()*h; c.beginPath(); c.moveTo(x,y); c.lineTo(x+(i%2?14:0),y+(i%2?0:14)); c.stroke(); } },{wdh:[1,1]});
-const flecht = bild(256,256,(c,w,h)=>{ c.fillStyle='#8d6843'; c.fillRect(0,0,w,h); const k=32;
-  for(let y=0;y<h/k;y++) for(let x=0;x<w/k;x++){ const q=(x+y)%2, X=x*k, Y=y*k; for(let i=0;i<3;i++){ const g=q?c.createLinearGradient(X,Y,X+k,Y):c.createLinearGradient(X,Y,X,Y+k); g.addColorStop(0,'#b89067'); g.addColorStop(0.5,'#fff3de'); g.addColorStop(1,'#b89067'); c.fillStyle=g; c.beginPath(); if(q) c.roundRect(X-1,Y+1+i*10.5,k+2,9.5,4); else c.roundRect(X+1+i*10.5,Y-1,9.5,k+2,4); c.fill(); } } },{wdh:[1,1]});
-const putz = bild(512,512,(c,w,h)=>{ c.fillStyle='#fbf8f4'; c.fillRect(0,0,w,h);
-  for(let i=0;i<520;i++){ const x=wuerfel()*w,y=wuerfel()*h,r=10+wuerfel()*46,hell=wuerfel()<0.5; for(const ox of [-w,0,w]) for(const oy of [-h,0,h]){ if(x+ox<-r||x+ox>w+r||y+oy<-r||y+oy>h+r) continue; const g=c.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r); g.addColorStop(0,hell?'rgba(255,255,255,.14)':'rgba(150,120,92,.022)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.fillRect(x+ox-r,y+oy-r,r*2,r*2); } }
-  c.lineCap='round'; for(let i=0;i<170;i++){ const x=wuerfel()*w,y=wuerfel()*h,a=wuerfel()*6.3,l=8+wuerfel()*30; c.strokeStyle=wuerfel()<0.5?'rgba(140,108,80,.07)':'rgba(255,255,255,.35)'; c.lineWidth=1+wuerfel()*2; c.beginPath(); c.moveTo(x,y); c.quadraticCurveTo(x+Math.cos(a)*l*.5+4,y+Math.sin(a)*l*.5-4,x+Math.cos(a)*l,y+Math.sin(a)*l); c.stroke(); } },{wdh:[1,1]});
-const paneel = bild(256,256,(c,w,h)=>{ c.fillStyle='#f7f7f2'; c.fillRect(0,0,w,h); const n=4,k=w/n;
-  for(let i=0;i<n;i++){ const x=i*k; const g=c.createLinearGradient(x,0,x+k,0); g.addColorStop(0,'rgba(52,70,48,.62)'); g.addColorStop(0.05,'rgba(52,70,48,.30)'); g.addColorStop(0.11,'rgba(255,255,255,.35)'); g.addColorStop(0.2,'rgba(255,255,255,0)'); g.addColorStop(0.9,'rgba(60,80,56,.0)'); g.addColorStop(0.97,'rgba(60,80,56,.20)'); g.addColorStop(1,'rgba(52,70,48,.55)'); c.fillStyle=g; c.fillRect(x,0,k,h); }
-  for(let i=0;i<70;i++){ c.strokeStyle=`rgba(60,80,56,${wuerfel()*0.06})`; const x=wuerfel()*w; c.beginPath(); c.moveTo(x,0); c.lineTo(x+wuerfel()*4-2,h); c.stroke(); } },{wdh:[1,1]});
-export const OBERFLAECHE = {maserung, gewebe, flecht, putz, paneel};
+/* ---------- Oberflächen: gemalt in tools/stoffe.py, fast weiß, werden mit der Farbe malgenommen. Hell = hoch, daraus entsteht das Relief ---------- */
+const lade = n => new Promise(ok => { const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>{ console.warn('Oberfläche fehlt: '+n); const c=document.createElement('canvas'); c.width=c.height=4; const x=c.getContext('2d'); x.fillStyle='#ddd'; x.fillRect(0,0,4,4); ok(c); }; i.src=new URL('./stoffe/'+n+'.webp',import.meta.url).href; });
+const NAMEN=['holz','leinen','flor','korb','putz','paneel'];
+export const STOFFE = Object.fromEntries((await Promise.all(NAMEN.map(lade))).map((b,i)=>[NAMEN[i],b]));
+const HELL={holz:[1.30,1.38,1.44],leinen:[1.36,1.42,1.45],flor:[1.22,1.25,1.28],korb:[1.25,1.36,1.52],putz:[1.05,1.07,1.09],paneel:[1.24,1.23,1.26]};      // gleicht aus, dass die Bilder dunkler als Weiß sind
+const flaeche = n => { const t=new THREE.Texture(STOFFE[n]); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.needsUpdate=true; return t; };
+// Muster auf eine Leinwand weben: gr = Größe der Fäden oder Büschel
+export function weben(c,w,h,art,gr=1){ const p=c.createPattern(STOFFE[art],'repeat'); c.save(); c.globalCompositeOperation='multiply'; c.scale(gr,gr); c.fillStyle=p; c.fillRect(0,0,w/gr,h/gr); c.restore(); }
+/* Relief aus der Helligkeit (ein einziger Bildzugriff) und bei Stoff ein weicher Schimmer am Rand */
+export function relief(m, hoch, schimmer=0, davor=null){
+  m.onBeforeCompile = s => { davor?.(s); s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      { float hR=dot(sampledDiffuseColor.rgb,vec3(.3333)); vec3 px=dFdx(-vViewPosition), py=dFdy(-vViewPosition), r1=cross(py,normal), r2=cross(normal,px); float dt=dot(px,r1); vec2 dH=vec2(dFdx(hR),dFdy(hR))*${hoch.toFixed(4)};
+        vec3 gr=sign(dt)*(dH.x*r1+dH.y*r2); normal=normalize(abs(dt)*normal-clamp(gr,-abs(dt)*1.6,abs(dt)*1.6)); }`)
+      .replace('#include <opaque_fragment>',(schimmer?`outgoingLight+=diffuseColor.rgb*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.)*${schimmer.toFixed(3)};\n`:'')+'#include <opaque_fragment>'); };
+  m.customProgramCacheKey=()=>'relief'+hoch+'_'+schimmer+(davor?davor.name:''); return m; }
+export {HELL};
+export const stoffMat = (map,{hoch=0.006,schimmer=0.30,hell=HELL.leinen,rau=0.97}={}) => relief(new THREE.MeshStandardMaterial({map,roughness:rau,color:new THREE.Color(...hell)}),hoch,schimmer);
 
 const std = (o) => new THREE.MeshStandardMaterial({vertexColors:true, metalness:0, ...o});
+const mal = (n,o,hoch,schimmer,davor) => relief(std({map:flaeche(n), color:new THREE.Color(...HELL[n]), ...o}),hoch,schimmer,davor);
 export const MAT = {
   matt: std({roughness:0.86}), glanz: std({roughness:0.32, metalness:0.04}), doppelt: std({roughness:0.86, side:THREE.DoubleSide}),
-  holz: std({map:maserung, roughness:0.60}), stoff: std({map:gewebe, roughness:0.97}), stoffD: std({map:gewebe, roughness:0.97, side:THREE.DoubleSide}), korb: std({map:flecht, roughness:0.85}),
-  putz: std({map:putz, roughness:0.96}), paneel: std({map:paneel, roughness:0.72}), blatt: std({roughness:0.62, side:THREE.DoubleSide}),
+  holz: mal('holz',{roughness:0.56},0.0035), stoff: mal('leinen',{roughness:0.97},0.006,0.30), stoffD: mal('leinen',{roughness:0.97, side:THREE.DoubleSide},0.006,0.30), korb: mal('korb',{roughness:0.80},0.012),
+  putz: mal('putz',{roughness:0.96},0.030), paneel: mal('paneel',{roughness:0.66},0.006), blatt: std({roughness:0.62, side:THREE.DoubleSide}),
 };
 // Blätter und Vorhänge bewegen sich ganz leicht im Luftzug
-const wind = (m, wo) => { m.onBeforeCompile = s => { s.uniforms.uZeit=zeit; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uZeit;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+wo); }; };
-wind(MAT.blatt, 'float w=sin(uZeit*1.1+position.x*2.7+position.z*3.1)+.5*sin(uZeit*2.3+position.y*6.+position.x*5.); transformed.x+=w*.006*color.b*4.; transformed.z+=w*.005*color.b*4.; transformed.y+=w*.002;');
-export const MAT_VORHANG = std({map:gewebe, roughness:0.98, side:THREE.DoubleSide}); wind(MAT_VORHANG, 'float unten=uv.y; float w=sin(uZeit*.8+position.x*3.+position.z*3.)*.5+sin(uZeit*1.7+position.y*2.)*.25; transformed+=normal*w*.022*unten;');
+const wind = (s, wo) => { s.uniforms.uZeit=zeit; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uZeit;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+wo); };
+MAT.blatt.onBeforeCompile = s => wind(s,'float w=sin(uZeit*1.1+position.x*2.7+position.z*3.1)+.5*sin(uZeit*2.3+position.y*6.+position.x*5.); transformed.x+=w*.006*color.b*4.; transformed.z+=w*.005*color.b*4.; transformed.y+=w*.002;');
+function vorhangWind(s){ wind(s,'float unten=uv.y*.32; float w=sin(uZeit*.8+position.x*3.+position.z*3.)*.5+sin(uZeit*1.7+position.y*2.)*.25; transformed+=normal*w*.022*unten;'); }
+export const MAT_VORHANG = mal('leinen',{roughness:0.98, side:THREE.DoubleSide},0.005,0.22,vorhangWind);
 
 MAT.vorhang = MAT_VORHANG;
 const topf = new Map();   // Gruppe -> Material -> Formen
 const F = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 const HOLZFARBEN = new Set(); export const istHolz = (...f) => { for(const x of f) HOLZFARBEN.add(x); };
-const DICHTE = {holz:[0.9,1.9], stoff:[2.6,2.6], stoffD:[2.6,2.6], korb:[2.2,2.2]};
+const DICHTE = {holz:[0.9,1.9], stoff:[2.0,2.0], stoffD:[2.0,2.0], korb:[2.0,2.0]};
 
 export function teil(gruppe, geo, farbe, {p=[0,0,0], r=[0,0,0], s=[1,1,1], m}={}){
   m ??= HOLZFARBEN.has(farbe) ? 'holz' : 'matt';
@@ -80,6 +82,9 @@ export const kugel = (r,w=16,h=12) => new THREE.SphereGeometry(r,w,h);
 export const ring = (R,r,n=32,k=8,bogen=Math.PI*2) => new THREE.TorusGeometry(R,r,k,n,bogen);
 export const dreh = (punkte,n=28) => new THREE.LatheGeometry(punkte.map(a=>new THREE.Vector2(a[0],a[1])),n);
 export const schlauch = (punkte,r,n=40,k=7,zu=false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(punkte.map(a=>new THREE.Vector3(...a)),zu),n,r,k,zu);
+
+const keder_ = {};
+export const keder = (b,t,r,dick=0.0085) => { const k=[b,t,r,dick].join(); if(keder_[k]) return keder_[k]; const P=[], w=b/2-r, d=t/2-r; for(const [sx,sz,a0] of [[1,1,0],[-1,1,Math.PI/2],[-1,-1,Math.PI],[1,-1,Math.PI*1.5]]) for(let i=0;i<=3;i++){ const a=a0+i/3*Math.PI/2; P.push([sx*w+Math.cos(a)*r,0,sz*d+Math.sin(a)*r]); } return keder_[k]=schlauch(P,dick,64,5,true); };
 
 // kleine Helfer: an einem Ort gedreht aufstellen (x,z = Standpunkt, w = Drehung um die Hochachse)
 export function stelle(gruppe, x, y, z, w=0){
