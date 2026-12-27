@@ -24,6 +24,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20
 ## Stil
 Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei. Neue Räume im Stil der bisherigen.
 Hund: Labrador-Welpe. Kopf und Gesicht sind abgenommen (27.12.), nicht ohne Wunsch ändern.
+App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
 ## Dateien
 | Datei | Inhalt |
@@ -35,6 +36,8 @@ Hund: Labrador-Welpe. Kopf und Gesicht sind abgenommen (27.12.), nicht ohne Wuns
 | `hund.js`, `kopf.js`, `kopfform.js` | Hund: Körper und Bewegung, Kopf |
 | `aktion.js` | was der Hund tut (Folgen, Sitz, Pfote, Ball, Fressen, Trinken, Körbchen) |
 | `figur.js`, `avatar-daten.js` | Avatar aus DreamVale |
+| `manifest.webmanifest`, `icon/` | App auf dem Home-Bildschirm |
+| `tools/` | Prüfen und Bilder |
 
 ## Stolperfallen
 - Raum-Builder gibt zurück: `{...W, spawn, spawns?, tueren:[{x,z,n,nach}], knoepfe:[…]}`. `n` zeigt durch die Tür nach draußen. Neuer Raum → in `zimmerAlle` (`spiel.js`).
@@ -45,9 +48,12 @@ Hund: Labrador-Welpe. Kopf und Gesicht sind abgenommen (27.12.), nicht ohne Wuns
 - **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()`.
 
 ## Testen
-Vor dem Zeigen rendern (Playwright, mehrere Winkel), durch jede Tür laufen, alle Hunde-Knöpfe drücken, kein Fehler/NaN. Die Prüf-Skripte liegen noch nicht im Repo. Am Handy kann Claude nicht testen, das sagen.
+- Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
+- `python3 tools/pruefen.py` läuft durch alle Türen, drückt alle Hunde-Knöpfe und läuft zufällig herum: muss `'fehler': []` melden.
+- `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
+- Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
-- App-Icon und Manifest (Home-Bildschirm, Name PawVale).
+- Vor den ersten Spielständen: Sicherung/Export (wird die App vom iPhone gelöscht, kann der Stand weg sein).
 - Schlafender Hund liegt durch den Spielknochen im Körbchen.
 - Spielmechaniken: warten auf den Prompt.
