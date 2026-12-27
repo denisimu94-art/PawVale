@@ -19,7 +19,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20
 - Vom Geld: Klamotten für den Avatar, Accessoires für die Hunde, Deko fürs Zuhause.
 - Der Avatar aus DreamVale muss rein. Anfangs langweilige Haare und Klamotten, schöne muss man sich verdienen.
 - Pokale muss man sich verdienen (Regal im Schlafzimmer startet leer).
-- Nisi hat mit Gemini einen langen Prompt zu den Mechaniken ausgearbeitet: kommt noch, dann nach `docs/`.
+- Mechaniken: `docs/plan.md` (Pakete, zuerst lesen) und `docs/spezifikation.md` (Nisis Gemini-Prompt, nur die Abschnitte des Pakets).
 
 ## Stil
 Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei, Leinen. Vorbild ist Nisis Wohnzimmerbild (27.12.). Stoff muss wie Stoff aussehen, Holz wie Holz. Räume nicht vollstellen: Deko und mehr Spielzeug soll man später kaufen.
@@ -70,4 +70,4 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - Streicheln (dabei hechelt er).
 - Laden: Deko und mehr Spielzeug.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
-- Spielmechaniken: warten auf den Prompt.
+- Spielmechaniken: nach `docs/plan.md`, als Nächstes Paket 1.
