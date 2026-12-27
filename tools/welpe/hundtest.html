@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#888">
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {ladeHund,HALTUNG} from '/spiel/hund.js'; window.HALTUNG=HALTUNG;
+const rd=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true}); rd.setClearColor(0,0); document.body.append(rd.domElement); rd.shadowMap.enabled=true;
+const sc=new THREE.Scene(); const h=await ladeHund(); sc.add(h.objekt); window.H=h; window.THREE=THREE;
+const cam=new THREE.PerspectiveCamera(); cam.matrixAutoUpdate=false;
+// f in Pixeln, C Ort, R Zeilen = x,y,z der Kamera, cx,cy Bildmitte
+window.foto=(f,C,R,cx,cy,w,hh,ss=2,grund=null)=>{ rd.setPixelRatio(1); rd.setSize(w*ss,hh*ss,false); const n=.05,fa=20; cam.projectionMatrix.set(2*f/w,0,(w-2*cx)/w,0, 0,2*f/hh,(2*cy-hh)/hh,0, 0,0,-(fa+n)/(fa-n),-2*fa*n/(fa-n), 0,0,-1,0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  cam.matrix.set(R[0][0],R[1][0],R[2][0],C[0], R[0][1],R[1][1],R[2][1],C[1], R[0][2],R[1][2],R[2][2],C[2], 0,0,0,1); cam.matrixWorld.copy(cam.matrix); cam.matrixWorldInverse.copy(cam.matrix).invert(); cam.updateMatrixWorld=()=>{}; if(grund){sc.background=new THREE.Color(grund)}else sc.background=null; rd.render(sc,cam); return rd.domElement.toDataURL('image/png'); };
+window.schau=(az,el,d,y,w,hh,z=0,fov=28,grund='#f3e4cf')=>{ const C=[Math.sin(az)*Math.cos(el)*d,y+Math.sin(el)*d,z+Math.cos(az)*Math.cos(el)*d], Z=new THREE.Vector3(C[0],C[1]-y,C[2]-z).normalize(), X=new THREE.Vector3(0,1,0).cross(Z).normalize(), Y=Z.clone().cross(X); return window.foto(hh/2/Math.tan(fov*Math.PI/360),C,[X.toArray(),Y.toArray(),Z.toArray()],w/2,hh/2,w,hh,1.5,grund); };
+window.fertig=1;
+</script>

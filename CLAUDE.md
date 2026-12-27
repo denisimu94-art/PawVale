@@ -22,38 +22,49 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20
 - Nisi hat mit Gemini einen langen Prompt zu den Mechaniken ausgearbeitet: kommt noch, dann nach `docs/`.
 
 ## Stil
-Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei. Neue Räume im Stil der bisherigen.
-Hund: Labrador-Welpe. Kopf und Gesicht sind abgenommen (27.12.), nicht ohne Wunsch ändern.
+Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei, Leinen. Vorbild ist Nisis Wohnzimmerbild (27.12.). Räume nicht vollstellen: Deko und mehr Spielzeug soll man später kaufen.
+Hund: Labrador-Welpe, gebaut aus Nisis Zielbildern (27.12.). Aussehen nicht ohne Wunsch ändern.
 App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
 ## Dateien
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Seite, Knöpfe (`#tun`), importmap |
-| `spiel.js` | Renderer, Steuerung, Kamera, Türwechsel |
-| `werk.js`, `bau.js` | Werkzeug für alle Räume (Wände, Fenster, Türen, Pflanzen, Formen) |
+| `index.html` | Seite, Knöpfe (`#tun`), Spielzeug-Menü (`#kiste`), importmap |
+| `spiel.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel; baut Wohnzimmer sofort, andere Zimmer im Hintergrund |
+| `bau.js` | Formen und Oberflächen (`MAT`: holz, stoff, korb, putz, paneel, blatt, vorhang), `zeit` |
+| `werk.js` | Werkzeug für alle Räume: Wände mit Öffnungen, Fenster, Durchgänge, Boden, Teppich, Sonnenfleck, Pflanzen, Sofa, Kissen, Lampen |
+| `garten.js` | Blick aus dem Fenster und durch die Durchgänge (Shader mit echter Tiefe) |
+| `licht.js`, `lichter.js` | weiches Raumlicht (beim Laden berechnet, steckt in den Eckfarben), Sonne |
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | Wohnzimmer, Bad, Küche, Schlafzimmer |
-| `hund.js`, `kopf.js`, `kopfform.js` | Hund: Körper und Bewegung, Kopf |
-| `aktion.js` | was der Hund tut (Folgen, Sitz, Pfote, Ball, Fressen, Trinken, Körbchen) |
+| `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Gang, Hecheln, Augen |
+| `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
+| `spielzeug.js` | Spielzeug, Kiste, Hand, Werfen, Wegräumen |
 | `figur.js`, `avatar-daten.js` | Avatar aus DreamVale |
 | `manifest.webmanifest`, `icon/` | App auf dem Home-Bildschirm |
-| `tools/` | Prüfen und Bilder |
+| `tools/` | Prüfen und Bilder; `tools/welpe/` baut den Hund aus Bildern (siehe `LIES_MICH.md` dort) |
 
 ## Stolperfallen
-- Raum-Builder gibt zurück: `{...W, spawn, spawns?, tueren:[{x,z,n,nach}], knoepfe:[…]}`. `n` zeigt durch die Tür nach draußen. Neuer Raum → in `zimmerAlle` (`spiel.js`).
-- `PLATZ` in `aktion.js` sind feste Koordinaten: Näpfe (`kueche.js`) und Körbchen (`raum.js`) gemeinsam verschieben.
-- Laufen/Anstoßen geht nur über `block()` (Kasten) und `rund()` (Kreis): bei neuen Möbeln nicht vergessen.
-- `teil()` wird gesammelt und erst bei `fertig()` verschmolzen; jedes eigene `Mesh` kostet einen Draw Call.
-- Wände werfen keine Schatten; die Schattenkamera ist fest (±8,5), größere Räume passen nicht rein.
+- Raum-Builder gibt zurück: `{...W, spawn, spawns?, tueren:[{x,z,n,nach}], plaetze:[…]}`. `n` zeigt durch die Tür nach draußen. Neuer Raum → in `BAUER` (`spiel.js`).
+- Erst alle `fenster()` und `tuer()` aufrufen, dann `W.schliessen()`: das mauert die Wände um die Öffnungen.
+- `plaetze` sagt dem Hund, was es im Zimmer gibt (`sofa`, `bett`, `koerbchen`, `teppich`, `sonne`, `fenster`, `fressen`, `trinken`). Möbel verschieben → Platz mitverschieben.
+- Laufen/Anstoßen geht nur über `block()` (Kasten) und `rund()` (Kreis): bei neuen Möbeln nicht vergessen. Kasten an der Wand bis in die Wand ziehen.
+- `teil()` wird gesammelt und erst bei `fertig()` verschmolzen; jedes eigene `Mesh` kostet einen Draw Call. Eigene Netze mit `netz()` anlegen, sonst bekommen sie kein weiches Licht.
+- Der Blick durch die Tür (`durchblick`) ist gemalt, der Hund darin ist echt: `zeige()` in `aktion.js` legt die Zimmer Tür an Tür. Reihenfolge beim Malen: Zimmer 0, Türblick 1, Hund und Spielzeug im Maul 2 (`renderOrder`).
+- Farben aus `HOLZ…` bekommen automatisch Maserung.
+- Wände werfen keine Schatten; die Schattenkamera ist fest (±6,6 × ±6,2), größere Räume passen nicht rein.
+- Hecheln für später (Streicheln): `o.hecheln=1, o.froh=1` in einem Verhalten setzen.
+- Derselbe Fingertipp löst danach noch ein `click` aus: Menüs, die beim Antippen aufgehen, brauchen die kurze Sperre wie in `oeffne()`.
 - **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()`.
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` läuft durch alle Türen, drückt alle Hunde-Knöpfe und läuft zufällig herum: muss `'fehler': []` melden.
+- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden.
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
 - Vor den ersten Spielständen: Sicherung/Export (wird die App vom iPhone gelöscht, kann der Stand weg sein).
-- Schlafender Hund liegt durch den Spielknochen im Körbchen.
+- Streicheln (dabei hechelt er).
+- Laden: Deko und mehr Spielzeug.
+- Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
 - Spielmechaniken: warten auf den Prompt.

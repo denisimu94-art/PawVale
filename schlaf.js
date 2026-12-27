@@ -1,117 +1,56 @@
-// Das Schlafzimmer, mit dem Pokalregal (noch leer: Pokale muss man sich erst verdienen)
+// Das Schlafzimmer, mit Kleiderschrank und dem Pokalregal (noch leer: Pokale muss man sich erst verdienen)
 import * as THREE from 'three';
-import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel} from './bau.js';
-import {werk,HOLZ,HOLZ_H,HOLZ_D,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD} from './werk.js';
+import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,netz} from './bau.js';
+import {werk,dielen,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,WEISS} from './werk.js';
 
-const B=3.6, T=3.0;
-const WEISS=0xfbf8f3;
+const B=3.2, T=2.9;
 
 export function baueSchlaf(scene){
-  const W = werk(scene, B, T, 0xfbeadd);
-  const {zimmer, block, rund, fleck, an, fenster, topfpflanze, farn} = W;
-  const wand = W.wand;
+  const W = werk(scene, B, T, 0xf8e8dc, {sockel:0xcdb9a9});
+  const {zimmer, block, rund, fleck, an, fenster, topfpflanze, plaetze} = W;
+  W.boden(dielen([198,144,96]), [0.42,0.62], 0.6);
+  fenster('links', -0.75, 1.78, 1.6, 1.4, {vorhang:true});
+  fenster('hinten', -0.75, 2.02, 1.35, 0.95, {vorhang:true, bank:true});
+  fenster('vorne', 0, 1.78, 1.6, 1.4, {vorhang:true});
+  const tW=W.tuer('rechts', 1.35, 'wohnen', {wand:'#f3e8d6', boden:'#b98455', sockel:'#9db592'});
+  W.schliessen(); W.sonnenfleck('links', -0.75, 1.78, 1.6, 1.4, {staerke:0.60});
 
-  /* ---------- Dielenboden und weicher Teppich ---------- */
-  const dielen=bild(512,512,(c,w,h)=>{ const br=64;
-    for(let i=0;i<8;i++){ let y=-wuerfel()*250;
-      while(y<h){ const l=180+wuerfel()*190, hell=Math.floor(wuerfel()*20)-10;
-        c.fillStyle=`rgb(${201+hell},${145+hell},${96+hell*0.8})`; c.fillRect(i*br,y,br,l);
-        c.fillStyle='rgba(90,52,26,.45)'; c.fillRect(i*br,y,br,2); y+=l; }
-      c.fillStyle='rgba(90,52,26,.4)'; c.fillRect(i*br,0,2,h); } },{wdh:[1.8,1.5]});
-  const boden=new THREE.Mesh(new THREE.PlaneGeometry(B*2,T*2), new THREE.MeshStandardMaterial({map:dielen, roughness:0.64}));
-  boden.rotation.x=-Math.PI/2; boden.receiveShadow=true; zimmer.add(boden);
-  teil(zimmer, rbox(B*2+0.5,0.3,T*2+0.5,0.06), HOLZ_D, {p:[0,-0.17,0]});
-  { const t=stelle(zimmer,-0.4,0,0.5);
-    for(const [r,h,f] of [[1.4,0.016,SALBEI],[1.22,0.02,CREME],[0.95,0.023,0xbfd1b6],[0.75,0.026,CREME]]) t(zyl(r,r,h,56), f, {p:[0,h/2+0.004,0]});
-    for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; t(kugel(0.085,12,8), i%2?PFIRSICH:ROSE, {p:[Math.cos(a)*1.08,0.026,Math.sin(a)*1.08], s:[1,0.12,1]}); }
-    for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; t(kugel(0.16,14,8), PFIRSICH, {p:[Math.cos(a)*0.24,0.032,Math.sin(a)*0.24], s:[1,0.08,1]}); } t(kugel(0.13,14,8), 0xf6d9a8, {p:[0,0.04,0], s:[1,0.12,1]}); }
+  /* ---------- runder, weicher Teppich ---------- */
+  { const tex=bild(1024,1024,(c,w)=>{ const m=w/2, k=(r,f)=>{ c.fillStyle=f; c.beginPath(); c.arc(m,m,r,0,7); c.fill(); }, bl=(x,y,r,f,g='#f7d58a',n=6)=>{ for(let i=0;i<n;i++){ const t=i/n*6.283; c.fillStyle=f; c.beginPath(); c.ellipse(x+Math.cos(t)*r*.6,y+Math.sin(t)*r*.6,r*.5,r*.34,t,0,7); c.fill(); } c.fillStyle=g; c.beginPath(); c.arc(x,y,r*.3,0,7); c.fill(); }; c.fillStyle='#d9a48c'; c.fillRect(0,0,w,w); k(512,'#dfa88f'); k(470,'#f6ead6'); k(330,'#a9bf9f'); k(300,'#f6ead6'); for(let i=0;i<16;i++){ const a=i/16*6.283; bl(m+Math.cos(a)*400,m+Math.sin(a)*400,40,i%2?'#e39b72':'#d98a6c'); } bl(m,m,150,'#dd8d70','#f4cd7c',8); for(let i=0;i<8;i++){ const a=i/8*6.283+.39; bl(m+Math.cos(a)*222,m+Math.sin(a)*222,30,'#8fb3a4','#fbeac4'); } for(let i=0;i<60000;i++){ c.fillStyle=wuerfel()<.5?'rgba(255,255,255,.2)':'rgba(120,76,48,.1)'; c.fillRect(wuerfel()*w,wuerfel()*w,2,4); } });
+    W.teppich(0.55,0.72,2.5,2.5,tex,0.022,0xd59a80,true); }
 
   /* ---------- Bett ---------- */
-  const muster=(grund,f)=>bild(256,256,(c,w)=>{ c.fillStyle=grund; c.fillRect(0,0,w,w); c.fillStyle=f;
-    for(let x=32;x<w;x+=64) for(let y=32;y<w;y+=64){ for(let k=0;k<4;k++){ const a=k*1.571; c.beginPath(); c.ellipse(x+Math.cos(a)*11,y+Math.sin(a)*11,10,6,a,0,7); c.fill(); } } },{wdh:[2,2.4]});
-  { const x=2.3, z=-T+1.24, t=stelle(zimmer,x,0,z);
-    for(const a of [-1,1]) for(const b of [-1,1]) t(zyl(0.07,0.05,0.16,10), HOLZ_D, {p:[a*0.8,0.08,b*1.1]});
-    t(rbox(1.76,0.26,2.34,0.07), HOLZ_H, {p:[0,0.28,0]});
-    t(rbox(1.86,0.92,0.12,0.05), HOLZ, {p:[0,0.72,-1.16]}); t(zyl(0.56,0.56,0.11,40), HOLZ, {p:[0,1.18,-1.16], r:[Math.PI/2,0,0], s:[1.5,1,0.6]});
-    t(zyl(0.4,0.4,0.02,36), HOLZ_H, {p:[0,1.17,-1.095], r:[Math.PI/2,0,0], s:[1.5,1,0.6]});
-    for(const a of [-1,1]) t(kugel(0.08,14,10), HOLZ_D, {p:[a*0.89,1.22,-1.16]});
-    t(rbox(1.86,0.5,0.1,0.04), HOLZ, {p:[0,0.42,1.18]});
-    t(rbox(1.64,0.22,2.22,0.09), WEISS, {p:[0,0.49,0]});
-    const decke=new THREE.Mesh(rbox(1.72,0.2,1.52,0.09,4), new THREE.MeshStandardMaterial({map:muster('#eaa57f','#f8dcc4'),roughness:0.95})); decke.position.set(x,0.58,z+0.36); decke.castShadow=decke.receiveShadow=true; zimmer.add(decke);
-    t(rbox(1.74,0.08,0.3,0.035), CREME, {p:[0,0.68,-0.36]});
-    t(rbox(1.76,0.07,0.46,0.03), SALBEI, {p:[0,0.69,0.76]}); for(let i=0;i<14;i++) t(zyl(0.012,0.016,0.1,6), SALBEI, {p:[-0.81+i*0.125,0.63,1.0], r:[0.9,0,0]});
-    for(const [dx,f] of [[-0.4,WEISS],[0.4,0xf6d3c2]]) t(kugel(0.36,24,16), f, {p:[dx,0.68,-0.78], s:[1.02,0.34,0.66]});
-    // Kuschelhase auf dem Kissen
-    const h=stelle(zimmer,x+0.08,0.7,z-0.55,-0.15), f=0xf1e3cf;
-    h(kugel(0.14,16,12), f, {p:[0,0.1,0], s:[1,1.1,0.9]}); h(kugel(0.11,16,12), f, {p:[0,0.3,0.01]});
-    for(const a of [-1,1]){ h(kugel(0.04,10,8), f, {p:[a*0.05,0.46,-0.01], s:[0.85,2.4,0.55], r:[0,0,a*-0.22]}); h(kugel(0.026,8,6), 0xf2a9bd, {p:[a*0.05,0.46,0.014], s:[0.7,2.2,0.3], r:[0,0,a*-0.22]});
-      h(kugel(0.016,8,6), 0x3a2418, {p:[a*0.042,0.32,0.11], m:'glanz'}); h(kugel(0.05,10,8), f, {p:[a*0.13,0.12,0.06], s:[0.8,1.2,0.8], r:[0,0,a*0.5]}); h(kugel(0.06,10,8), f, {p:[a*0.08,0.03,0.11], s:[0.9,0.7,1.3]}); }
-    h(kugel(0.016,8,6), 0xe88a92, {p:[0,0.29,0.12]});
-    block(x,z,1.86,2.4); fleck(x,z,2.6,3.1); }
-  // Pantoffeln vor dem Bett
-  for(const [dx,w] of [[-0.14,0.15],[0.14,-0.08]]){ const t=stelle(zimmer,1.12+dx*0.3,0,-0.5+dx*1.3,w-Math.PI/2); t(kugel(0.11,14,10), ROSE, {p:[0,0.05,0], s:[0.78,0.5,1.25]}); t(kugel(0.075,12,8), CREME, {p:[0,0.085,0.05], s:[1,0.6,0.8]}); }
+  { const x=-0.75, z=-T+1.13, t=stelle(zimmer,x,0,z), b=1.62, l=2.08;
+    for(const a of [-1,1]) for(const c of [-1,1]) t(zyl(0.05,0.035,0.16,12), HOLZ_D, {p:[a*(b/2-0.09),0.08,c*(l/2-0.1)]}); t(rbox(b,0.17,l,0.03), HOLZ_H, {p:[0,0.245,0]});
+    t(rbox(b+0.08,0.78,0.06,0.02), HOLZ, {p:[0,0.62,-l/2]}); for(let i=0;i<7;i++) t(rbox(0.19,0.52,0.02,0.006), HOLZ_H, {p:[(i-3)*0.222,0.66,-l/2+0.036]}); t(rbox(b+0.16,0.08,0.11,0.028), HOLZ, {p:[0,1.03,-l/2]}); for(const a of [-1,1]) t(kugel(0.05,16,12), HOLZ, {p:[a*(b/2+0.03),1.10,-l/2]});
+    t(rbox(b+0.06,0.30,0.06,0.02), HOLZ, {p:[0,0.35,l/2]}); t(rbox(b-0.08,0.20,l-0.08,0.07,3), WEISS, {p:[0,0.42,0], m:'stoff'});
+    const g=rbox(b+0.05,0.19,1.40,0.085,5).clone(), p=g.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Z=p.getZ(i); p.setY(i,p.getY(i)+Math.sin(X*7+Z*3)*0.007+Math.sin(Z*9-X*2)*0.006); } g.computeVertexNormals(); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setXY(i,p.getX(i)*1.3+0.5,p.getZ(i)*1.3+0.5+p.getY(i)); const tex=W.muster('#eab193','#fbe9d3','blume'); tex.wrapS=tex.wrapT=THREE.RepeatWrapping; netz(zimmer,g,new THREE.MeshStandardMaterial({map:tex,roughness:0.96}),x,0.505,z+0.31);
+    t(rbox(b+0.055,0.055,0.24,0.022,3), CREME, {p:[0,0.590,-0.35], m:'stoff'}); t(rbox(b+0.075,0.045,0.42,0.018,3), SALBEI, {p:[0,0.598,0.72], m:'stoff'});
+    const kP=W.muster('#f8efe0','#e0b9a2','plus'), kR=W.muster('#d98a6c','#f6dcc4','raute'); for(const a of [-1,1]){ const k=W.kissen(x+a*0.37,0.66,z-0.72,0,-0.95,kP,1.15); k.scale.set(1.15,0.85,1); } W.kissen(x,0.76,z-0.56,0.08,-0.62,kR,0.82);
+    block(x,z,b+0.08,l+0.08); fleck(x,z,2.3,2.7); plaetze.push({art:'bett', vor:{x:x+0.45,z:z+l/2+0.52}, auf:{x:x+0.18,y:0.615,z:z+0.42}, w:0.9, drauf:true}); }
 
   /* ---------- Nachttisch mit Lampe ---------- */
-  { const x=0.98,z=-T+0.34,t=stelle(zimmer,x,0,z);
-    for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.06,0.14,0.06,0.015), HOLZ_D, {p:[a*0.21,0.07,b*0.18]});
-    t(rbox(0.56,0.46,0.48,0.04), HOLZ_H, {p:[0,0.36,0]}); t(rbox(0.62,0.05,0.54,0.02), HOLZ, {p:[0,0.615,0]});
-    t(rbox(0.46,0.17,0.03,0.014), 0xd9ab78, {p:[0,0.44,0.245]}); t(kugel(0.028,10,8), GOLD, {p:[0,0.44,0.275], m:'glanz'});
-    t(rbox(0.28,0.05,0.2,0.012), BLAU, {p:[0.05,0.665,0.08], r:[0,0.25,0]}); t(rbox(0.26,0.045,0.19,0.01), CREME, {p:[0.04,0.713,0.08], r:[0,0.1,0]});
-    t(kugel(0.1,16,12), PFIRSICH, {p:[-0.08,0.73,-0.08], s:[1,0.95,1], m:'glanz'}); t(zyl(0.014,0.014,0.14,8), GOLD, {p:[-0.08,0.87,-0.08], m:'glanz'});
-    const schirm=new THREE.Mesh(zyl(0.11,0.19,0.2,28,true), new THREE.MeshStandardMaterial({color:0xfff0d4,emissive:0xffd79a,emissiveIntensity:0.55,roughness:0.9,side:THREE.DoubleSide})); schirm.position.set(x-0.08,1.0,z-0.08); zimmer.add(schirm);
-    block(x,z,0.62,0.56); fleck(x,z,1.0,0.9); }
+  { const x=0.52,z=-T+0.28,t=stelle(zimmer,x,0,z); for(const a of [-1,1]) for(const b of [-1,1]) t(zyl(0.02,0.014,0.16,10), HOLZ_D, {p:[a*0.17,0.08,b*0.14]}); t(rbox(0.46,0.38,0.40,0.014), HOLZ_H, {p:[0,0.33,0]}); t(rbox(0.50,0.035,0.44,0.012), HOLZ, {p:[0,0.535,0]}); W.front(t,0,0.40,0.205,0.40,0.16); W.griff(t,0,0.40,0.238); t(rbox(0.21,0.03,0.15,0.005), BLAU, {p:[0.09,0.568,0.09], r:[0,0.25,0]});
+    t(dreh([[0,0],[0.055,0],[0.075,0.04],[0.068,0.10],[0.025,0.135],[0.012,0.15],[0.012,0.21],[0,0.21]],24), PFIRSICH, {p:[-0.07,0.553,-0.05], m:'glanz'}); W.schirm(x-0.07,0.90,z-0.05,0.085,0.145,0.17,0.65); block(x,z,0.50,0.46); fleck(x,z,0.85,0.8); }
 
   /* ---------- Pokalregal (leer) ---------- */
-  { const x=-0.45, z=-T+0.21, t=stelle(zimmer,x,0,z);
-    for(const a of [-1,1]) for(const b of [-1,1]) t(kugel(0.065,10,8), HOLZ_D, {p:[a*0.76,0.055,b*0.13]});
-    t(rbox(1.72,0.62,0.4,0.035), HOLZ_H, {p:[0,0.43,0]}); t(rbox(1.82,0.07,0.46,0.025), HOLZ, {p:[0,0.775,0]});
-    for(const a of [-1,1]){ t(rbox(0.77,0.46,0.035,0.016), 0xd9ab78, {p:[a*0.41,0.42,0.205]}); t(rbox(0.63,0.32,0.02,0.01), HOLZ_H, {p:[a*0.41,0.42,0.222]}); t(kugel(0.03,10,8), GOLD, {p:[a*0.08,0.42,0.25], m:'glanz'}); }
-    t(rbox(1.66,1.62,0.05,0.015), 0xbfd1b6, {p:[0,1.6,-0.17]});                       // Rückwand
-    for(const a of [-1,1]) t(rbox(0.08,1.66,0.36,0.025), HOLZ, {p:[a*0.85,1.62,-0.02]});
-    for(const y of [1.34,1.88]) t(rbox(1.66,0.055,0.33,0.018), HOLZ_H, {p:[0,y,-0.02]});
-    t(rbox(1.86,0.09,0.44,0.03), HOLZ, {p:[0,2.46,-0.01]});
-    // Samtdeckchen: hier kommen die Pokale hin
-    for(const y of [0.813,1.37,1.91]) for(const u of [-0.52,0,0.52]){ t(zyl(0.135,0.14,0.012,28), CREME, {p:[u,y,0.02]}); t(zyl(0.085,0.085,0.008,24), 0xe7b49c, {p:[u,y+0.007,0.02]}); }
-    // Stern obendrauf
-    t(ring(0.2,0.04,24,8,Math.PI), HOLZ, {p:[0,2.49,0.02], s:[1.5,0.95,1]}); t(new THREE.CylinderGeometry(0.19,0.19,0.05,28,1,false,Math.PI/2,Math.PI), HOLZ_H, {p:[0,2.5,0.02], r:[Math.PI/2,0,0], s:[1.4,1,0.85]});   // nur die obere Hälfte
-    for(let i=0;i<5;i++){ const a=i*Math.PI*2/5; t(zyl(0.001,0.032,0.08,8), 0xf2c14e, {p:[-Math.sin(a)*0.05,2.57+Math.cos(a)*0.05,0.06], r:[0,0,a], s:[1,1,0.4], m:'glanz'}); }
-    t(kugel(0.038,10,8), 0xf2c14e, {p:[0,2.57,0.06], s:[1,1,0.4], m:'glanz'});
-    block(x,z,1.82,0.44); fleck(x,z+0.1,2.3,0.9); }
+  { const x=2.05, z=-T+0.19, b=1.42, t=stelle(zimmer,x,0,z);
+    t(rbox(b,0.60,0.34,0.012), HOLZ_H, {p:[0,0.36,0]}); t(rbox(b+0.06,0.045,0.38,0.012), HOLZ, {p:[0,0.68,0]}); t(rbox(b-0.04,0.07,0.30,0.01), HOLZ_D, {p:[0,0.035,0]}); for(const a of [-1,1]){ W.front(t,a*b/4,0.37,0.178,b/2-0.04,0.50); W.griff(t,a*0.06,0.37,0.212); }
+    { const p=netz(zimmer,rbox(b-0.06,1.36,0.02,0.006),new THREE.MeshStandardMaterial({color:0xdde8d2,roughness:0.9,emissive:0x2a2e22}),x,1.38,z-0.155); p.userData.staerke=0.35; } for(const a of [-1,1]) t(rbox(0.045,1.38,0.30,0.01), HOLZ, {p:[a*(b/2-0.022),1.39,-0.01]}); for(const y of [1.14,1.60]) t(rbox(b-0.06,0.035,0.28,0.010), HOLZ_H, {p:[0,y,-0.01]}); t(rbox(b+0.08,0.055,0.37,0.014), HOLZ, {p:[0,2.10,0]});
+    for(const y of [0.704,1.159,1.619]) for(const u of [-0.42,0,0.42]){ t(zyl(0.105,0.108,0.008,30), CREME, {p:[u,y,0.0], m:'stoff'}); t(ring(0.104,0.006,30,5), 0xe7b49c, {p:[u,y+0.003,0.0], r:[Math.PI/2,0,0]}); }
+    for(let i=0;i<5;i++){ const a=i*Math.PI*2/5; t(zyl(0.001,0.027,0.07,8), 0xf2c14e, {p:[-Math.sin(a)*0.04,2.21+Math.cos(a)*0.04,0.02], r:[0,0,a], s:[1,1,0.4], m:'glanz'}); } t(kugel(0.032,12,9), 0xf2c14e, {p:[0,2.21,0.02], s:[1,1,0.4], m:'glanz'}); block(x,z,b,0.38); fleck(x,z+0.06,1.8,0.8); }
+
+  /* ---------- Kleiderschrank (für die Klamotten, die man sich verdient) ---------- */
+  { const x=-B+0.31,z=-1.55,t=stelle(zimmer,x,0,z,Math.PI/2); for(const a of [-1,1]) for(const b of [-1,1]) t(kugel(0.05,12,9), HOLZ_D, {p:[a*0.44,0.045,b*0.19]}); t(rbox(1.06,1.78,0.52,0.018), HOLZ_H, {p:[0,0.98,0]}); t(rbox(1.16,0.08,0.60,0.022), HOLZ, {p:[0,1.90,0]}); t(rbox(1.10,0.07,0.56,0.016), HOLZ, {p:[0,0.115,0]}); for(const a of [-1,1]){ W.front(t,a*0.26,1.11,0.262,0.49,1.42); W.griff(t,a*0.045,1.08,0.298); } W.front(t,0,0.265,0.262,1.01,0.21); W.griff(t,-0.25,0.265,0.298); W.griff(t,0.25,0.265,0.298); block(x,z,0.58,1.12); fleck(x+0.05,z,1.05,1.5); }
 
   /* ---------- Lichterkette ---------- */
-  { const q=an('hinten'), y=2.95, orte=[];
-    for(let i=0;i<7;i++){ const u0=-3.5+i;
-      q(schlauch([[u0,y,0.05],[u0+0.5,y-0.13,0.06],[u0+1,y,0.05]],0.006,12,4), HOLZ_D);
-      for(const k of [0.25,0.5,0.75]) orte.push([u0+k, y-0.13*(1-Math.pow(2*k-1,2))-0.03, -T+0.065]); }
-    const lampen=new THREE.InstancedMesh(kugel(0.03,8,6), new THREE.MeshBasicMaterial({color:0xffdf96}), orte.length), m=new THREE.Matrix4();
-    orte.forEach((p,i)=>lampen.setMatrixAt(i,m.makeTranslation(...p))); wand.hinten.add(lampen); }
+  { const q=an('hinten'), y=2.86, orte=[], L=B-0.08, n=6, s=2*L/n; for(let i=0;i<n;i++){ const u0=-L+i*s; q(schlauch([[u0,y,0.05],[u0+s/2,y-0.12,0.06],[u0+s,y,0.05]],0.0045,12,4), HOLZ_D); for(const k of [0.2,0.5,0.8]) orte.push([u0+k*s, y-0.12*(1-Math.pow(2*k-1,2))-0.026, -T+0.06]); }
+    const lampen=new THREE.InstancedMesh(kugel(0.022,10,8), new THREE.MeshBasicMaterial({color:0xffe3a6}), orte.length), m=new THREE.Matrix4(); orte.forEach((p,i)=>lampen.setMatrixAt(i,m.makeTranslation(...p))); W.wand.hinten.add(lampen); }
 
-  /* ---------- Kommode mit Spiegel und Bildern ---------- */
-  { const x=-B+0.33,z=-0.5,t=stelle(zimmer,x,0,z,Math.PI/2);   // lokal: x entlang der Wand, +z ins Zimmer
-    for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.08,0.12,0.08,0.02), HOLZ_D, {p:[a*0.6,0.06,b*0.2]});
-    t(rbox(1.36,0.72,0.54,0.04), HOLZ_H, {p:[0,0.48,0]}); t(rbox(1.46,0.07,0.6,0.025), HOLZ, {p:[0,0.875,0]});
-    for(const y of [0.3,0.66]) for(const a of [-1,1]){ t(rbox(0.6,0.3,0.035,0.015), 0xd9ab78, {p:[a*0.32,y,0.275]}); t(kugel(0.03,10,8), GOLD, {p:[a*0.32,y,0.31], m:'glanz'}); }
-    topfpflanze(zimmer,x,0.91,z-0.45,0.85,'blume');
-    t(rbox(0.3,0.1,0.22,0.04), 0xf2a9bd, {p:[0.35,0.96,0]}); t(rbox(0.31,0.025,0.23,0.01), GOLD, {p:[0.35,0.985,0], m:'glanz'});
-    block(x,z,0.62,1.46); fleck(x+0.05,z,1.15,2.0);
-    const q=an('links'), u=0.5;   // links: u = -z
-    q(ring(0.36,0.045,48,10), HOLZ, {p:[u,1.66,0.06], s:[1,1.2,1]}); q(zyl(0.35,0.35,0.02,48), 0xcfe6ee, {p:[u,1.66,0.04], r:[Math.PI/2,0,0], s:[1,1,1.2], m:'glanz'});
-    q(rbox(0.032,0.4,0.006,0.002), 0xffffff, {p:[u-0.12,1.74,0.055], r:[0,0,-0.6]});
-    for(const [du,y,f] of [[-0.75,1.85,SALBEI],[-0.75,1.42,PFIRSICH],[0.75,1.64,BLAU]]){ q(rbox(0.36,0.32,0.04,0.015), HOLZ, {p:[u+du,y,0.03]}); q(rbox(0.28,0.24,0.02,0.008), CREME, {p:[u+du,y,0.052]}); q(kugel(0.07,14,10), f, {p:[u+du,y-0.015,0.062], s:[1,0.9,0.2]});
-      for(const k of [-1,1]) q(kugel(0.03,8,6), f, {p:[u+du+k*0.055,y+0.045,0.064], s:[1,1.2,0.3]}); } }
-
-  /* ---------- Fenster, Sitzkissen, Pflanze ---------- */
-  fenster('rechts',0.7,1.8,1.6,1.3,true);
-  fenster('vorne',0,1.8,1.8,1.3,true);
-  { const x=-2.5,z=1.9,t=stelle(zimmer,x,0,z);
-    t(dreh([[0,0],[0.4,0.01],[0.48,0.12],[0.45,0.25],[0.3,0.31],[0,0.29]],36), 0xbfd1b6); t(kugel(0.05,10,8), PFIRSICH, {p:[0,0.3,0], s:[1,0.6,1]});
-    t(rbox(0.34,0.06,0.26,0.015), ROSE, {p:[0.62,0.04,0.2], r:[0,0.4,0]}); t(rbox(0.32,0.05,0.24,0.012), CREME, {p:[0.63,0.095,0.2], r:[0,0.15,0]});
-    rund(x,z,0.48); fleck(x,z,1.3,1.3); }
-  farn(B-0.45,T-0.5,0.95);
-
-  W.tuer('hinten', -2.35, 'schlaf');     // zurück ins Wohnzimmer
-  teil(zimmer, rbox(1.15,0.03,0.6,0.012), PFIRSICH, {p:[-2.35,0.025,-T+0.45]});
+  /* ---------- Sitzsack am Fenster, Pflanze ---------- */
+  { const x=-2.35,z=1.95,t=stelle(zimmer,x,0,z,0.8), g=dreh([[0,0],[0.40,0.01],[0.50,0.10],[0.50,0.22],[0.41,0.36],[0.26,0.45],[0,0.44]],44), p=g.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Z=p.getZ(i),Y=p.getY(i); p.setXYZ(i,X*(1+0.03*Math.sin(Z*14)),Y+(Z<0?-Z*0.42*(Y/0.45):-Z*0.20*(Y/0.45)),Z); } g.computeVertexNormals(); t(g, 0xa9bf9f, {m:'stoff'}); rund(x,z,0.48); fleck(x,z,1.3,1.3); }
 
   fertig();
-  return {...W, spawn:{x:-2.35, z:-T+1.05, w:0, sw:0.3, sh:0.68, sd:7.4}, tueren:[{x:-2.35, z:-T, n:[0,-1], nach:'wohnen'}], knoepfe:['sitz']};
+  plaetze.push({art:'teppich', vor:{x:0.55,z:0.75}, w:0.6}, {art:'sonne', vor:{x:-1.35,z:0.15}, w:1.2});
+  return {...W, spawn:{x:B-0.95, z:tW.z, w:-Math.PI/2, sw:-0.05, sh:0.55, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
 }

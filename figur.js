@@ -103,7 +103,7 @@ export async function ladeFigur(){
     for(const [auf,zu] of augen){ auf.visible=blink>=0; zu.visible=blink<0; }
   }
   animiere(0,0);
-  return {objekt:halter, animiere};
+  return {objekt:halter, animiere, hand:armL.children[0].children[1]};
 }
 
 // eigene, veränderbare Kopie einer Form (Normalen als Kommazahlen)
