@@ -101,9 +101,15 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
 
   /* Wo man ihn sieht: im selben Zimmer ganz normal, im Nachbarzimmer durch die offene Tür (Tür an Tür gelegt, 0.2 dazwischen) */
   let da_=1; const TIEF=0.16, FLUR=0.2;
-  function zeige(){ const h=raeume()[ichOrt()], du=duDa(); let t=null, sieht=du; hund.position.y=HUND.y;
-    if(du){ hund.position.set(HUND.x,HUND.y,HUND.z); hund.rotation.y=HUND.w; t=h.tueren.find(q=>Math.hypot(q.x-HUND.x,q.z-HUND.z)<1.1); }
-    else { t=h.tueren.find(q=>q.nach===HUND.ort); const g=raum().tueren.find(q=>q.nach===ichOrt()); if(t&&g){ const dx=HUND.x-g.x, dz=HUND.z-g.z, tief=-(dx*g.n[0]+dz*g.n[1])+FLUR, quer=-(dx*g.n[1]-dz*g.n[0]); hund.position.set(t.x+t.n[0]*tief+t.n[1]*quer,HUND.y,t.z+t.n[1]*tief-t.n[0]*quer); hund.rotation.y=HUND.w+Math.atan2(t.n[0],t.n[1])-Math.atan2(-g.n[0],-g.n[1]); sieht=!HUND.platz&&HUND.y<0.05&&tief<2.9&&Math.abs(quer)<1.7; } }
+  /* Jede Pfote steht auf dem Boden, der wirklich unter ihr ist (Holz oder Teppich). HUND.y bleibt 0.022 = "unten", nur das Bild wird versetzt. */
+  const hoehe=(x,z)=>{ for(const t of raum().teppiche||[]) if(t.rundF?Math.hypot(x-t.x,z-t.z)<t.w/2+0.02:Math.abs(x-t.x)<t.w/2+0.02&&Math.abs(z-t.z)<t.d/2+0.02) return t.y-0.002; return 0; };
+  const steht=[0.022,0.022,0.022,0.022]; let stehtOrt='', yBild=0.022;
+  function untergrund(){ const c=Math.cos(HUND.w), s=Math.sin(HUND.w), vz=o.haltung==='liegt'?0.25:0.13, hz=o.haltung==='liegt'||o.haltung==='sitzt'?-0.015:-0.20, r=stehtOrt===HUND.ort?1-Math.exp(-30*dt):1; stehtOrt=HUND.ort;
+    [[1,vz],[-1,vz],[1,hz],[-1,hz]].forEach(([q,z],i)=>{ const x=q*0.10; let h=0; for(const v of [-0.06,0.01,0.08]) h=Math.max(h,hoehe(HUND.x+x*c+(z+v)*s,HUND.z-x*s+(z+v)*c)); steht[i]+=(h-steht[i])*r; });
+    const m=(steht[0]+steht[1]+steht[2]+steht[3])/4, f=1-Math.min(1,Math.max(0,(HUND.y-0.022)/0.08)); yBild=HUND.y+(m-0.022)*f; return {boden:steht.map(h=>(h-m)*f/GR), bodenHoch:(Math.max(...steht)-m)*f/GR}; }
+  function zeige(){ const h=raeume()[ichOrt()], du=duDa(); let t=null, sieht=du; hund.position.y=yBild;
+    if(du){ hund.position.set(HUND.x,yBild,HUND.z); hund.rotation.y=HUND.w; t=h.tueren.find(q=>Math.hypot(q.x-HUND.x,q.z-HUND.z)<1.1); }
+    else { t=h.tueren.find(q=>q.nach===HUND.ort); const g=raum().tueren.find(q=>q.nach===ichOrt()); if(t&&g){ const dx=HUND.x-g.x, dz=HUND.z-g.z, tief=-(dx*g.n[0]+dz*g.n[1])+FLUR, quer=-(dx*g.n[1]-dz*g.n[0]); hund.position.set(t.x+t.n[0]*tief+t.n[1]*quer,yBild,t.z+t.n[1]*tief-t.n[0]*quer); hund.rotation.y=HUND.w+Math.atan2(t.n[0],t.n[1])-Math.atan2(-g.n[0],-g.n[1]); sieht=!HUND.platz&&HUND.y<0.05&&tief<2.9&&Math.abs(quer)<1.7; } }
     da_=du?1:Math.max(0,Math.min(1,da_+(sieht?dt:-dt)*3)); tor.uDa.value=da_; hund.visible=da_>0; if(hund.parent!==h.haus) h.haus.add(hund);
     if(t){ tor.uTorA.value.set(t.x+t.n[0]*TIEF,0,t.z+t.n[1]*TIEF,0.55); tor.uTorN.value.set(t.n[0],0,t.n[1],2.2); } else tor.uTorN.value.w=0; }
   function schritt(d){ dt=d; uhr+=d; if(dt<=0){ return; } HUND.geh=0; o={};
@@ -114,7 +120,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     if(duDa()&&!HUND.platz&&HUND.y<0.05){ const a=Math.hypot(ich.x-HUND.x,ich.z-HUND.z); if(a<0.52&&a>1e-4){ const m=Math.min((0.52-a)*Math.min(1,dt*9),dt*2.2); HUND.x+=(HUND.x-ich.x)/a*m; HUND.z+=(HUND.z-ich.z)/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }
     const wd=winkel(HUND.w-wLetzt)/dt; wLetzt=HUND.w; drehV+=(THREE.MathUtils.clamp(wd*0.45,-1,1)-drehV)*Math.min(1,dt*8); if(o.zwang===undefined&&HUND.geh<0.2&&Math.abs(wd)>0.6&&(!o.haltung||o.haltung==='steht')) HUND.geh=Math.max(HUND.geh,0.32);
     if(hechel>0&&!o.schlaf&&o.hecheln===undefined&&!o.maul&&!o.kauen&&HUND.geh<0.4&&!traegt()) o.hecheln=0.9;
-    zeige(); bewege(dt,{...o,tempo:HUND.geh/GR,drehung:HUND.geh>0.1||o.zwang?drehV:0});
+    const unten=untergrund(); zeige(); bewege(dt,{...o,...unten,tempo:HUND.geh/GR,drehung:HUND.geh>0.1||o.zwang?drehV:0});
     knopf('pfote').hidden=name!=='sitz'; const wo=HUND.ort+ichOrt(); if(wo!==schritt.wo){ schritt.wo=wo; neuerRaum(); } }
   function neuerRaum(){ const h=raeume()[ichOrt()], da=duDa(); for(const k of leiste.querySelectorAll('button')){ const n=k.dataset.tun; if(n==='pfote') continue; k.hidden = n==='rufen'?false : !da || (n==='sitz'?false : n==='koerbchen'?ichOrt()!=='wohnen':ichOrt()!=='kueche'); } }
   return {schritt, neuerRaum, druck, mach, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};

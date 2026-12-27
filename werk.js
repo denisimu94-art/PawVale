@@ -122,7 +122,8 @@ export function werk(scene, B, T, wandFarbe=WAND, {sockel=SALBEI, sockelH=0.98, 
   /* ---------- Boden: fein geteilt, damit das weiche Licht darauf liegt ---------- */
   function boden(tex, d, rau=0.6, hell=1){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; const f=0.15, nx=Math.ceil(2*B/f), nz=Math.ceil(2*T/f), g=new THREE.PlaneGeometry(2*B,2*T,nx,nz); g.rotateX(-Math.PI/2); const P=g.attributes.position, V=g.attributes.uv; for(let i=0;i<P.count;i++) V.setXY(i,P.getX(i)*d[0],P.getZ(i)*d[1]);
     const m=netz(zimmer,g,relief(new THREE.MeshStandardMaterial({map:tex, roughness:rau, color:new THREE.Color(hell,hell,hell)}),0.004)); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(B*2+0.42,0.28,T*2+0.42,0.05), HOLZ_D, {p:[0,-0.155,0]}); return m; }
-  function teppich(x,z,w,d,tex,y=0.022,rand=0xe8d9bf,rundF=false,fransen=''){ const f=0.14, g=rundF?new THREE.CircleGeometry(w/2,56,0):new THREE.PlaneGeometry(w,d,Math.ceil(w/f),Math.ceil(d/f)); g.rotateX(-Math.PI/2);
+  const teppiche=[];         // damit der Hund weiß, wo der Boden höher ist
+  function teppich(x,z,w,d,tex,y=0.022,rand=0xe8d9bf,rundF=false,fransen=''){ teppiche.push({x,z,w,d,y,rundF}); const f=0.14, g=rundF?new THREE.CircleGeometry(w/2,56,0):new THREE.PlaneGeometry(w,d,Math.ceil(w/f),Math.ceil(d/f)); g.rotateX(-Math.PI/2);
     if(rundF){ const r=new THREE.RingGeometry(0.001,w/2,64,9); r.rotateX(-Math.PI/2); const m=netz(zimmer,r,stoffMat(tex,{hoch:0.016,schimmer:0.22,hell:HELL.flor}),x,y,z); m.castShadow=false; m.userData.flach=true; teil(zimmer, zyl(w/2+0.012,w/2+0.02,y-0.002,64), rand, {p:[x,y/2-0.001,z], m:'stoff'}); return m; }
     const m=netz(zimmer,g,stoffMat(tex,{hoch:0.016,schimmer:0.22,hell:HELL.flor}),x,y,z); m.castShadow=false; m.userData.flach=true; teil(zimmer, rbox(w+0.035,y,d+0.035,0.008), rand, {p:[x,y/2-0.002,z], m:'stoff'});
     if(fransen) for(const k of [-1,1]) for(let i=0;i<Math.floor((fransen==='x'?d:w)/0.045);i++){ const u=-(fransen==='x'?d:w)/2+0.024+i*0.045, l=0.085+wuerfel()*0.02, q=(wuerfel()-0.5)*0.35; teil(zimmer, zyl(0.0045,0.011,l,5), 0xf1e2c8, fransen==='x'?{p:[x+k*(w/2+l/2),0.012,z+u], r:[q,0,k*Math.PI/2], m:'stoff'}:{p:[x+u,0.012,z+k*(d/2+l/2)], r:[-k*Math.PI/2,0,q], m:'stoff'}); }
@@ -195,7 +196,7 @@ export function werk(scene, B, T, wandFarbe=WAND, {sockel=SALBEI, sockelH=0.98, 
   const griff=(t,x,y,z)=>t(kugel(0.022,12,9), GOLD, {p:[x,y,z], m:'glanz'});
   // Schranktür mit Rahmen und Füllung
   const front=(t,x,y,z,b,h,f=HOLZ_H,fi=HOLZ_T)=>{ t(rbox(b,h,0.035,0.012), f, {p:[x,y,z]}); t(rbox(b-0.11,h-0.11,0.018,0.006), fi, {p:[x,y,z+0.012]}); };
-  return {tuer, haustuer, haus, zimmer, wand, hindernisse, fensterLicht, B, T, HOCH, block, rund, fleck, seiten, an, fenster, schliessen, boden, teppich, sonnenfleck, knochen, topfpflanze, palme, haengepflanze, farn, ente, muster, kissen, sofa, stehlampe, schirm, korb, buecher, griff, front, plaetze:[]};
+  return {tuer, haustuer, haus, zimmer, wand, hindernisse, fensterLicht, B, T, HOCH, block, rund, fleck, seiten, an, fenster, schliessen, boden, teppich, teppiche, sonnenfleck, knochen, topfpflanze, palme, haengepflanze, farn, ente, muster, kissen, sofa, stehlampe, schirm, korb, buecher, griff, front, plaetze:[]};
 }
 
 /* ---------- Bodenbilder ---------- */

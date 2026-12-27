@@ -27,10 +27,20 @@ from pfote import S_PF,T_PF
 _h=istkoerper&(pos[:,2]<-.06)&(pos[:,1]<.062); _v=istkoerper&(pos[:,2]>.0)&(pos[:,1]<.075); d_,j_=cKDTree(pos[_v]).query((pos[_h]-T_PF)/S_PF,k=5); w_=1/(d_+2e-4)**2; w_/=w_.sum(1,keepdims=True); neu_=(farbe[_v][j_]*w_[:,:,None]).sum(1); kn_=(konf[_v][j_]*w_).sum(1)
 _g=(pos[:,1]>.056)&(pos[:,1]<.070)&istkoerper&(pos[:,2]<-.06); _gv=istkoerper&(pos[:,2]>.0)&(pos[:,1]>.046)&(pos[:,1]<.060); print('Bein hinten/vorn',farbe[_g].mean(0).round(),farbe[_gv].mean(0).round())
 _t=glatt(.060,.034,pos[_h][:,1])[:,None]; farbe[_h]=farbe[_h]*(1-_t)+neu_*_t; konf[_h]=konf[_h]*(1-_t[:,0])+kn_*_t[:,0]
+# ---- Sohlen: helles Fell zwischen den Ballen, rund um die Ballen ein weicher Schatten
+import ballen
+_oben=np.median(farbe[istkoerper&(pos[:,2]>.05)&(pos[:,1]>.02)&(pos[:,1]<.045)&(nor[:,1]>.2)],0); _um=np.vstack([u if len(u)>200 else u for u,_,_ in ballen.alle(200,400)])
+for _S,_O,_m in ((1.,np.zeros(3),istkoerper&(pos[:,2]>.03)&(pos[:,1]<.03)),(S_PF,T_PF,istkoerper&(pos[:,2]<-.06)&(pos[:,1]<.03))):
+    _q=(pos[_m]-_O)/_S*100; _d=cKDTree(_um).query(_q[:,[0,2]])[0]; _w=(glatt(.50,.80,-nor[_m][:,1])*glatt(.024,.014,pos[_m][:,1]))[:,None]; _zi=np.array([148,187,220.])*(1-np.exp(-(_d/.24)**2)[:,None]*np.array([.36,.29,.20])); farbe[_m]=farbe[_m]*(1-_w)+_zi*_w
+print('Pfote oben',_oben.round())
+# ---- Kinn und Kehle: der harte dunkle Bart von unten wird weich
+_s=istkoerper&(pos[:,2]>.09)&(pos[:,1]>.265)&(pos[:,1]<.345)&(nor[:,1]<.25); _q=pos[_s]; _sb=cKDTree(_q[::9]); _sf=farbe[_s][::9]; _tief=np.concatenate([_sf[_sb.query(_q[i:i+40000],k=90)[1]].mean(1) for i in range(0,len(_q),40000)])
+_L=np.array(D['mund']); _L=np.vstack([_L[i]+(_L[i+1]-_L[i])*t for i in range(len(_L)-1) for t in np.linspace(0,1,12)]); _ref=np.median(farbe[istkoerper&(pos[:,2]>.10)&(pos[:,2]<.16)&(pos[:,1]>.33)&(pos[:,1]<.36)&(nor[:,0]>.6)],0)
+_z=np.maximum(_tief,_ref*np.array([1.06,.97,.94])); _r=glatt(.007,.016,cKDTree(_L).query(_q)[0])*glatt(.25,-.05,nor[_s][:,1])*glatt(.09,.115,_q[:,2])*glatt(.265,.280,_q[:,1]); _r=(_r*np.clip((_z/_tief).max(1)*6-6,0,1))[:,None]; farbe[_s]=farbe[_s]*(1-_r)+_z*np.clip(farbe[_s]/_tief,.9,1.1)*_r; print('Kinn',_ref.round(),_r.mean().round(2))
 # ---- Vorderseite und Innenseite vom Oberschenkel: im Bild lag dort tiefer Schatten; im Liegen klappt sie nach aussen und saehe aus wie ein Loch
-_s=istkoerper&(pos[:,2]<-.005)&(pos[:,2]>-.15)&(pos[:,1]>.055)&(pos[:,1]<.215)&(pos[:,0]>.012); _q=pos[_s]; _ref=np.median(farbe[istkoerper&(pos[:,2]<-.06)&(pos[:,2]>-.13)&(pos[:,1]>.12)&(pos[:,1]<.19)&(nor[:,0]>.85)],0)
+_s=istkoerper&(pos[:,2]<.045)&(pos[:,2]>-.15)&(pos[:,1]>.055)&(pos[:,1]<.215)&(pos[:,0]>.002); _q=pos[_s]; _ref=np.median(farbe[istkoerper&(pos[:,2]<-.06)&(pos[:,2]>-.13)&(pos[:,1]>.12)&(pos[:,1]<.19)&(nor[:,0]>.85)],0)
 _sb=cKDTree(_q[::11]); _sf=farbe[_s][::11]; _tief=np.concatenate([_sf[_sb.query(_q[i:i+40000],k=90)[1]].mean(1) for i in range(0,len(_q),40000)])
-_r=glatt(-.005,-.030,_q[:,2])*glatt(-.15,-.125,_q[:,2])*glatt(.055,.080,_q[:,1])*glatt(.215,.185,_q[:,1])*glatt(.012,.026,_q[:,0]); _z=np.maximum(_tief,_ref*.85); _fein=np.clip(farbe[_s]/_tief,.90,1.10); _r=(_r*np.clip((_z/_tief).max(1)*6-6,0,1))[:,None]; farbe[_s]=farbe[_s]*(1-_r)+_z*_fein*_r
+_r=glatt(.045,-.045,_q[:,2])*glatt(-.15,-.125,_q[:,2])*glatt(.055,.080,_q[:,1])*glatt(.215,.185,_q[:,1])*glatt(.002,.030,_q[:,0]); _z=np.maximum(_tief,_ref*.88*np.array([.86,.95,1.03])); _fein=np.clip(farbe[_s]/_tief,.90,1.10); _r=(_r*np.clip((_z/_tief).max(1)*6-6,0,1))[:,None]; farbe[_s]=farbe[_s]*(1-_r)+_z*_fein*_r
 # ---- Ruecken: Helligkeitsstufen zwischen den Ansichten weich auslaufen lassen
 def ausgleich(V,Fa,m):
     nv=normalen(V,Fa); r=glatt(.15,.5,nv[:,1])*glatt(-.075,-.035,V[:,2])*glatt(.095,.06,V[:,2])*glatt(.20,.23,V[:,1])*glatt(.075,.05,abs(V[:,0]))*glatt(.35,.32,V[:,1]); d,j=cKDTree(pos[m]).query(V,k=24); C=farbe[m][j].mean(1); L=laplace(len(V),Fa); LL=L.T@L; E=sp.eye(len(V))

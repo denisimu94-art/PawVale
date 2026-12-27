@@ -124,7 +124,7 @@ rng=np.random.default_rng(5); from fell import wuchs
 VB=P[:nA]; TB=T[(T<nA).all(1)]; ar=np.linalg.norm(np.cross(VB[TB[:,1]]-VB[TB[:,0]],VB[TB[:,2]]-VB[TB[:,0]]),axis=1); ce=VB[TB].mean(1)
 def dichte(p):
     x,y,z=p[:,0],p[:,1],p[:,2]; d=np.zeros(len(p)); 
-    d+=2.6*st(.085,.10,z)*st(.13,.15,y)*st(.285,.262,y)*st(.078,.055,x)                       # Brustlatz
+    d+=2.6*st(.085,.10,z)*st(.13,.15,y)*st(.270,.250,y)*st(.078,.055,x)                       # Brustlatz
     d+=.0*st(.03,.07,z)*st(.225,.245,y)*st(.33,.30,y)*st(.05,.07,x)*st(.15,.12,z)            # Hals
     d+=.0*st(.035,.015,z)*st(-.02,.0,z)*st(.105,.12,y)*st(.17,.15,y)*st(.05,.07,x)           # Ellbogen
     d+=.0*st(-.16,-.175,z)*st(.10,.12,y)*st(.2,.17,y)*st(.03,.05,x)                          # Hosen
@@ -142,6 +142,10 @@ for q_,ti in enumerate(wahl):
     e_=len(bv); bv+=pt; hf=[-.01,-.01,.04,.04,.09,.06]; bn+=[n_]*6; bu+=[uv]*6; bc+=[[.5+h,.5+h,.5+h,.5] for h in hf]; bw+=[wg]*6; bt+=[[e_,e_+5,e_+2],[e_,e_+1,e_+5],[e_+1,e_+3,e_+5],[e_+2,e_+5,e_+4],[e_+5,e_+3,e_+4],[e_+2,e_+4,e_],[e_+4,e_+3,e_+1],[e_,e_+4,e_+1]]
 bt=np.array(bt); bv=np.array(bv); bn=np.array(bn); fn_=np.cross(bv[bt[:,1]]-bv[bt[:,0]],bv[bt[:,2]]-bv[bt[:,0]]); obn=np.array([k%8<5 for k in range(len(bt))]); sg=np.sign((fn_*bn[bt[:,0]]).sum(1)); dreh_=np.where(obn,sg<0,sg>0); bt[dreh_]=bt[dreh_][:,::-1]
 dazu(bv,bn,np.array(bu),np.array(bc),np.array(bw),bt,0)
+# ---- Pfotenballen (ballen.py); Alpha .915 = eigene Farbe, die nie ausgeblendet wird
+import ballen; from pfote import S_PF,T_PF
+for S_,O_ in ((1.,np.zeros(3)),(S_PF,T_PF)):
+    v_,n_,c_,w_,t_=ballen.bauen(P[:nA],N[:nA],W[ma],T[(T<nA).all(1)],S_,O_); print('Ballen',len(v_),len(t_),'tiefster Punkt mm',(v_[:,1].min()*1000).round(1)); dazu(v_,n_,np.zeros((len(v_),2)),np.hstack([c_,np.full((len(v_),1),.915)]),w_,t_,0)
 # ---- zusammen, auf 4 Gewichte kuerzen, packen
 V=np.vstack(V_);Nn=np.vstack(N_);UU=np.vstack(U_);C=np.vstack(C_);WW=np.vstack(W_);F=np.vstack(F_);MM=np.concatenate(M_)
 idx=np.argsort(-WW,1)[:,:4]; wv=np.take_along_axis(WW,idx,1); wv/=wv.sum(1,keepdims=True); wi=np.round(wv*255).astype(int); wi[:,0]+=255-wi.sum(1)
