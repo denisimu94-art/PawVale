@@ -29,9 +29,9 @@ def dezimiere(V,F,n,q=None,rand=2.):
 def randkanten(F):
     e=np.sort(np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); u,c=np.unique(e,axis=0,return_counts=True); return u[c==1]
 if __name__=='__main__':
-    a,f,o,g,q,c,nn_,fn_=pickle.load(open('stand3b.pkl','rb')); E,Mu,No=pickle.load(open('merk.pkl','rb'))
+    a,f,o,g,q,c,nn_,fn_=pickle.load(open('stand3c.pkl','rb')); E,Mu,No=pickle.load(open('merk.pkl','rb'))
     a,f,au=auge_schneiden(a,f,E); a,f,M=mund_schneiden(a,f,Mu)
-    st=lambda a,b,x:np.clip((x-a)/(b-a),0,1); wi=1+2.5*st(.27,.3,a[:,1])*st(.10,.13,a[:,2])+1.5*st(.05,.03,a[:,1]); a,f=dezimiere(a,f,8200,wi,30.); rb_=np.unique(randkanten(f)); k_=rb_[np.abs(a[rb_,0])<9e-4]; a[k_,0]=0; print('Naht min',a[:,0].min()); a[:,0]=np.maximum(a[:,0],0); o,g=dezimiere(o,g,1000); nn_,fn_=dezimiere(nn_,fn_,800); nn_[np.abs(nn_[:,0])<2e-4,0]=0
+    st=lambda a,b,x:np.clip((x-a)/(b-a),0,1); wi=1+2.5*st(.27,.3,a[:,1])*st(.10,.13,a[:,2])+1.5*st(.05,.03,a[:,1]); a,f=dezimiere(a,f,8500,wi,30.); rb_=np.unique(randkanten(f)); k_=rb_[np.abs(a[rb_,0])<9e-4]; a[k_,0]=0; print('Naht min',a[:,0].min()); a[:,0]=np.maximum(a[:,0],0); o,g=dezimiere(o,g,1800); nn_,fn_=dezimiere(nn_,fn_,800); nn_[np.abs(nn_[:,0])<2e-4,0]=0
     r=randkanten(f); print('Netz',len(a),len(f),'Ohr',len(o),len(g),'Randkanten',len(r),'davon Naht',(a[r][:,:,0]==0).all(1).sum())
     pickle.dump(dict(a=a,f=f,o=o,g=g,q=q,c=c,auge=au,mund=M,E=E,No=No,nase=(nn_,fn_)),open('stand4.pkl','wb'))
     A,FA,_,_=spiegeln(a,f); O,GO,_,_=spiegeln(o,g,False); NN,FN,_,_=spiegeln(nn_,fn_); bilder(np.vstack([A,O,NN]),np.vstack([FA,GO+len(A),FN+len(A)+len(O)]),c,'v6.jpg',nur=[5,6,7])

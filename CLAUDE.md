@@ -49,6 +49,7 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - Erst alle `fenster()` und `tuer()` aufrufen, dann `W.schliessen()`: das mauert die Wände um die Öffnungen.
 - **Haustür** (`haustuer()` in `werk.js`, Rückwand Wohnzimmer): nie weglassen, Nisi braucht sie für draußen. Gibt im Moment nur eine Meldung (`spiel.js`).
 - `plaetze` sagt dem Hund, was es im Zimmer gibt (`sofa`, `bett`, `koerbchen`, `teppich`, `sonne`, `fenster`, `fressen`, `trinken`). `seite` 1/-1: wohin beim Schlafen der Bauch zeigt. Möbel verschieben → Platz mitverschieben.
+- Fressen/Trinken: Haltung `frisst` (`hund.js`), `nah` und Napfgröße (`kueche.js`) gehören zusammen, sonst steckt die Schnauze in der Napfwand.
 - Laufen/Anstoßen geht nur über `block()` (Kasten) und `rund()` (Kreis): bei neuen Möbeln nicht vergessen. Kasten an der Wand bis in die Wand ziehen.
 - `teil()` wird gesammelt und erst bei `fertig()` verschmolzen; jedes eigene `Mesh` kostet einen Draw Call. Eigene Netze mit `netz()` anlegen, sonst bekommen sie kein weiches Licht.
 - Der Blick durch die Tür (`durchblick`) ist gemalt, der Hund darin ist echt: `zeige()` in `aktion.js` legt die Zimmer Tür an Tür. Reihenfolge beim Malen: Zimmer 0, Garten 0.5, Türblick 1, Hund und Spielzeug im Maul 2 (`renderOrder`).

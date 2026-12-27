@@ -3,6 +3,13 @@ Zw=np.load('zwischen.npz'); F_,W_,pos,nor,istohr,M,P,N,U,T,nA,fi=[Zw[k] for k in
 D=pickle.load(open('stand5.pkl','rb')); a,f,o,g,c=[D[k] for k in 'afogc']; S=sicht(c)
 def glatt(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 su=W_.sum(0); w3=W_**3; s3=w3.sum(0); farbe=(F_*w3[:,:,None]).sum(0)/np.maximum(s3,1e-12)[:,None]; konf=glatt(.015,.12,su)*(1-.85*np.where(istohr,glatt(.442,.456,pos[:,1]),glatt(.458,.472,pos[:,1])))
+# ---- Hals und Hinterkopf rund ums Ohr: dort hat die Projektion Ohrfarbe, helle Fetzen und Raender erwischt -> neu verlaufen lassen
+istkoerper=~istohr&~istnase; do_=np.full(len(pos),9.); _n=istkoerper&(pos[:,1]>.22)&(pos[:,2]>-.06)&(pos[:,2]<.20); do_[_n]=cKDTree(pos[istohr][::7]).query(pos[_n])[0]
+hinterm=glatt(.050,.026,do_)*glatt(.108,.086,pos[:,2]+.10*np.clip(pos[:,1]-.36,0,1)); konf=konf*(1-hinterm)
+def beruhigen(m,k,ab,auf,schritt=9):      # Ausreisser gegen die Umgebung begrenzen: haarfeine Struktur bleibt, Flecken und Kratzer gehen
+    q=pos[m][::schritt]; b=cKDTree(q); f_=farbe[m][::schritt]; o=farbe[m]; med=np.empty_like(o)
+    for i in range(0,len(o),40000): med[i:i+40000]=np.median(f_[b.query(pos[m][i:i+40000],k=k)[1]],axis=1)
+    return med+np.clip(o-med,-ab,auf)
 # ---- Luecken: Farbe ueber das Netz verlaufen lassen
 def verlauf(V,Fa,m,abdunkeln):
     b=cKDTree(pos[m&(konf>.6)]); d,j=b.query(V,k=12); C0=farbe[m&(konf>.6)][j].mean(1); w=np.exp(-(d.mean(1)/.004)**2)*3; L=laplace(len(V),Fa); A=(L.T@L)*6+sp.diags(w+1e-6); lu=sl.splu(A.tocsc()); C=np.stack([lu.solve(w*C0[:,k]) for k in range(3)],1); n=normalen(V,Fa)
@@ -10,7 +17,20 @@ def verlauf(V,Fa,m,abdunkeln):
 Ca=verlauf(a,f,~istohr&~istnase,.16); Co=verlauf(o,g,istohr,.10); nq,fq=D['nase']; Cn=verlauf(nq,fq,istnase,.0)
 for V,C,m in ((a,Ca,~istohr&~istnase),(o,Co,istohr),(nq,Cn,istnase)):
     d,j=cKDTree(V).query(pos[m],k=4); w=1/(d+1e-5)**2; w/=w.sum(1,keepdims=True); v=(C[j]*w[:,:,None]).sum(1); farbe[m]=v*(1-konf[m][:,None])+farbe[m]*konf[m][:,None]
+hals_=istkoerper&(do_<.085)&(pos[:,2]<.15)&(pos[:,1]<.45); _w=(glatt(.085,.060,do_)*glatt(.15,.13,pos[:,2]))[hals_][:,None]; farbe[hals_]=farbe[hals_]*(1-_w)+_w*beruhigen(hals_,60,7,7)
+_nk=istkoerper&(pos[:,2]>-.07)&(pos[:,2]<.085)&(pos[:,1]>.27)&(pos[:,1]<.44); farbe[_nk]=beruhigen(_nk,80,5,6)      # Nacken: Kratzer und Raender der Ansichten
+_nah=glatt(.022,.002,do_)*(.35+.65*glatt(.115,.09,pos[:,2])); farbe*=1-_nah[:,None]*np.array([.15,.10,.07])       # weicher Schatten direkt unterm Ohr
+farbe[istohr]=beruhigen(istohr,70,13,9)
 _e=istohr&(pos[:,1]<.36); _lum=farbe@np.array([.11,.59,.3]); _med=np.median(farbe[istohr&(pos[:,1]>.35)&(pos[:,1]<.40)&(nor[:,0]>.3)],0); _t=glatt(.345,.322,pos[:,1])[:,None]*istohr[:,None]*.8; farbe=farbe*(1-_t)+_t*_med*(.55+.45*np.clip(_lum/(_med@np.array([.11,.59,.3])),0.7,1.05))[:,None]
+# ---- Hinterpfote: gleiche Form wie die Vorderpfote (pfote.py), also auch deren gemaltes Fell mit Zehen und Krallen
+from pfote import S_PF,T_PF
+_h=istkoerper&(pos[:,2]<-.06)&(pos[:,1]<.062); _v=istkoerper&(pos[:,2]>.0)&(pos[:,1]<.075); d_,j_=cKDTree(pos[_v]).query((pos[_h]-T_PF)/S_PF,k=5); w_=1/(d_+2e-4)**2; w_/=w_.sum(1,keepdims=True); neu_=(farbe[_v][j_]*w_[:,:,None]).sum(1); kn_=(konf[_v][j_]*w_).sum(1)
+_g=(pos[:,1]>.056)&(pos[:,1]<.070)&istkoerper&(pos[:,2]<-.06); _gv=istkoerper&(pos[:,2]>.0)&(pos[:,1]>.046)&(pos[:,1]<.060); print('Bein hinten/vorn',farbe[_g].mean(0).round(),farbe[_gv].mean(0).round())
+_t=glatt(.060,.034,pos[_h][:,1])[:,None]; farbe[_h]=farbe[_h]*(1-_t)+neu_*_t; konf[_h]=konf[_h]*(1-_t[:,0])+kn_*_t[:,0]
+# ---- Vorderseite und Innenseite vom Oberschenkel: im Bild lag dort tiefer Schatten; im Liegen klappt sie nach aussen und saehe aus wie ein Loch
+_s=istkoerper&(pos[:,2]<-.005)&(pos[:,2]>-.15)&(pos[:,1]>.055)&(pos[:,1]<.215)&(pos[:,0]>.012); _q=pos[_s]; _ref=np.median(farbe[istkoerper&(pos[:,2]<-.06)&(pos[:,2]>-.13)&(pos[:,1]>.12)&(pos[:,1]<.19)&(nor[:,0]>.85)],0)
+_sb=cKDTree(_q[::11]); _sf=farbe[_s][::11]; _tief=np.concatenate([_sf[_sb.query(_q[i:i+40000],k=90)[1]].mean(1) for i in range(0,len(_q),40000)])
+_r=glatt(-.005,-.030,_q[:,2])*glatt(-.15,-.125,_q[:,2])*glatt(.055,.080,_q[:,1])*glatt(.215,.185,_q[:,1])*glatt(.012,.026,_q[:,0]); _z=np.maximum(_tief,_ref*.85); _fein=np.clip(farbe[_s]/_tief,.90,1.10); _r=(_r*np.clip((_z/_tief).max(1)*6-6,0,1))[:,None]; farbe[_s]=farbe[_s]*(1-_r)+_z*_fein*_r
 # ---- Ruecken: Helligkeitsstufen zwischen den Ansichten weich auslaufen lassen
 def ausgleich(V,Fa,m):
     nv=normalen(V,Fa); r=glatt(.15,.5,nv[:,1])*glatt(-.075,-.035,V[:,2])*glatt(.095,.06,V[:,2])*glatt(.20,.23,V[:,1])*glatt(.075,.05,abs(V[:,0]))*glatt(.35,.32,V[:,1]); d,j=cKDTree(pos[m]).query(V,k=24); C=farbe[m][j].mean(1); L=laplace(len(V),Fa); LL=L.T@L; E=sp.eye(len(V))

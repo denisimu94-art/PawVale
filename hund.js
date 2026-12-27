@@ -39,9 +39,9 @@ export async function ladeHund(){
     void torblick(){ if(uDa<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uDa) discard; if(uTorN.w<=0.) return; vec3 n=uTorN.xyz; float d=dot(vWe-uTorA.xyz,n); if(d<=0.) return; float c=dot(cameraPosition-uTorA.xyz,n); if(c>=0.) discard; vec3 p=cameraPosition+(vWe-cameraPosition)*(-c/(d-c))-uTorA.xyz; if(abs(p.x*n.z-p.z*n.x)>uTorA.w||p.y>uTorN.w) discard; }`;
   const mat=new THREE.MeshBasicMaterial({map:fell, side:THREE.DoubleSide}), lidW={value:0}, hautW={value:new THREE.Vector3()};
   mat.onBeforeCompile = s => { s.uniforms.uLicht=licht; s.uniforms.uTon=ton; s.uniforms.uLid=lidW; s.uniforms.uHaut=hautW; Object.assign(s.uniforms,tor); s.uniforms.uOffen=offenU; s.uniforms.uRolle=rolleU;
-    s.vertexShader = s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 farbe; varying vec4 vFa; varying vec3 vNo; varying vec3 vSi; varying float vMaul; '+TV)
-      .replace('#include <project_vertex>','#include <project_vertex>\nvFa=farbe; vMaul=position.z; vNo=transformedNormal; vSi=-mvPosition.xyz; vWe=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa; varying vec3 vNo; varying vec3 vSi; varying float vMaul; uniform vec3 uLicht; uniform vec3 uTon; uniform float uLid,uOffen,uRolle; uniform vec3 uHaut; '+TF)
+    s.vertexShader = s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 farbe; varying vec4 vFa; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; '+TV)
+      .replace('#include <project_vertex>','#include <project_vertex>\nvFa=farbe; vMaul=position.z; vHals=smoothstep(.13,.18,position.y)*smoothstep(.37,.32,position.y)*smoothstep(-.07,-.03,position.z)*smoothstep(.15,.11,position.z); vNo=transformedNormal; vSi=-mvPosition.xyz; vWe=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; uniform vec3 uLicht; uniform vec3 uTon; uniform float uLid,uOffen,uRolle; uniform vec3 uHaut; '+TF)
       .replace('#include <map_fragment>',`torblick();
         #include <map_fragment>
         vec3 nn=normalize(vNo)*(gl_FrontFacing?1.:-1.), si=normalize(vSi); vec3 li=normalize((viewMatrix*vec4(uLicht,0.)).xyz);
@@ -54,7 +54,8 @@ export async function ladeHund(){
         vec3 schatt=mix(vec3(.80,.71,.64),vec3(1.05,1.04,1.02),smoothstep(.12,.82,l)); schatt*=mix(.90,1.03,smoothstep(-.9,.5,oben));
         diffuseColor.rgb*=mix(schatt,vec3(1.),eigen*.6)*uTon;
         float nase=(1.-eigen)*smoothstep(.07,.03,hell); diffuseColor.rgb+=nase*pow(max(dot(nn,normalize(li+si)),0.),22.)*vec3(.16,.15,.16);
-        diffuseColor.rgb+=(1.-eigen)*(1.-nase)*pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*vec3(.10,.085,.06); if(!gl_FrontFacing && bueschel<.5 && vMaul>.20) diffuseColor.rgb=vec3(.085,.018,.02)*uTon;`); };
+        diffuseColor.rgb+=(1.-eigen)*(1.-nase)*pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vHals)*vec3(.10,.085,.06);   // Randlicht, nicht in der Halsfalte: da sah es aus wie ein Kratzer
+        if(!gl_FrontFacing && bueschel<.5 && vMaul>-.05&&uOffen>.015) diffuseColor.rgb=vec3(.085,.018,.02)*uTon;`); };
   const netz=new THREE.SkinnedMesh(geo,mat); netz.castShadow=true; netz.frustumCulled=false; netz.name='fell';
   const hund=new THREE.Group(); hund.name='welpe'; hund.add(K.becken,netz); hund.updateMatrixWorld(true);
   netz.bind(new THREE.Skeleton(knochen));
@@ -103,18 +104,18 @@ export async function ladeHund(){
 /* ====================== Bewegung ======================
    Der Körper bekommt eine Lage (Becken, Rücken, Hals), die Füße bekommen Punkte am Boden, die Beine rechnen sich daraus.
    So rutscht und schwebt nichts, egal in welcher Haltung. */
-const STEHT={by:0,bz:0,bp:0,bx:0,br:0, rx:0,ry:0, cx:0,cy:0, nx:0,ny:0,nz:0, kx:0,ky:0,kz:0, vz:0,vy:0,vx:0, hz:0,hy:0,hx:0,hw:0, vw:0, sx:0,s2:0, nt:0, spreiz:0, rolle:0};   // rolle: auf die Seite gelegt (0..1)   // nt: Hals sinkt ab, s2: Schwanzspitze
+const STEHT={by:0,bz:0,bp:0,bx:0,br:0, rx:0,ry:0, cx:0,cy:0, nx:0,ny:0,nz:0, kx:0,ky:0,kz:0, vz:0,vy:0,vx:0, hz:0,hy:0,hx:0,hw:0, vw:0, sx:0,s2:0, nt:0, spreiz:0,weg:0.55,zeh:0.8, rolle:0};   // rolle: auf die Seite gelegt (0..1)   // nt: Hals sinkt ab, s2: Schwanzspitze
 // Seitenlage: Winkel der Beine in der Seitenebene (0 = nach unten vom Körper weg, + = nach vorn), vs/hs: zum Boden hin
 export const SEIT={rolle:1.36,
   oben: {va:0.45,vb:1.25,vc:0.75,vs:-0.30, ha:0.75,hb:-0.55,hc:0.55,hd:0.45,hs:-0.28},
   unten:{va:0.95,vb:0.75,vc:0.40,vs:-0.38, ha:1.15,hb:0.00,hc:0.90,hd:0.30,hs:-0.36}};
 export const HALTUNG={
   steht:STEHT,
-  sitzt:{...STEHT, by:-0.136,bz:0.058,bp:-0.98, rx:0.12, cx:0.16, nx:0.34, kx:0.36, vz:-0.006, hz:0.118,hy:0.012,hx:0.018,hw:-1.20, spreiz:0.42, sx:0.40},
+  sitzt:{...STEHT, by:-0.130,bz:0.058,bp:-0.98, rx:0.24, cx:0.30, nx:0.42, kx:0.10, vz:-0.004, hz:0.128,hy:0.0,hw:-1.43, spreiz:0.52,weg:0.46,zeh:0.7, sx:0.40},
   liegt:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.00, nx:-0.10, kx:0.10, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},
   schlaeft:{...STEHT, rolle:1, by:-0.110, rx:0.10,cx:0.12, nx:0.10,ny:0.27, kx:0.16,ky:0.17,kz:0.12, sx:-0.75,s2:-0.12},
   bogen:{...STEHT, by:-0.004,bz:-0.020,bp:0.50, rx:0.06, cx:0.02, nx:-0.52, kx:-0.34, vz:0.080,vy:-0.018,vx:0.008,vw:-1.12, hz:0.006, sx:-0.35},
-  frisst:{...STEHT, by:-0.012,bz:0.046,bp:0.20, cx:0.16, nx:0.92, kx:-0.34, vz:0.004,vx:0.006, sx:0.05},
+  frisst:{...STEHT, by:-0.020,bz:0.008,bp:0.128, cx:-0.083, nx:0.819,nt:-0.001, kx:-0.062, vz:-0.013,vx:0.006, sx:0.05},   // passt zu `nah` in kueche.js: Schnauze von oben in den Napf, nicht durch den Rand
   schnueffelt:{...STEHT, by:-0.016,bz:0.006,bp:0.24, cx:0.20, nx:0.95, kx:-0.12, sx:0.10},
   streckt:{...STEHT, by:-0.006,bz:0.010,bp:0.40, rx:0.02, cx:-0.02, nx:-0.10, kx:-0.12, vz:0.100,vy:-0.006,vx:0.0,vw:-0.62, hz:-0.012, sx:-0.3},
 };
@@ -167,9 +168,12 @@ function bewegung(K,eu){
         const [a,b]=zwei(S.y,S.z,ty,tz,F.a.l,F.b.l,-1); const oa=K['oberarm'+s], ua=K['unterarm'+s], vp=K['vpfote'+s];
         oa.rotation.set(-(a-F.a.w)-pC, 0, sx*(Z.vx*3+0.0)-(B.rotation.z+K.ruecken.rotation.z+K.brust.rotation.z)*0.8); ua.rotation.x=-(b-F.b.w)+(a-F.a.w); vp.rotation.x=(b-F.b.w)+Z.vw*0+f[2]*0.75*geh+0.5*p+luft*0.7; }
       { const f=schritt('H'+s), S=V1.copy(R('schenkel'+s)).applyMatrix4(mB), F=bein.hinten, mw=Z.hw-f[2]*0.55-luft*-0.9; let ty=F.fuss.y+Z.hy+f[1]+luft*0.03, tz=F.fuss.z+Z.hz+f[0]-luft*0.06;
+        // gespreizt (Sitzen, Liegen): die Beinebene dreht sich nach außen, das Ziel wird in diese Ebene umgerechnet
+        const sp=Z.spreiz, be=sp, ga=sp*Z.weg; if(sp>0.001){ const py=(ty-S.y)/Math.cos(ga); tz=S.z+(tz-S.z-py*Math.sin(ga)*Math.sin(be))/Math.cos(be); ty=S.y+py; }
         const cw=F.c.w-mw, hy=ty+Math.cos(cw)*F.c.l, hz=tz-Math.sin(cw)*F.c.l; const [a,b]=zwei(S.y,S.z,hy,hz,F.a.l,F.b.l,1);
         const sk=K['schenkel'+s], sb=K['schienbein'+s], mf=K['mittelfuss'+s], hp=K['hpfote'+s];
-        sk.rotation.set(-(a-F.a.w)-pB, sx*Z.spreiz, sx*Z.spreiz*0.55-B.rotation.z*0.8,'YZX'); sb.rotation.x=-(b-F.b.w)+(a-F.a.w); mf.rotation.x=mw+(b-F.b.w); hp.rotation.x=-mw+f[2]*0.5*geh+luft*0.6; } }
+        sk.rotation.set(-(a-F.a.w)-pB, sx*Z.spreiz, sx*Z.spreiz*0.55-B.rotation.z*0.8,'YZX'); sb.rotation.x=-(b-F.b.w)+(a-F.a.w); mf.rotation.x=mw+(b-F.b.w); hp.rotation.set(-mw+f[2]*0.5*geh+luft*0.6,0,0);
+        if(sp>0.001){ Q2.setFromEuler(E1.set(-(a-F.a.w),sx*be,sx*ga,'YZX')); sk.quaternion.copy(B.quaternion).invert().multiply(Q2); Q2.multiply(Q1.setFromEuler(E1.set(sb.rotation.x+mf.rotation.x,0,0,'XYZ'))).invert(); hp.quaternion.copy(Q2.multiply(Q1.setFromEuler(E1.set(f[2]*0.5*geh+luft*0.6,sx*be*Z.zeh,0,'YXZ')))); } } }
 
     if(rs>0.001) for(const s of ['L','R']){ const sx=s==='L'?1:-1, S=sx===se?SEIT.unten:SEIT.oben, F=bein.vorn, H=bein.hinten, zuck=schlaf?Math.max(0,Math.sin(uhr*0.31+sx))**24*Math.sin(uhr*15)*0.10:0;
       const dreh=(k,x,y,z,ord='XYZ')=>{ Q1.setFromEuler(E1.set(x,y,z,ord)); K[k+s].quaternion.slerp(Q1,rs); };
@@ -180,7 +184,7 @@ function bewegung(K,eu){
     let hebZ=0; if(rs>0.01){ const h=B.parent; if(h){ B.updateMatrixWorld(true); const y0=h.matrixWorld.elements[13], g=h.matrixWorld.elements[5]||1; for(const k of ['vpfoteL','vpfoteR','hpfoteL','hpfoteR','unterarmL','unterarmR']) hebZ=Math.max(hebZ,0.016-(K[k].matrixWorld.elements[13]-y0)/g); } } B.position.y+=hebZ;
 
     /* Kopf: schaut hin, nickt im Schritt */
-    const bl=o.blick||[0,0], frei=1-(gew.frisst+gew.schlaeft)/s; kopfZ.y=zu(kopfZ.y,klemm(bl[0],-1.15,1.15)*frei,5.5,dt); kopfZ.x=zu(kopfZ.x,klemm(bl[1],-0.6,0.7)*frei,5.5,dt); kopfZ.z=zu(kopfZ.z,(o.kipp||0)*frei,4.5,dt);
+    const bl=o.blick||[0,0], frei=1-(gew.frisst+gew.schlaeft)/s; kopfZ.y=zu(kopfZ.y,klemm(bl[0],-1.15,1.15)*frei,5.5,dt); kopfZ.x=zu(kopfZ.x,klemm(bl[1],-0.6,0.7-0.36*gew.sitzt/s)*frei,5.5,dt); kopfZ.z=zu(kopfZ.z,(o.kipp||0)*frei,4.5,dt);
     const nick=Math.sin(zwP*2+0.6)*0.045*geh*(1-gal), kau=(o.kauen||0)*Math.sin(uhr*13), tr=(o.trinken||0)*Math.sin(uhr*17), schn=gew.schnueffelt/s*Math.sin(uhr*9)*0.05;
     const gegen=-(galN*-0.3)-pC*0; 
     K.hals.position.set(R('hals').x,R('hals').y+Z.nt,R('hals').z);
@@ -190,7 +194,7 @@ function bewegung(K,eu){
     /* Maul und Zunge */
     const auf=Math.max((o.maul||0)*0.42, hech*(0.40+0.05*Math.sin(uhr*14.5)), gaehn*0.74, (o.kauen||0)*(0.13+0.12*Math.sin(uhr*13)), (o.trinken||0)*(0.17+0.10*Math.sin(uhr*17))); offen=zu(offen,auf,16,dt); eu.uOffen.value=offen; eu.uRolle.value=rs; K.kiefer.rotation.x=offen;
     zunge=zu(zunge,Math.max(hech,(o.trinken||0),(o.schleck||0)),6,dt); const ro=R('zunge'); const lapp=(o.trinken||0)*Math.sin(uhr*17)+(o.schleck||0)*Math.sin(uhr*11);
-    K.zunge.position.set(ro.x+0.0015*Math.sin(uhr*7.2)*hech, ro.y+0.0080*zunge-0.0015*(1-zunge), ro.z+0.030*zunge+0.0025*zunge*Math.sin(uhr*14.5)+0.012*lapp-0.012*(1-zunge)); K.zunge.rotation.x=-0.27*zunge+0.12*gaehn; K.zunge2.rotation.x=zunge*(1.12+0.10*Math.sin(uhr*14.5))+0.4*lapp-0.35*gaehn; K.zunge2.rotation.z=0.10*hech;
+    K.zunge.position.set(ro.x+0.0015*Math.sin(uhr*7.2)*hech, ro.y+0.0115*Math.max(zunge*0.87,klemm(offen*3.2))-0.0015*(1-zunge), ro.z+0.030*zunge+0.0025*zunge*Math.sin(uhr*14.5)+0.012*lapp-0.012*(1-zunge)); K.zunge.rotation.x=-0.27*zunge+0.12*gaehn; K.zunge2.rotation.x=zunge*(1.12+0.10*Math.sin(uhr*14.5))+0.4*lapp-0.35*gaehn; K.zunge2.rotation.z=0.10*hech;
 
     /* Rute: wedelt je nach Laune, jedes Glied etwas später */
     wed+=dt*(5+froh*11); const wa=schlaf?0:(0.10+0.50*froh)*(1-0.35*geh); 
@@ -205,7 +209,7 @@ function bewegung(K,eu){
     blinz-=dt; if(blinz<-0.14) blinz=1.8+Math.random()*3.6; const zuA=schlaf?1:Math.max(blinz<0?1:0, gaehn*0.92, (o.muede||0)*0.45, schuettel*0.8, 0); lid=zu(lid,zuA,schlaf?4:blinz<0?46:22,dt); eu.uLid.value=lid<0.015?0:lid; eu.uUnten.value=zu(eu.uUnten.value,schlaf?0:0.36*klemm(froh*0.6+hech*0.6-0.25)*(1-lid),5,dt);
     auge.t-=dt; if(auge.t<0){ auge.t=0.9+Math.random()*2.4; auge.tx=(Math.random()-0.5)*2.6; auge.ty=(Math.random()-0.5)*1.4; } const rest=klemm(bl[0],-1.6,1.6)-kopfZ.y; auge.x=zu(auge.x,klemm(rest*5+auge.tx*(o.blick?0.35:1),-3.4,3.4),16,dt); auge.y=zu(auge.y,klemm((bl[1]-kopfZ.x)*5+auge.ty*(o.blick?0.35:1),-2.4,2.4),16,dt); eu.uBlick.value.set(auge.x,auge.y);
   }
-  const M1=new THREE.Matrix4(), M2=new THREE.Matrix4(), V1=new THREE.Vector3(), Q1=new THREE.Quaternion(), E1=new THREE.Euler(); let seite=1, rlAlt=0;
+  const M1=new THREE.Matrix4(), M2=new THREE.Matrix4(), V1=new THREE.Vector3(), Q1=new THREE.Quaternion(), Q2=new THREE.Quaternion(), E1=new THREE.Euler(); let seite=1, rlAlt=0;
   bewege.sofort=(o)=>{ for(let i=0;i<90;i++) bewege(1/30,o); };
   bewege(0.001,{}); return bewege;
 }

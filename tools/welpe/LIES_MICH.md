@@ -11,6 +11,7 @@ Braucht: `pip install numpy scipy numba scikit-image opencv-python pymeshlab xat
 | `maske.py` | Hund aus den Bildern freistellen |
 | `anpassen.py` | Grundform und Kameras an alle Umrisse anpassen |
 | `bau_netz.py`, `schnauze.py` | Netz verfeinern, Ohren, Schnauze, eigene Nase |
+| `pfote.py` | Hinterpfote nach Vorlage der Vorderpfote ansetzen, Ohren glätten (`fell.py` übernimmt dazu das gemalte Fell der Vorderpfote) |
 | `schneiden.py` | Augen und Maul öffnen, Netz abspecken |
 | `backen.py`, `fell.py` | Farben projizieren, Lücken füllen, feine Haare |
 | `rig.py` | Knochen, Gewichte, Zunge, Lider, Büschel, schreibt `hund/welpe.bin` und `hund/fell.webp` |
