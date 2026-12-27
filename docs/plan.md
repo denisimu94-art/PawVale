@@ -3,7 +3,7 @@
 Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist lang: pro Paket nur die genannten Abschnitte lesen.
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
-## Schon da (Stand Commit 932a37e)
+## Schon da (Stand 27.12. abends)
 4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · DreamVale-Avatar · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 
 Fehlt komplett: Speichern, Münzen, Shop, sichtbare Zustände, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim, Umdekorieren. Sichtbarer Joystick und Knopfspalte sind noch drin.
@@ -13,24 +13,26 @@ Fehlt komplett: Speichern, Münzen, Shop, sichtbare Zustände, Ego-Ansichten, Sp
 |---|---|---|
 | 1 | Unsichtbare Split-Steuerung, Joystick und Knopfspalte weg, Möbel/Hund antippen, Hund-Menü, Radio. Sitz, Pfote, Rufen wandern ins Hund-Menü, nichts geht verloren | 2, 3 |
 | 2 | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
-| 3 | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
-| 4 | Füttern, Leckerli, Buch-Shop, Übelkeit und Wegputzen, Schlaf | 3, 6 |
-| 5 | Baden und Bürsten (Ego) | 1, 3 |
-| 6 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
-| 7 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke | 3, 8 |
-| 8 | Tierheim, 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
-| 9 | Frisbee-Wiese | 9 |
-| 10 | Agility-Park und Mini-Hindernis im Wohnzimmer | 3, 9 |
-| 11 | Umdekorieren (Pinsel) | 7 |
+| 3 | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
+| 4 | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
+| 5 | Füttern, Leckerli, Buch-Shop, Übelkeit und Wegputzen, Schlaf | 3, 6 |
+| 6 | Baden und Bürsten (Ego) | 1, 3 |
+| 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
+| 8 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke | 3, 8 |
+| 9 | Tierheim, 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
+| 10 | Frisbee-Wiese | 9 |
+| 11 | Agility-Park und Mini-Hindernis im Wohnzimmer | 3, 9 |
+
+Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht: nichts hat einen festen Platz (Nisi, 27.12.).
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:
-- Welpe (aus ihren Zielbildern), App-Icon und Wohnzimmer (nach ihrem Bild) bleiben. Die Look-Vorgaben dazu in Abschnitt 1 und 3 nicht umsetzen, kein TV dazubauen.
+- Welpe (aus ihren Zielbildern), App-Icon und Look des Wohnzimmers (nach ihrem Bild) bleiben. Die Look-Vorgaben dazu in Abschnitt 1 und 3 nicht umsetzen, kein TV dazubauen.
 - Avatar startet langweilig (ihre Regel). Das Waldmädchen-Outfit aus Abschnitt 1 wird zum Verdienen.
-- Pokale stehen nicht in der Spezifikation, gehören aber dazu (Paket 6).
+- Pokale stehen nicht in der Spezifikation, gehören aber dazu (Paket 7).
 
 ## Lücke in der Spezifikation
-Münzen gibt es nur aus Wettkämpfen und Funden beim Spaziergang. Beides ist gesperrt, wenn der Hund stark hungrig ist: pleite + hungrig = Sackgasse. Vorschlag: Basisfutter immer gratis, dazu Startgeld (bis Paket 6 gibt es gar keine Einnahmen).
+Münzen gibt es nur aus Wettkämpfen und Funden beim Spaziergang. Beides ist gesperrt, wenn der Hund stark hungrig ist: pleite + hungrig = Sackgasse. Vorschlag: Basisfutter immer gratis, dazu Startgeld (bis Paket 7 gibt es gar keine Einnahmen).
 
 ## Bilder, die Nisi noch schicken muss
-„Referenz liegt vor“ heißt nicht, dass sie im Repo ist. Je Paket anfragen: Rassen (Paket 8, pro Rasse Körper- und Kopfansichten wie in `tools/welpe/LIES_MICH.md`), Avatar-Outfit, Bühne, Tierheim, Frisbee-Wiese, Agility-Park (je Training und Wettkampf).
+„Referenz liegt vor“ heißt nicht, dass sie im Repo ist. Je Paket anfragen: Rassen (Paket 9, pro Rasse Körper- und Kopfansichten wie in `tools/welpe/LIES_MICH.md`), Avatar-Outfit, Bühne, Tierheim, Frisbee-Wiese, Agility-Park (je Training und Wettkampf).

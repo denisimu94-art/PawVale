@@ -12,12 +12,12 @@ export function baueRaum(scene){
   W.boden(dielen(), [0.31,0.62], 0.55, 1.10);
 
   /* ---------- Fenster und Durchgänge ---------- */
-  fenster('hinten', -2.72, 1.78, 1.7, 1.45, {vorhang:true, sprossen:[1,1]});
-  fenster('hinten',  1.95, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});
+  fenster('hinten', -2.63, 1.78, 1.6, 1.45, {vorhang:true, sprossen:[1,1]});
+  fenster('hinten',  2.63, 1.78, 1.6, 1.45, {vorhang:true, sprossen:[1,1]});
   fenster('links',  -1.95, 1.82, 2.0, 1.40, {vorhang:true, sprossen:[1,1]});   // über dem Sofa
   fenster('vorne',   1.55, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});   // hinter dem Sessel
   fenster('vorne',  -2.30, 1.78, 1.5, 1.45, {vorhang:true, sprossen:[1,1]});
-  const haustuer=W.haustuer('hinten', -0.10);
+  const haustuer=W.haustuer('hinten', 0);
   const tS=W.tuer('links', 1.95, 'schlaf', {wand:'#f6e5d8', boden:'#c08d5c', sockel:'#c9b3a4'});
   const tK=W.tuer('rechts', -1.72, 'kueche', {wand:'#f7ecd9', boden:'#e9cda9', sockel:'#aebfa4', fliesen:1});
   const tB=W.tuer('rechts', 2.42, 'bad', {wand:'#f7f0e2', boden:'#efdcc3', sockel:'#b7cdbb', fliesen:1});
@@ -57,14 +57,17 @@ export function baueRaum(scene){
   W.palme(-4.02,-3.36,1.02);
   W.haengepflanze('links', 0.36, 2.05);
 
-  /* ---------- Bücherregal mit Körben ---------- */
-  { const x=3.72,z=-T+0.21,t=stelle(zimmer,x,0,z), b=1.18, h=1.86;
-    for(const a of [-1,1]) t(rbox(0.045,h,0.36,0.01), HOLZ, {p:[a*(b/2-0.022),h/2,0]}); t(rbox(b-0.02,h-0.06,0.02,0.006), HOLZ_D, {p:[0,h/2,-0.165]});
-    for(const y of [0.09,0.52,0.92,1.32]) t(rbox(b-0.05,0.035,0.34,0.01), HOLZ_H, {p:[0,y,0]}); t(rbox(b+0.06,0.05,0.40,0.014), HOLZ, {p:[0,h,0.005]}); t(rbox(b-0.05,0.075,0.03,0.008), HOLZ, {p:[0,0.045,0.15]});
-    for(const u of [-0.27,0.27]) W.korb(t,u,0.108,0.01,0.48,0.29,0.29);
-    W.buecher(t,-0.52,0.10,0.94,0.01); W.buecher(t,-0.30,0.52,0.54,0.01); W.topfpflanze(zimmer,x+0.32,0.94,z,0.62,'blatt',WEISS); t(kugel(0.075,18,14), HOLZ_H, {p:[-0.42,0.612,0.02]});
-    t(rbox(0.30,0.05,0.22,0.01), BLAU, {p:[0.26,1.365,0]}); t(rbox(0.27,0.045,0.20,0.01), CREME, {p:[0.25,1.41,0], r:[0,0.12,0]}); W.topfpflanze(zimmer,x-0.24,1.335,z,0.70,'blume',TON);
-    block(x,z,b,0.42); fleck(x,z+0.05,1.6,0.9); }
+  /* ---------- niedriges Bücherregal vorn zwischen den Fenstern, von beiden Seiten offen ---------- */
+  { const x=0.45,z=T-0.21,t=stelle(zimmer,x,0,z), b=1.30, h=0.72;
+    for(const a of [-1,0,1]) t(rbox(0.045,h-0.04,0.36,0.01), HOLZ, {p:[a*(b/2-0.022),h/2+0.015,0]});
+    for(const a of [-1,1]) for(const c of [-1,1]) t(rbox(0.07,0.05,0.07,0.014), HOLZ_D, {p:[a*(b/2-0.05),0.025,c*0.13]});
+    for(const y of [0.07,0.39]) t(rbox(b-0.04,0.035,0.34,0.01), HOLZ_H, {p:[0,y,0]}); t(rbox(b+0.06,0.05,0.40,0.014), HOLZ, {p:[0,h,0]});
+    W.buecher(t,-0.57,-0.13,0.41,0); W.buecher(t,0.08,0.38,0.41,0); W.buecher(t,0.10,0.56,0.09,0); W.korb(t,-0.31,0.09,0,0.44,0.22,0.28);
+    // oben drauf: ein paar Bücher und das Blümchen
+    W.buecher(t,-0.56,-0.30,h+0.025,0,0.18);
+    t(rbox(0.28,0.045,0.21,0.008), BLAU, {p:[-0.04,h+0.048,0], r:[0,0.10,0]}); t(rbox(0.25,0.04,0.19,0.006), CREME, {p:[-0.03,h+0.09,0], r:[0,-0.12,0]});
+    W.topfpflanze(zimmer,x+0.38,h+0.025,z,0.80,'blume',TON);
+    block(x,z,b+0.06,0.42); fleck(x,z-0.05,1.7,0.9); }
 
   /* ---------- Hundekörbchen (Karostoff) ---------- */
   { const {x,z}=KOERBCHEN, karo=bild(512,512,(c,w)=>{ c.fillStyle='#f8ead6'; c.fillRect(0,0,w,w); c.fillStyle='rgba(222,132,88,.52)'; for(let i=0;i<w;i+=64){ c.fillRect(i,0,32,w); c.fillRect(0,i,w,32); } weben(c,w,w,'leinen',0.72); },{wdh:[6.5,2]});
@@ -86,7 +89,7 @@ export function baueRaum(scene){
     block(x,z,0.62,1.14); fleck(x,z,1.1,1.6); }
 
   /* ---------- Leine am Haken neben der Haustür ---------- */
-  { const q=an('hinten'), u=-1.06; q(rbox(0.30,0.13,0.035,0.014), HOLZ_H, {p:[u,1.72,0.018]}); for(const a of [-0.07,0.07]) { q(zyl(0.012,0.015,0.07,10), HOLZ, {p:[u+a,1.715,0.06], r:[Math.PI/2,0,0]}); q(kugel(0.018,10,8), HOLZ, {p:[u+a,1.718,0.096]}); }
+  { const q=an('hinten'), u=-1.0; q(rbox(0.30,0.13,0.035,0.014), HOLZ_H, {p:[u,1.72,0.018]}); for(const a of [-0.07,0.07]) { q(zyl(0.012,0.015,0.07,10), HOLZ, {p:[u+a,1.715,0.06], r:[Math.PI/2,0,0]}); q(kugel(0.018,10,8), HOLZ, {p:[u+a,1.718,0.096]}); }
     q(schlauch([[u-0.07,1.74,0.085],[u-0.13,1.56,0.075],[u-0.12,1.30,0.07],[u-0.06,1.24,0.07],[u-0.015,1.34,0.075],[u-0.06,1.735,0.10]],0.011,40,6), 0xc8674a); q(schlauch([[u-0.07,1.735,0.092],[u-0.05,1.4,0.085],[u-0.06,1.10,0.07]],0.011,30,6), 0xc8674a); q(rbox(0.03,0.05,0.02,0.006), 0xb9c2c8, {p:[u-0.06,1.07,0.07], m:'glanz'}); }
 
   fertig();
@@ -94,6 +97,6 @@ export function baueRaum(scene){
     kueche:{x:B-0.95, z:tK.z, w:-Math.PI/2, sw:0.18, sh:0.52, sd:6.9},
     bad:   {x:B-0.95, z:tB.z, w:-Math.PI/2, sw:0.10, sh:0.52, sd:6.9},
     schlaf:{x:-B+0.95, z:tS.z, w:Math.PI/2, sw:0.62, sh:0.52, sd:6.9}};
-  plaetze.push({art:'teppich', vor:{x:-1.18,z:1.02}, w:0.55}, {art:'fenster', vor:{x:1.75,z:-2.35}, w:Math.PI*0.97}, {art:'sonne', vor:{x:2.45,z:1.95}, w:0.5});
+  plaetze.push({art:'teppich', vor:{x:-1.18,z:1.02}, w:0.55}, {art:'fenster', vor:{x:2.63,z:-2.35}, w:Math.PI*0.97}, {art:'sonne', vor:{x:2.45,z:1.95}, w:0.5});
   return {...W, spawns, spawn:spawns.schlaf, start:{x:0.15,z:0.55,w:0.55}, haustuer, tueren:[{...tS,nach:'schlaf'},{...tK,nach:'kueche'},{...tB,nach:'bad'}]};
 }
