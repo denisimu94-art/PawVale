@@ -87,19 +87,24 @@ const los = () => { for(const f of finger.values()){ f.rolle='tot'; f.tipp=false
 const zoom = k => { sicht.d = THREE.MathUtils.clamp(sicht.d*k, nah?1.1:2.6, 11); };
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId);
   const x=e.clientX, y=e.clientY, t=performance.now(), halb = x<innerWidth/2 ? 'lauf' : 'dreh', a=[...finger.values()].find(f=>f.rolle!=='tot');
-  const f={x, y, x0:x, y0:y, t, halb, rolle:halb, tipp:true, menue:!menue.hidden}; menue.hidden=true;
+  const f={x, y, x0:x, y0:y, t, halb, rolle:halb, tipp:true, menue:!menue.hidden, sw:sicht.w, sh:sicht.h}; menue.hidden=true;
   if([...finger.values()].filter(f=>f.rolle!=='tot').length>1) f.rolle='tot';
   else if(a){     // zoomen: beide in derselben Hälfte oder gleichzeitig aufgesetzt. Sonst läuft der eine Daumen, der andere dreht.
     if((a.tipp && (a.halb===halb || t-a.t<150)) || (a.rolle==='dreh' && halb==='dreh')){ a.rolle=f.rolle='zoom'; a.tipp=f.tipp=false; joy.x=joy.y=0; abstand=0; }
     else if(a.halb===halb) f.rolle='tot'; }
-  finger.set(e.pointerId,f); });
+  finger.set(e.pointerId,f); if(spielzeug.hand) setTimeout(()=>{ if(finger.get(e.pointerId)===f && f.rolle==='lauf' && !f.tipp) stock(f); }, WARTEN+10); });
+const WARTEN=220, hoch = (wx,wy) => -wy > Math.abs(wx)*0.5;      // Wisch nach oben (auch schräg) wirft
+const stock = f => { const wx=f.x-f.x0, wy=f.y-f.y0, l=Math.hypot(wx,wy), k = l<SCHWELLE ? 0 : 1/Math.max(STICK,l); joy.x=wx*k; joy.y=wy*k; };
 cv.addEventListener('pointermove', e => { const f=finger.get(e.pointerId); if(!f) return; const dx=e.clientX-f.x, dy=e.clientY-f.y; f.x=e.clientX; f.y=e.clientY;
   const wx=f.x-f.x0, wy=f.y-f.y0, l=Math.hypot(wx,wy); if(l>SCHWELLE) f.tipp=false;
-  if(f.rolle==='lauf'){ const k = l<SCHWELLE ? 0 : 1/Math.max(STICK,l); joy.x=wx*k; joy.y=wy*k; }
-  else if(f.rolle==='dreh'){ sicht.w -= dx*0.0065; sicht.h = THREE.MathUtils.clamp(sicht.h+dy*0.005, nah?0.02:0.16, 1.3); }
+  const vielleicht = spielzeug.hand && performance.now()-f.t<WARTEN && hoch(wx,wy);      // kann noch ein Wurf werden: erst mal nicht laufen oder drehen
+  if(f.rolle==='lauf'){ if(!vielleicht) stock(f); }
+  else if(f.rolle==='dreh' && !vielleicht){ sicht.w -= dx*0.0065; sicht.h = THREE.MathUtils.clamp(sicht.h+dy*0.005, nah?0.02:0.16, 1.3); }
   else if(f.rolle==='zoom'){ const [p,q]=[...finger.values()].filter(g=>g.rolle==='zoom'); if(q){ const d=Math.hypot(p.x-q.x,p.y-q.y); if(abstand) zoom(abstand/d); abstand=d; } }
   if(!f.tipp) tipp.style.opacity=0; });
-cv.addEventListener('pointerup', e => { const f=finger.get(e.pointerId); if(f?.tipp && performance.now()-f.t<400 && !wechsel) getippt(e.clientX,e.clientY,f.menue); });
+cv.addEventListener('pointerup', e => { const f=finger.get(e.pointerId); if(!f||wechsel) return; const dauer=performance.now()-f.t, wx=e.clientX-f.x0, wy=e.clientY-f.y0, l=Math.hypot(wx,wy);
+  if(f.tipp){ if(dauer<400) getippt(e.clientX,e.clientY,f.menue); }
+  else if(spielzeug.hand && !nah && (f.rolle==='lauf'||f.rolle==='dreh') && dauer<320 && l>45 && hoch(wx,wy)){ sicht.w=f.sw; sicht.h=f.sh; werfen(wx,wy,l); } });
 for(const n of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(n, e => { const f=finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId);
   if(f.rolle==='lauf') joy.x=joy.y=0; if(f.rolle==='zoom'){ abstand=0; for(const g of finger.values()) if(g.rolle==='zoom') g.rolle='tot'; } });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(1+e.deltaY*0.001); }, {passive:false});
@@ -115,7 +120,14 @@ function treffer(x,y){ strahl.setFromCamera(new THREE.Vector2(x/innerWidth*2-1, 
   for(const q of hier.tipp){ const [a,b,c,d,e,f]=q.box; box.min.set(a,b,c); box.max.set(d,e,f); if(strahl.ray.intersectBox(box,V)){ const w=V.distanceTo(strahl.ray.origin); if(w<bd){ bd=w; best=q; } } } return best; }
 function funke(x,y,z){ const f=$('funke'); f.textContent=z; f.style.left=x+'px'; f.style.top=y+'px'; f.classList.remove('los'); void f.offsetWidth; f.classList.add('los'); }
 function geheZu(spot, w, dann, art){ lage=null; nahAn(false); const weg = hunde?.weg(ort,ich,spot) ?? []; if(!weg.length) weg.push(spot); gang={weg, ziel:spot, w, dann, art, hak:0}; }
-function getippt(x,y,menueWar){ const q=treffer(x,y); if(!q||!q.art) return; tipp.style.opacity=0;
+/* ---------- Spielzeug: wischen wirft (je länger, desto weiter), auf den Boden tippen legt hin ---------- */
+function werfen(wx,wy,l){ const c=Math.cos(sicht.w), s=Math.sin(sicht.w), w=Math.atan2(wx*c+wy*s, -wx*s+wy*c); gang=null; ich.w=w;
+  const t=spielzeug.wurf(w, THREE.MathUtils.clamp((l-30)/70, 0.7, 5.5)); if(t) spielzeug.beimWurf?.(t); tipp.style.opacity=0; }
+function ablegen(){ const t=spielzeug.hand, {origin:o, direction:r}=strahl.ray; if(!t||nah||r.y>-0.05) return; const p={x:o.x-r.x*o.y/r.y, z:o.z-r.z*o.y/r.y};
+  if(Math.abs(p.x)>hier.B-0.05||Math.abs(p.z)>hier.T-0.05) return; hier.frei(p,t.r+0.05); tipp.style.opacity=0;
+  const dx=p.x-ich.x, dz=p.z-ich.z, d=Math.hypot(dx,dz), w=Math.atan2(dx,dz), tu=()=>{ if(spielzeug.hand!==t) return; spielzeug.leg(p); spielzeug.beimLeg?.(); };
+  if(!lage && d<0.9){ if(d>0.1) ich.w=w; tu(); } else geheZu({x:p.x-dx/d*0.45, z:p.z-dz/d*0.45}, w, tu); }      // weiter weg: sie geht hin
+function getippt(x,y,menueWar){ const q=treffer(x,y); if(!q) return ablegen(); if(!q.art) return; tipp.style.opacity=0;
   if(q.art==='kiste'){ los(); spielzeug.tippKiste(); }
   else if(q.art==='spielzeug') spielzeug.tippSpielzeug(q.id);
   else if(q.art==='hund'){ if(!menueWar){ menue.hidden=false; menueSeit=performance.now(); menueSetzen(); } }
@@ -134,7 +146,7 @@ addEventListener('resize', groesse); groesse();
 const ziel = new THREE.Vector3(ich.x, 0.8, ich.z), Z1 = new THREE.Vector3(), dunkel = $('dunkel');
 let vorher = performance.now(), wechsel = null, warte = false;      // warte: erst den Kreis loslassen, dann weiterlaufen
 function wechseln(dt){ wechsel.t += dt;
-  if(!wechsel.drin && wechsel.t>=0.3){ wechsel.drin=true; const von=ort; if(nah) nahAn(false); betrete(wechsel.nach); const s=hier.spawns?.[von] ?? hier.spawn; ich.x=s.x; ich.z=s.z; ich.w=s.w; sicht.w=s.sw; sicht.h=s.sh; sicht.d=s.sd; ziel.set(ich.x,0.8,ich.z); warte=true; vorher=performance.now(); }
+  if(!wechsel.drin && wechsel.t>=0.3){ wechsel.drin=true; const von=ort; if(nah) nahAn(false); betrete(wechsel.nach); const s=hier.spawns?.[von] ?? hier.spawn; ich.x=s.x; ich.z=s.z; ich.w=s.w; sicht.w=s.sw; ziel.set(ich.x,0.8,ich.z); warte=true; vorher=performance.now(); }
   dunkel.style.opacity = Math.max(0, Math.min(1, wechsel.drin ? (0.62-wechsel.t)/0.3 : wechsel.t/0.28));
   if(wechsel.t>=0.65){ wechsel=null; dunkel.style.opacity=0; } }
 

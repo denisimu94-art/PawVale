@@ -27,7 +27,7 @@ PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],
  wo='Spielzeug'; // herausholen, werfen, bringen, liegen lassen, aufheben, wegräumen
  for(const id in s.spielzeug.D){ const t=s.spielzeug.D[id]; s.betrete('wohnen'); s.ich.x=1.6; s.ich.z=1.3; s.ich.w=-1.2; s.hunde.mach('folgen'); let n=0; while((H.ort!=='wohnen'||Math.hypot(H.x-s.ich.x,H.z-s.ich.z)>1.6)&&n<60*40){ lauf(20); n+=20; }
    s.spielzeug.tippKiste(); document.querySelector(`#kiste [data-nimm=${id}]`).click(); if(t.wo!=='hand') f(id+' nicht in der Hand'); lauf(150); if(s.hunde.name!=='erwartung') f(id+': Hund freut sich nicht ('+s.hunde.name+')');
-   document.querySelector('#hand [data-hand=wirf]').click(); lauf(30); let maul=false; n=0; while(n<60*40&&(s.hunde.name==='bringen'||n<60)){ lauf(5); n+=5; if(t.wo==='maul') maul=true; } lauf(60); if(!maul) f(id+' wurde nicht geholt'); if(t.wo!=='raum'&&s.hunde.name!=='spielen') f(id+' liegt nicht im Zimmer: '+t.wo); if(innen(t.ort,t,-0.02)) f(id+' liegt in Möbeln');
+   { const w=s.spielzeug.wurf(); if(w) s.spielzeug.beimWurf?.(w); } lauf(30); let maul=false; n=0; while(n<60*40&&(s.hunde.name==='bringen'||n<60)){ lauf(5); n+=5; if(t.wo==='maul') maul=true; } lauf(60); if(!maul) f(id+' wurde nicht geholt'); if(t.wo!=='raum'&&s.hunde.name!=='spielen') f(id+' liegt nicht im Zimmer: '+t.wo); if(innen(t.ort,t,-0.02)) f(id+' liegt in Möbeln');
    aus.spielzeug.push(id+' '+Math.round(n/60)+'s, liegt '+Math.hypot(t.x-s.ich.x,t.z-s.ich.z).toFixed(1)+' m von dir'); s.hunde.mach('spielen'); lauf(60*25); s.hunde.mach('sitzen'); lauf(60); if(t.wo==='raum'){ s.betrete(t.ort); s.ich.x=t.x; s.ich.z=t.z; s.spielzeug.tippSpielzeug(id); if(t.wo!=='hand') f(id+' lässt sich nicht aufheben'); s.betrete('wohnen'); s.ich.x=2.9; s.ich.z=0.4; lauf(5); s.spielzeug.tippKiste(); lauf(90); if(t.wo!=='kiste') f(id+' nicht weggeräumt: '+t.wo); } }
  wo='Leben'; // zwanzig Minuten Eigenleben, dabei läufst du zufällig herum und Spielzeug liegt da
  s.spielzeug.nimm(s.spielzeug.D.ball); s.spielzeug.leg(); s.betrete('kueche'); s.spielzeug.nimm(s.spielzeug.D.tau); s.spielzeug.leg(); let alt='';
@@ -73,6 +73,25 @@ async def beruehrung(pg):
         await stell('wohnen', 1.0, 1.0); a=await stand(); (p,q)=paar
         await finger('touchStart', (0,*p)); await finger('touchStart', (0,*p),(1,*q)); await finger('touchMove', (0,p[0]-20,p[1]),(1,q[0]+20,q[1])); await finger('touchMove', (0,p[0]-40,p[1]),(1,q[0]+40,q[1])); await lauf(30); await finger('touchEnd'); b=await stand()
         ok(b['d']<a['d']-0.3 and weg(a,b)<0.01 and abs(a['w']-b['w'])<0.01, f'Zoom geht nicht bei {paar}')
+    # Spielzeug: nach oben wischen wirft (länger = weiter), auf den Boden tippen legt hin, laufen und drehen gehen weiter
+    nimm = lambda: js('()=>{const s=__spiel; s.spielzeug.nimm(s.spielzeug.D.tau)}')
+    wo = lambda: js('()=>{const s=__spiel,t=s.spielzeug.D.tau; return {wo:t.wo, x:t.x, z:t.z, weit:Math.hypot(t.x-s.ich.x,t.z-s.ich.z), dx:t.x-s.ich.x, dz:t.z-s.ich.z}}')
+    weiten=[]
+    for x0,hoehe in ((300,70),(300,260),(90,260)):
+        await stell('wohnen', 1.2, 2.4, 0.0); await hund('wohnen', -2.5, -2.0); await nimm(); await lauf(30); a=await stand()
+        await finger('touchStart', (0,x0,600)); await finger('touchMove', (0,x0,600-hoehe)); await finger('touchEnd'); b=await stand(); await lauf(150); t=await wo()
+        weiten.append(round(t['weit'],2)); ok(t['wo']!='hand' and t['dz']<0, f'Wischen wirft nicht nach vorn (x={x0}, {hoehe} px): {t}')
+        ok(abs(a['w']-b['w'])<0.01 and weg(a,b)<0.15, f'beim Werfen läuft oder dreht sie (x={x0}): {weg(a,b):.2f}')
+    info['Wurfweiten']=weiten; ok(weiten[1]>weiten[0]+1.0, f'länger wischen wirft nicht weiter: {weiten}')
+    await stell('wohnen', 1.2, 2.4, 0.0); await nimm(); await lauf(30); a=await stand()
+    await finger('touchStart', (0,90,600)); await finger('touchMove', (0,90,540)); await pg.wait_for_timeout(400); await lauf(30); b=await stand(); await finger('touchEnd'); t=await wo()
+    ok(weg(a,b)>0.8 and t['wo']=='hand', f'mit Spielzeug in der Hand kann sie nicht vorwärts laufen: {weg(a,b):.2f} {t["wo"]}')
+    await stell('wohnen', 1.2, 2.0, 0.0); await nimm(); await lauf(30); a=await stand()
+    await finger('touchStart', (0,300,400)); await finger('touchMove', (0,360,400)); await finger('touchEnd'); b=await stand(); t=await wo()
+    ok(abs(a['w']-b['w'])>0.2 and t['wo']=='hand', 'mit Spielzeug seitlich wischen dreht die Kamera nicht')
+    await stell('wohnen', 1.2, 2.2, 0.0); await hund('wohnen', -2.5, -2.0); await nimm(); await lauf(30); await tippe(2.0,0.0,0.9); await lauf(200); t=await wo()
+    ok(t['wo']!='hand' and ((t['x']-2.0)**2+(t['z']-0.9)**2)**0.5<0.35, f'auf den Boden tippen legt es nicht dorthin: {t}')
+    ok(not await pg.is_visible('#kiste') and await js('()=>!document.getElementById("hand")'), 'da ist noch ein Menü fürs Spielzeug')
     # Hund antippen: Menü, noch nicht Gebautes, Sitz und Pfote (ohne Knopf), Ansehen, Zurück
     await stell('wohnen', 0.2, 1.4); await hund('wohnen', 1.2, 0.2); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30)
     H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1]); ok(await pg.is_visible('#hundmenu'), 'Hund-Menü geht nicht auf')
@@ -108,6 +127,16 @@ async def beruehrung(pg):
         q = await js('n=>{const p=__spiel.zimmerAlle.kueche.plaetze.find(p=>p.art===n); return [p.nah.x-0.405,p.nah.z]}', name)
         await stell('kueche', q[0]+2.0, q[1]+0.6, 0.9, 0.8, 5.5); await hund('kueche', q[0]+1.9, q[1]-0.8); await tippe(q[0],0.12,q[1]); ok(await js('__spiel.hunde.name')==soll, f'{name} antippen geht nicht')
     await stell('wohnen', -0.8, 0.6, 0.5, 0.9); await hund('wohnen', 0.5, -1.5); await tippe(-3.62,0.15,-0.36); await lauf(60); ok(await js('__spiel.hunde.name')=='schlafen' and await js('__spiel.HUND.will')=='koerbchen', 'Körbchen antippen geht nicht')
+    # durch jede Tür: Zoom und Neigung bleiben, wie man sie eingestellt hat
+    for von,nach in [('wohnen','schlaf'),('schlaf','wohnen'),('wohnen','kueche'),('kueche','wohnen'),('wohnen','bad'),('bad','wohnen')]:
+        await stell(von, 0, 1, 0.3, 0.9, 3.8)
+        await js('n=>{const s=__spiel; s.betrete(s.ort); const t=s.zimmerAlle[s.ort].tueren.find(t=>t.nach===n), [nx,nz]=t.n, c=Math.cos(s.sicht.w), si=Math.sin(s.sicht.w); s.ich.x=t.x-nx*0.8; s.ich.z=t.z-nz*0.8; s.joy.x=nx*c-nz*si; s.joy.y=nx*si+nz*c}', nach)
+        for i in range(30):
+            await lauf(6)
+            if await js('__spiel.ort') == nach: break
+        await js('()=>{__spiel.joy.x=__spiel.joy.y=0}'); await lauf(60)
+        o,d,h = await js('()=>[__spiel.ort,__spiel.sicht.d,__spiel.sicht.h]')
+        ok(o==nach and abs(d-3.8)<0.001 and abs(h-0.9)<0.001, f'Zoom beim Türwechsel {von}->{nach}: {o} {d} {h}')
     return info, fehler
 
 async def taufen(pg, name):      # beim ersten Start wird nach dem Namen gefragt

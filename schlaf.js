@@ -79,5 +79,5 @@ export function baueSchlaf(scene){
   fertig();
   const tipp=[{art:'bett', box:[-1.62,0,-2.9,0.08,0.85,-0.7], steh:{x:-1.87,z:-1.46}, kante:{x:-1.50,z:-1.46,w:-Math.PI/2}, pose:{x:-1.15,z:-1.52,w:0,haltung:'liegt',sitz:0.60,knie:0}}, {art:'koerbchen', box:[-3.2,0,1.72,-1.8,0.5,2.9]}];
   plaetze.push({art:'teppich', vor:{x:0.55,z:0.75}, w:0.6}, {art:'sonne', vor:{x:-1.35,z:0.15}, w:1.2});
-  return {...W, tipp, spawn:{x:B-0.95, z:tW.z, w:-Math.PI/2, sw:-0.05, sh:0.55, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
+  return {...W, tipp, spawn:{x:B-0.95, z:tW.z, w:-Math.PI/2, sw:-0.05}, tueren:[{...tW,nach:'wohnen'}]};
 }

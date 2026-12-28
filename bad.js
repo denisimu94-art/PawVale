@@ -49,5 +49,5 @@ export function baueBad(scene){
 
   fertig();
   plaetze.push({art:'teppich', vor:{x:-0.15,z:0.55}, w:-0.4});
-  return {...W, spawn:{x:-B+0.95, z:tW.z, w:Math.PI/2, sw:0.32, sh:0.62, sd:5.6}, tueren:[{...tW,nach:'wohnen'}]};
+  return {...W, spawn:{x:-B+0.95, z:tW.z, w:Math.PI/2, sw:0.32}, tueren:[{...tW,nach:'wohnen'}]};
 }

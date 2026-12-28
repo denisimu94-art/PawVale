@@ -62,5 +62,5 @@ export function baueKueche(scene){
 
   fertig();
   plaetze.push({art:'teppich', vor:{x:-0.6,z:0.55}, w:0.5});
-  return {...W, tipp, spawn:{x:-B+0.95, z:tW.z, w:Math.PI/2, sw:0.34, sh:0.58, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
+  return {...W, tipp, spawn:{x:-B+0.95, z:tW.z, w:Math.PI/2, sw:0.34}, tueren:[{...tW,nach:'wohnen'}]};
 }

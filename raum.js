@@ -111,9 +111,9 @@ export function baueRaum(scene){
 
   fertig();
   const spawns={
-    kueche:{x:B-0.95, z:tK.z, w:-Math.PI/2, sw:0.18, sh:0.52, sd:6.9},
-    bad:   {x:B-0.95, z:tB.z, w:-Math.PI/2, sw:0.10, sh:0.52, sd:6.9},
-    schlaf:{x:-B+0.95, z:tS.z, w:Math.PI/2, sw:0.62, sh:0.52, sd:6.9}};
+    kueche:{x:B-0.95, z:tK.z, w:-Math.PI/2, sw:0.18},
+    bad:   {x:B-0.95, z:tB.z, w:-Math.PI/2, sw:0.10},
+    schlaf:{x:-B+0.95, z:tS.z, w:Math.PI/2, sw:0.62}};
   plaetze.push({art:'teppich', vor:{x:-1.18,z:1.02}, w:0.55}, {art:'fenster', vor:{x:2.63,z:-2.35}, w:Math.PI*0.97}, {art:'sonne', vor:{x:2.45,z:1.95}, w:0.5});
   /* was man antippen kann: Kasten (x0,y0,z0,x1,y1,z1); steh = wo sie davor steht, pose = geprüfte Sitzstelle */
   const tipp=[{art:'sofa', box:[-4.6,0,0.64,-3.5,1.0,3.26], steh:{x:-3.17,z:1.95}, pose:{x:-3.69,z:1.95,w:Math.PI/2,haltung:'sitzt',sitz:0.51,knie:1}},

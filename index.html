@@ -31,9 +31,6 @@
   #funke.los{animation:funke .8s ease-out}
   @keyframes funke{0%{opacity:1;transform:translate(-50%,-60%) scale(.7)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-170%) scale(1.15)}}
   #hundknopf{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));border:0;border-radius:22px;padding:12px 18px;font-size:16px;background:var(--papier);box-shadow:0 3px 10px rgba(110,66,32,.3)}
-  #hand{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(152px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:var(--papier);border-radius:24px;padding:6px 6px 6px 16px;box-shadow:0 4px 14px rgba(110,66,32,.28);font-size:15px;white-space:nowrap}
-  #hand button{border:0;border-radius:18px;padding:10px 15px;background:var(--pfirsich);color:#fff;font-weight:600}
-  #hand button+button{background:#efe1cb;color:var(--tinte)}
   #kiste{position:fixed;inset:0;background:rgba(70,42,24,.28);display:flex;align-items:flex-end;justify-content:center}
   #kiste .karte{box-sizing:border-box;width:min(520px,100vw);background:linear-gradient(#fffaf0,#fbeedb);border-radius:28px 28px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(80,45,20,.25);animation:hoch .28s ease-out}
   @keyframes hoch{from{transform:translateY(60px);opacity:0}}
@@ -93,7 +90,6 @@
 <div id="funke"></div>
 <div id="muenzen" aria-label="Münzen"><i></i><span></span></div>
 <button id="pfotenknopf" type="button" aria-label="Pfoten-Menü"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="7" cy="13" rx="3.3" ry="4.3" transform="rotate(-20 7 13)"/><ellipse cx="12.6" cy="7" rx="3.3" ry="4.4" transform="rotate(-6 12.6 7)"/><ellipse cx="19.4" cy="7" rx="3.3" ry="4.4" transform="rotate(6 19.4 7)"/><ellipse cx="25" cy="13" rx="3.3" ry="4.3" transform="rotate(20 25 13)"/><path d="M16 15c4.6 0 9 5.4 9 9.2 0 3-2.4 4.3-4.8 4.3-1.7 0-2.6-.9-4.2-.9s-2.500.9-4.200.9C9.400 28.500 7 27.200 7 24.200 7 20.400 11.400 15 16 15z"/></svg></button>
-<div id="hand" hidden><span></span><button type="button" data-hand="wirf">Werfen</button><button type="button" data-hand="leg">Hinlegen</button></div>
 <div id="wo" class="blase" hidden></div>
 <div id="tipp" class="blase">Links ziehen: laufen · rechts wischen: umschauen · Dinge antippen</div>
 <div id="meldung" class="blase"></div>
