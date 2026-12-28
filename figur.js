@@ -95,14 +95,14 @@ export async function ladeFigur(){
     const A=ARM[S], arm=K['arm'+S], u=K['unterarm'+S], h=K['hand'+S], s0=arm.position, d=ziel.clone().sub(s0), l=klemm(d.length(),30,(A.a+A.b)*0.995); d.normalize(); const c=(A.a*A.a+l*l-A.b*A.b)/(2*l), e=Math.sqrt(Math.max(0,A.a*A.a-c*c)), q=pol.clone().addScaledVector(d,-pol.dot(d)).normalize();
     const el=d.clone().multiplyScalar(c).addScaledVector(q,e), q1=Q4().setFromUnitVectors(A.da,el.clone().normalize()), un=d.multiplyScalar(l).sub(el).normalize(), q2=Q4().setFromUnitVectors(A.db,un.applyQuaternion(q1.clone().invert())), q3=q1.clone().multiply(q2).invert().multiply(bas(dir,palm,A.se).multiply(A.ruhe));
     arm.quaternion.slerp(q1,w); u.quaternion.slerp(q2,w); h.quaternion.slerp(q3,w*0.8); }
-  /* tempo in Metern pro Sekunde, richtung = Blickwinkel, o: {haelt: Spielzeug in der Hand, haltung:'sitzt'|'liegt', sitz: Höhe der Sitz- oder Liegefläche in Metern, knie: 1 = Beine hängen über die Kante (Sofa, Stuhl), 0 = ausgestreckt, schlaf}. Liegen: Rücken auf der Fläche, der Kopf ist angehoben und gehört aufs Kissen. */
+  /* tempo in Metern pro Sekunde, richtung = Blickwinkel, o: {haelt: Spielzeug in der Hand, haltung:'sitzt'|'liegt', sitz: Höhe der Sitz- oder Liegefläche in Metern, knie: 1 = Beine hängen über die Kante (Sofa, Stuhl), 0 = ausgestreckt, schlaf, rueck: geht rückwärts, greif:{L|R:{ziel,dir,palm,w}} Handgelenk an einen Weltpunkt, dir = Finger, palm = Handfläche (Lage der Brust)}. Liegen: Rücken auf der Fläche, der Kopf ist angehoben und gehört aufs Kissen. */
   function ablegen(Li,atem){      // im Liegen: eine Hand auf dem Bauch, die andere locker neben dem Körper
     greif('L',V3(74,-52,146+5*atem),V3(0.9,-0.35,-0.45),V3(-0.86,-0.42,0.02),V3(0,0.05,-1),Li); greif('R',V3(-214,-88,-4),V3(-0.9,-0.1,-0.15),V3(0.10,-1,0.10),V3(0.55,0,-0.8),Li); }
   function animiere(dt, tempo, richtung=0, o={}){
     zeit+=dt; const t=zeit, run=tempo>0.1; vs=run?weich(vs,tempo,vs<0.1?60:9,dt):vs;
     const neu=gang<0.02; gang=weich(gang,run?1:0,9,dt); tr=weich(tr,o.haelt?1:0,8,dt); sitz=o.setzen??weich(sitz,o.haltung?1:0,6,dt); lieg=o.legen??weich(lieg,o.haltung==='liegt'?1:0,5,dt);
     const kn_=o.knie??1, Sg=weichT(sitz), Li=weichT(lieg), Si=Sg*(1-Li), G=weichT(gang)*(1-Sg)*(1-Li), R=1-gang, frei=(1-Sg)*(1-Li);      /* Sg: unten (sitzt oder liegt), Li: davon zurückgelehnt, Si: sitzt */ const g=gangart(Math.max(0.25,vs)); if(neu) walk=g.beta+0.02;      // sie geht immer mit einem Schritt los, nicht mitten in der Bewegung
-    walk=(walk+dt*(run?Math.max(0.25,tempo)/s*g.beta/g.D:g.f*gang))%1; const w=walk*2*Math.PI, cw=Math.cos(w), mitte=Math.cos(w-Math.PI*g.beta), dopp=Math.cos(2*w-2*Math.PI*g.beta);      // mitte: Gewicht auf dem linken (+1) oder rechten Fuß; dopp: +1 mitten im Stand
+    walk=((walk+(o.rueck?-dt:dt)*(run?Math.max(0.25,tempo)/s*g.beta/g.D:g.f*gang))%1+1)%1; const w=walk*2*Math.PI, cw=Math.cos(w), mitte=Math.cos(w-Math.PI*g.beta), dopp=Math.cos(2*w-2*Math.PI*g.beta);      // mitte: Gewicht auf dem linken (+1) oder rechten Fuß; dopp: +1 mitten im Stand
     const atem=Math.sin(t*(o.schlaf?1.25:2.1));
 
     // Rumpf
@@ -128,6 +128,7 @@ export async function ladeFigur(){
       K['arm'+S].rotation.set((c*A+misch(0.03,0.06,g.r))*G*h1-0.62*halt+(0.10+0.06*l)*Si*h1, -se*0.10*g.r*G*h1, -se*(sp-0.035-0.018*atem*R+misch(0.035,0.0,g.r)*G+0.08*vorn*G)*(1-halt*0.7));
       K['unterarm'+S].rotation.set((-0.10-(misch(0.10,0.28,g.r)+misch(0.18*g.k,0.24,g.r)*vorn)*G-(0.24-0.10*l)*Si)*h1-0.88*halt, -se*0.25*halt+se*0.12*g.r*G*h1, -se*0.02); K['hand'+S].rotation.set((-0.06+0.16*se*Math.cos(w-1.1))*G*h1-0.08*Si,0,-se*0.04); }
     if(Li>0.001) ablegen(Li,atem);
+    if(o.greif){ K.brust.updateWorldMatrix(true,false); for(const S in o.greif){ const q=ARM[S].se, h=o.greif[S]; greif(S,K.brust.worldToLocal(zv3.copy(h.ziel)).clone(),V3(q*0.7,-0.8,-0.5),V3(...h.dir),V3(...h.palm),h.w); } }      // Hände an einen Weltpunkt, z. B. an die Stuhllehne
     // Kopf: federt nach, im Stehen schaut sie sich um
     if(gang<0.3&&!o.schlaf){ blickT-=dt; if(blickT<0){ blickT=1.6+Math.random()*2.4; blick=Math.random()<0.35?[0,0,0]:[-0.05+Math.random()*0.13,-0.42+Math.random()*0.84,-0.10+Math.random()*0.20]; } } else blick=[0,0,0];
     const zum=gang<0.3&&!o.schlaf?o.schau:null;      // der Hund ist bei ihr (Weltpunkt seiner Augen): Kopf dreht den größten Teil, die Augen zielen den Rest

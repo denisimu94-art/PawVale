@@ -143,6 +143,11 @@ ZIMMER = '()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtF
 UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, ORTE=Object.keys(Z), aus={}, fehler=[], f=x=>{ if(fehler.length<30) fehler.push(x) }; window.__ohneBild=1; let zz=5; const zuf=()=>(zz=zz*16807%2147483647)/2147483647;
  const lauf=n=>{ for(let i=0;i<n;i++) s.bildschritt(1/60); }, setz=(id,l)=>{ const q=m.alle[id], alt=m.ortVon(q); q.lage=l; m.setze(q); for(const o of new Set([alt,m.ortVon(q)])) if(o) m.ordne(Z[o]); };
  for(const q of m.liste){ const w=m.passt(q,q.lage); if(w) f('Anfangsplatz passt nicht: '+q.id+' '+w); }
+ let gesessen=0, gezogen=0; const setzen=(o,q,abbruch=0)=>{ const n=q.id+' in '+o, z=Z[o], im=()=>z.hindernisse.some(h=>m.abstand(h,s.ich.x,s.ich.z)<0.2), F=()=>s.figur.objekt.position; s.betrete(o); H.ort=ORTE.find(k=>k!==o); H.platz=null; H.y=0.022; s.hunde.mach('sitzen'); s.HUND.w=0; const sp=z.punkt(z.spawn.x,z.spawn.z,2); s.ich.x=sp.x; s.ich.z=sp.z; s.setzHin(q);
+   let i=0; while(!s.lage&&i++<60*25) lauf(1); if(!s.lage){ f('kommt nicht hin: '+n); return; } let lx=F().x, lz=F().z, sprung=0; const schau=k=>{ for(let j=0;j<k;j++){ lauf(1); sprung=Math.max(sprung,Math.hypot(F().x-lx,F().z-lz)); lx=F().x; lz=F().z; } };
+   schau(abbruch?abbruch*60|0:60*7); if(!abbruch){ gesessen++; if(q.ziehen) gezogen++; if(Math.hypot(F().x-q.pose.x,F().z-q.pose.z)>0.03) f('sitzt daneben: '+n+' '+Math.hypot(F().x-q.pose.x,F().z-q.pose.z).toFixed(2)); }
+   s.joy.y=-0.6; schau(3); s.joy.y=0; schau(60*3); if(s.stuhl||s.lage) f('steht nicht auf: '+n); if(im()) f('steht danach im Möbel: '+n); if(sprung>0.09) f('springt beim Setzen: '+n+' '+sprung.toFixed(2)); const g=q.s.g.position; if(Math.hypot(g.x-q.s.lage.x,g.z-q.s.lage.z)>0.001) f('Stuhl steht woanders: '+n); };
+ for(const o of ORTE) for(const q of Z[o].tipp) if(q.sitz){ if(!q.pose){ f('kein Sitzplatz: '+q.id); continue; } setzen(o,q); if(q.ziehen) for(const t of [0.15,0.6,1.1,1.5,2.1,2.8,3.3,3.9,4.6]) setzen(o,q,t); } { const alle=m.liste.filter(s=>s.d.tipp?.some(t=>t.sitze)).length; if(gesessen!==alle) f('sitzt nur auf '+gesessen+' von '+alle+' Sitzmöbeln'); if(!gezogen) f('kein Stuhl wird gezogen'); }
  // Sofa mitten im Zimmer und schräg: sie setzt sich, der Hund springt drauf
  const start=Object.fromEntries(m.liste.map(q=>[q.id,{...q.lage}]));
  for(const w of [0,0.6,Math.PI,-2.2]){ const l=m.naechste(m.alle.sofa,{ort:'wohnen',x:1.6,z:0.2,w},1.5); if(!l){ f('Sofa passt nicht bei '+w); continue; } setz('sofa',l); s.betrete('wohnen'); s.ich.x=-1; s.ich.z=-1.2; const q=Z.wohnen.tipp.find(t=>t.id==='sofa'); if(!q.pose){ f('Sofa ohne Sitzplatz bei '+w); continue; }
@@ -161,11 +166,13 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
      const t=performance.now(), p=m.naechste(q,l); laengste=Math.max(laengste,performance.now()-t); if(p){ zahl++; setz(q.id,p); } else abgelehnt++; }
    for(const q of m.liste) if(!q.lage.lager){ const w=m.passt(q,q.lage); if(w) f('nach dem Umstellen passt nicht: '+q.id+' '+w); if(!q.g.parent) f('hängt nirgends: '+q.id); }
    for(const o of ORTE){ const z=Z[o]; s.lichtFertig(z); if(!z.tipp.length&&o==='nie') f(o); for(const p of z.plaetze) if(p.vor&&z.hindernisse.some(h=>m.abstand(h,p.vor.x,p.vor.z)<0.2)) f('Platz '+p.id+' liegt im Möbel'); }
+   // auf alles setzen, was zum Sitzen da ist, und wieder aufstehen, auch mittendrin
+   for(const o of ORTE) for(const q of Z[o].tipp) if(q.sitz&&q.pose) setzen(o,q,runde<2?0:zuf()*5);
    for(const o of [s.ort,H.ort]) for(const p of [s.ich,H]) if(1){ const r=p===H?H.ort:s.ort, q=Z[r].punkt(p.x,p.z,9); Object.assign(p,q); } H.platz=null; H.y=0.022; s.hunde.mach('umschauen');
    let lx=H.x,lz=H.z,lo=H.ort, still=0; const namen={}; for(let i=0;i<60*240;i++){ if(i%900===0){ const r=ORTE[zuf()*4|0]; s.betrete(r); const sp=Z[r].spawn, q=Z[r].punkt(sp.x,sp.z,2); s.ich.x=q.x; s.ich.z=q.z; } s.bildschritt(1/60); namen[s.hunde.name]=1;
      if(!H.platz&&H.y<0.03&&Z[H.ort].hindernisse.some(h=>m.abstand(h,H.x,H.z)<-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name); const d=Math.hypot(H.x-lx,H.z-lz); if(H.ort===lo&&d>0.12) f('Hund springt '+d.toFixed(2)+' bei '+s.hunde.name); lx=H.x; lz=H.z; lo=H.ort; }
    aus['Runde '+(runde+1)]=Object.keys(namen).filter(Boolean).length+' Verhalten'; await new Promise(r=>setTimeout(r)); }
- aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
+ aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>{ m.ordne(Z[o]); s.neuesLicht(Z[o]); s.lichtFertig(Z[o]); }); m.merke(); if(Object.keys(s.stand.haus.zimmer.moebel).length) f('Ausgangslage wird gespeichert: '+Object.keys(s.stand.haus.zimmer.moebel)); s.betrete('wohnen'); s.ich.x=0.2; s.ich.z=0.5;
  return [aus,[...new Set(fehler)]]}'''
 
@@ -209,10 +216,13 @@ async def pinseln(pg):      # der Pinsel-Modus mit echten Fingern
     a=await schirm(0.15,0.4,-1.3); await pg.touchscreen.tap(*a); await lauf(3); ok('Baden' in await pg.inner_text('#meldung') and (await W())['laeuft']==0, 'leere Wanne antippen'); await js('()=>__spiel.wanne().fuelle()'); await lauf(60*11); w=await W(); ok(w['wasser']==1 and w['laeuft']==0, f'Wanne läuft nicht voll: {w}')
     await js('()=>__spiel.wanne().schaum(0.7)'); await lauf(60*20); ok((await W())['wasser']==1, 'Wasser verschwindet von selbst'); a=await schirm(0.15,0.4,-1.3); await pg.touchscreen.tap(*a); await lauf(60*14); w=await W(); ok(w=={'wasser':0,'schaum':0,'laeuft':0}, f'Wasser läuft nicht ab: {w}')
     await js('()=>{const s=__spiel; s.wanne().fuelle(); s.betrete("kueche"); s.ich.x=s.zimmerAlle.kueche.spawn.x; s.ich.z=s.zimmerAlle.kueche.spawn.z}'); await lauf(60*3)
+    # sie sitzt am Tisch, wenn die App zugeht
+    await js('()=>{const s=__spiel; s.betrete("kueche"); s.setzHin(s.zimmerAlle.kueche.tipp.find(q=>q.id==="stuhl2"))}'); await lauf(60*14); ok(await js('__spiel.lage?.id')=='stuhl2', 'sitzt nicht auf dem Stuhl'); sitzt=await js('__spiel.figur.objekt.position.toArray()')
     # Neustart: alles steht noch da, das Radio spielt in der Küche
     await js('()=>__spiel.merke()'); a=await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'); await pg.reload(); await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await js('()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtFertig(__spiel.baue(r))}')
     ok(a==await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'), 'nach dem Neustart steht etwas anders'); ok(await js('__spiel.moebel.alle.radio.g.parent===__spiel.moebel.alle.couchtisch.g && __spiel.moebel.liste.every(s=>s.g&&(s.lage.lager||s.g.parent))'), 'nach dem Neustart fehlt etwas')
-    ok(0.2<(await W())['wasser']<0.5, f'Wasserstand nach dem Neustart: {await W()}'); await js('()=>Object.assign(__spiel.stand.haus.wanne,{wasser:0,schaum:0,laeuft:0})')
+    await lauf(30); n=await js('[__spiel.lage?.id, ...__spiel.figur.objekt.position.toArray()]'); ok(n[0]=='stuhl2' and abs(n[1]-sitzt[0])+abs(n[3]-sitzt[2])<0.02, f'sitzt nach dem Neustart nicht mehr am Tisch: {n} {sitzt}'); await js('()=>{const s=__spiel; s.joy.y=-0.6; for(let i=0;i<150;i++){ s.bildschritt(1/60); if(i>3) s.joy.y=0; }}'); ok(await js('!__spiel.lage&&!__spiel.stuhl'), 'steht nach dem Neustart nicht vom Stuhl auf')
+    ok(0.2<(await W())['wasser']<=1, f'Wasserstand nach dem Neustart: {await W()}'); await js('()=>Object.assign(__spiel.stand.haus.wanne,{wasser:0,schaum:0,laeuft:0})')
     await js('()=>{const s=__spiel; s.stand.haus.zimmer.moebel={}; for(const q of s.moebel.liste){ q.lage={...q.d.start}; s.moebel.setze(q); } for(const n in s.zimmerAlle) s.moebel.ordne(s.zimmerAlle[n]); s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; s.merke()}')
     return fehler
 

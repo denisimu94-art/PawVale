@@ -5,11 +5,12 @@
 //   koerper  [[x,z,breite,tiefe]] oder [[x,z,radius]]: da kommt man nicht durch · hoch: Höhe
 //   teppich  {w,d,y,rundF}: liegt am Boden, darf unter Möbel · wandmass [links,unten,rechts,oben]: hängt an der Wand
 //   klein    darf auch auf Möbel und Fensterbänke · ablage [[x,z,breite,tiefe,höhe]]: darauf dürfen kleine Sachen stehen
-//   plaetze  für den Hund · tipp: was beim Antippen passiert · bleibt: Satz, warum es nicht ins Lager darf
+//   plaetze  für den Hund · tipp: was beim Antippen passiert (sitze: wo sie davorsteht und wie sie sitzt; ziehen: Maße der Lehne, damit sie den Stuhl erst vom Tisch wegziehen kann; offen: halbe Breite eines Hockers ohne Lehne, da geht es auch von der Seite) · bleibt: Satz, warum es nicht ins Lager darf
 // Wo ein Stück gerade ist (lage): {ort,x,z,w} am Boden · {ort,wand,u,y} an der Wand · {auf,x,y,z,w} auf einem Möbel · {ort,sims,x,y,z,w} auf der Fensterbank · {lager:true}
 import * as THREE from 'three';
 import {fertig} from './bau.js';
 import {baueIn} from './werk.js';
+import {stuhlMasse} from './stuhl.js';
 import {STUECKE as WOHNEN} from './raum.js';
 import {STUECKE as KUECHE} from './kueche.js';
 import {STUECKE as SCHLAF} from './schlaf.js';
@@ -92,7 +93,10 @@ export function einrichtung({raeume, gemerkt}){
       for(const p of s.d.plaetze??[]){ const vor=p.muss ? [p.vor,...(p.auch??[])].map(v=>dreh(l,...v)).find(o=>erreicht(z,o.x,o.z)) : punkt(z,...Object.values(dreh(l,...p.vor)),1.3,s.d.teppich&&((f)=>(x,zz)=>abstand(f,x,zz)<-0.1)(teppichForm(s)));
         if(!vor) continue; const P={art:p.art, id:s.id, wo:p.wo, vor, w:winkel(l.w+p.w), seite:p.seite}; if(p.auf) P.auf={...dreh(l,p.auf[0],p.auf[2]), y:p.auf[1]}; if(p.nah) P.nah=dreh(l,...p.nah); z.plaetze.push(P); } }
     for(const s of liste) if(s.d.tipp&&ortVon(s)===z.name) for(const t of s.d.tipp){ const q={art:t.art, id:s.id, s, box:t.box}, l=s.lage;
-        if(t.sitze){ q.sitz=true; for(const k of t.sitze){ const o=dreh(l,...k.steh), v=punkt(z,o.x,o.z,0.25); if(!v) continue; const welt=p=>({...p, ...dreh(l,p.x,p.z), w:winkel(l.w+p.w)}); q.steh=v; q.pose=welt(k.pose); if(k.kante) q.kante=welt(k.kante); break; } }
+        if(t.sitze){ q.sitz=true; const welt=p=>({...p, ...dreh(l,p.x,p.z), w:winkel(l.w+p.w)}), nimm=k=>{ const o=dreh(l,...k.steh), v=punkt(z,o.x,o.z,0.25); if(!v) return false; q.steh=v; q.pose=welt(k.pose); if(k.kante) q.kante=welt(k.kante); return true; };
+          // Stuhl am Tisch: zurückziehen, wenn dahinter und auf einer Seite Platz ist
+          const zieh=()=>{ const k=stuhlMasse(t), d={B:z.B,T:z.T,hindernisse:stehend(z.name,s).flatMap(o=>formen(o))}, offen=(a,b,r)=>{ const o=dreh(l,a,b); return !zu(d,o.x,o.z,r); }, o=dreh(l,0,k.dahinter-0.04), v=punkt(z,o.x,o.z,0.14), seite=[1,-1].find(e=>[k.dahinter,k.dahinter/2,0.02].every(b=>offen(e*(k.neben-0.02),b,0.18))); if(!v||!seite||!offen(0,k.dahinter-k.weit,0.2)) return false; q.masse=k; q.steh=v; q.seite=seite; q.ziehen=true; q.pose=welt(t.sitze[0].pose); return true; };
+          const [erst,...rest]=t.sitze; nimm(erst)||(t.ziehen&&zieh())||rest.some(nimm)||(t.offen&&[1,-1].some(e=>t.sitze.some(k=>nimm({...k,steh:[k.pose.x+e*(t.offen+0.29),k.pose.z]})))); }      // offen: Hocker, da rutscht sie von der Seite drauf
         z.tipp.push(q); } }
   function richteEin(z){ z.name??=''; for(const s of liste) if(ortVon(s)===z.name) setze(s); ordne(z); }
   /* wo man sich hinstellt, um etwas zu benutzen, und wohin man dabei schaut */

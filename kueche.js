@@ -22,6 +22,8 @@ const Q=Math.PI/2, ZZ=-T+0.31;
 function zeile(t,w,n,links=0,rechts=0){ t(rbox(w-0.02,0.10,0.50,0.012), HOLZ_D, {p:[0,0.05,-0.03]}); t(rbox(w,0.76,0.57,0.014), HOLZ_H, {p:[0,0.48,0]}); const dw=w/n;
     for(let i=0;i<n;i++){ const u=-w/2+dw*(i+0.5); front(t,u,0.42,0.30,dw-0.03,0.56,FRONT,FUELL); front(t,u,0.78,0.30,dw-0.03,0.13,FRONT,FUELL); griff(t,u,0.78,0.335); griff(t,u+(i%2?-1:1)*(dw/2-0.085),0.62,0.335); }
   t(rbox(w+links+rechts,0.055,0.64,0.006), HOLZ, {p:[(rechts-links)/2,0.888,0.02]}); fleck(0,0.12,w+0.35,1.1); }
+// Ist vorne Platz, setzt sie sich einfach; steht er am Tisch, zieht sie ihn erst zurück (stuhl.js)
+const sitzen=[{art:'stuhl', box:[-0.24,0,-0.27,0.24,0.98,0.24], sitze:[[0,0.60],[-0.40,0.48],[0.40,0.48]].map(steh=>({steh, pose:{x:0,z:0.07,w:0,haltung:'sitzt',sitz:0.49,knie:1}})), ziehen:{b:0.17,y:0.80,z:-0.235,vorn:0.20}}];
 function stuhl(c,farbe){ c(rbox(0.42,0.045,0.40,0.02), HOLZ_H, {p:[0,0.43,0]}); c(rbox(0.36,0.045,0.34,0.02,3), farbe, {p:[0,0.468,0.005], m:'stoff'}); for(const a of [-1,1]){ c(zyl(0.021,0.016,0.43,10), HOLZ, {p:[a*0.165,0.215,0.155], r:[-0.06,0,a*0.05]}); c(zyl(0.018,0.021,0.95,10), HOLZ, {p:[a*0.170,0.47,-0.185], r:[-0.07,0,0]}); } for(const y of [0.66,0.80]) c(rbox(0.33,0.05,0.022,0.008), HOLZ_H, {p:[0,y,-0.19-(y-0.47)*0.07]}); c(rbox(0.38,0.09,0.028,0.012), HOLZ_H, {p:[0,0.925,-0.218]}); fleck(0,0,0.7,0.7); }
 const platte=w=>[[0,0.02,w-0.04,0.56,0.916]];
 
@@ -67,8 +69,8 @@ export const STUECKE = {
   /* ---------- Esstisch mit zwei Stühlen ---------- */
   esstisch:{name:'Esstisch', start:{x:1.05,z:1.05,w:0}, koerper:[[0,0,0.52]], hoch:0.75, ablage:[[0,0,0.72,0.72,0.725]], bau(t){ t(zyl(0.52,0.52,0.05,48), HOLZ_H, {p:[0,0.70,0]}); t(dreh([[0,0],[0.30,0],[0.30,0.03],[0.10,0.08],[0.055,0.16],[0.05,0.45],[0.075,0.60],[0.18,0.675],[0,0.675]],28), HOLZ); fleck(0,0,1.4,1.4); }},
   obstschale:{name:'Obstschale', klein:true, start:{auf:'esstisch',x:0.02,y:0.725,z:0,w:0}, koerper:[[0,0,0.13]], hoch:0.16, bau(t){ t(dreh([[0,0],[0.07,0],[0.115,0.055],[0.13,0.085],[0.118,0.088],[0.06,0.03],[0,0.025]],30), WEISS, {m:'glanz'}); for(let i=0;i<4;i++) t(kugel(0.045,14,10), [0xd9685a,0xf0a03c,0x9cc25a,0xe07a5c][i], {p:[Math.cos(i*1.7)*0.048,0.075+(i===3?0.035:0),Math.sin(i*1.7)*0.048]}); }},
-  stuhl:{name:'Stuhl (Pfirsich)', start:{x:0.27,z:1.05,w:Q+0.1}, koerper:[[0,0,0.24]], hoch:0.97, bau(c){ stuhl(c,PFIRSICH); }},
-  stuhl2:{name:'Stuhl (Salbei)', start:{x:1.83,z:1.05,w:-Q-0.15}, koerper:[[0,0,0.24]], hoch:0.97, bau(c){ stuhl(c,SALBEI); }},
+  stuhl:{name:'Stuhl (Pfirsich)', start:{x:0.27,z:1.05,w:Q+0.1}, koerper:[[0,0,0.24]], hoch:0.97, tipp:sitzen, bau(c){ stuhl(c,PFIRSICH); }},
+  stuhl2:{name:'Stuhl (Salbei)', start:{x:1.83,z:1.05,w:-Q-0.15}, koerper:[[0,0,0.24]], hoch:0.97, tipp:sitzen, bau(c){ stuhl(c,SALBEI); }},
   laeufer:{name:'Küchenläufer', start:{x:0.05,z:-1.62,w:0}, teppich:{w:2.1,d:0.66,y:0.014}, plaetze:[{art:'teppich', vor:[-0.45,0], w:0.5}], bau(){
     const tex=bild(1024,320,(c)=>{ const w=512,h=160; c.scale(2,2); c.fillStyle='#e6a98a'; c.fillRect(0,0,w,h); c.fillStyle='#f6ead6'; c.fillRect(14,14,w-28,h-28); for(let i=0;i<13;i++){ c.fillStyle=['#dd8d70','#8fb3a4','#eeb765'][i%3]; const x=34+i*37; c.beginPath(); c.moveTo(x,h/2-30); c.lineTo(x+16,h/2); c.lineTo(x,h/2+30); c.lineTo(x-16,h/2); c.fill(); } weben(c,w,h,'flor',0.43); });
     teppich(2.1,0.66,tex,0.014,0xe0a184); }},
