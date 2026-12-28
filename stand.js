@@ -12,7 +12,7 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
   zustand:{hunger:0.15, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
-  schlafSeit:0, tricks:[], training:{}, klassen:{}, wettkampf:{tag:'', zahl:0}, wo:null});
+  heute:{tag:'', bindung:{}}, schmuse:{satt:0, am:0}, schlafSeit:0, tricks:[], training:{}, klassen:{}, wettkampf:{tag:'', zahl:0}, wo:null});
 
 const objekt = o => !!o && typeof o==='object' && !Array.isArray(o);
 /* was fehlt oder nicht passt, kommt aus dem Muster; Unbekanntes bleibt erhalten */
@@ -28,6 +28,17 @@ const hundeAus = roh => {
     for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]); return h; });
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};
 };
+
+/* Bindung wächst langsam (Nisi, 28.12.: nichts zu leicht, das Spiel soll lange Spaß machen). Jede Beschäftigung zählt am Tag nur bis zu ihrer Grenze, alles zusammen nur bis `ganz`,
+   und je mehr Bindung schon da ist, desto zäher geht es. Von 10 auf 100 % dauert es so mindestens vier Wochen, auch wenn man jeden Tag alles ausschöpft. */
+export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005};
+export function binde(hund, was, wert){ const h=hund.heute; if(h.tag!==tag()){ h.tag=tag(); h.bindung={}; }
+  const war=k=>Number(h.bindung[k])||0, summe=Object.keys(h.bindung).reduce((s,k)=>s+war(k),0), zaehlt=Math.max(0, Math.min(wert, (BINDUNG[was]||0)-war(was), BINDUNG.ganz-summe));
+  h.bindung[was]=war(was)+zaehlt; const plus=zaehlt*(1-0.6*hund.zustand.bindung); hund.zustand.bindung=klemm(hund.zustand.bindung+plus); return plus; }
+/* Streicheln geht nicht pausenlos: jedes Mal macht ihn halb satt, nach zweimal hintereinander hat er genug. In drei Stunden ist wieder Platz für ein Mal. */
+export const schmusesatt = hund => { const s=hund.schmuse; return klemm(s.satt-Math.max(0, Date.now()-s.am)/3.6e6/6); };
+export const hatGenug = hund => schmusesatt(hund)>0.501;
+export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5); hund.schmuse.am=Date.now(); }
 
 /* Zeit, in der die App zu war: er ruht sich aus, Hunger und Durst wachsen sanft, höchstens bis „hungrig“ und „durstig“ */
 export function vergeht(z, sek){

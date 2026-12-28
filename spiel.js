@@ -14,7 +14,7 @@ import {stuhlAblauf} from './stuhl.js';
 import {ladeFigur} from './figur.js';
 import {ladeHund} from './hund.js';
 import {hundAktion, vomHund, GR, R as HUNDBREIT} from './aktion.js';
-import {spielstand, vergeht} from './stand.js';
+import {spielstand, vergeht, binde, schmusesatt, hatGenug, geschmust} from './stand.js';
 import {pfotenMenue} from './pfote.js';
 import {spielzeugKiste} from './spielzeug.js';
 import {draussen} from './garten.js';
@@ -74,7 +74,8 @@ let rest=null;      // weicher Schwenk: was vom alten Blickwinkel noch übrig is
 const SCHWENK=1.0, uebrig = () => rest ? 1-glatt(rest.t/SCHWENK) : 0;
 function schwenk(z){ const k=uebrig(), a={w:sicht.w+(rest?.w||0)*k, h:sicht.h+(rest?.h||0)*k, d:sicht.d+(rest?.d||0)*k}; Object.assign(sicht,z); rest={w:winkel(a.w-z.w), h:a.h-z.h, d:a.d-z.d, t:0}; }
 const herzVoll = v => { $('herzvoll').setAttribute('y', 27.5-24*v); $('herz').setAttribute('aria-valuenow', Math.round(v*100)); };
-function streicheln(){ if(HUND.ort!==ort) return meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); nahAn(false); streichel.ruf(); hunde.mach('streicheln', streichel); }
+const heisst = () => meinHund.name||'Dein Welpe';
+function streicheln(){ if(HUND.ort!==ort) return meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); if(hatGenug(meinHund)){ meldung(heisst()+' hat gerade genug vom Streicheln'); return hunde.mach('genug'); } nahAn(false); streichel.ruf(); hunde.mach('streicheln', streichel); }
 function streichelStart(){ const P=HUND.platz, vorne=P?.auf?Math.atan2(P.vor.x-P.auf.x,P.vor.z-P.auf.z):null, los_=w=>{ streichel.kamera=w; vorSicht={...sicht}; nah=true; hundKnopf.hidden=false; $('herz').hidden=false; document.body.classList.add('streichelt'); los(); meldeT=0; $('meldung').style.opacity=0; const hoch=innerWidth<innerHeight; schwenk({w, h:0.34, d:hoch?1.42:1.55}); streichel.los(); };
   if(lage&&P?.auf&&Math.hypot(P.auf.x-lage.pose.x,P.auf.z-lage.pose.z)<1.3) return los_(vorne);      // er liegt schon neben ihr
   let best=null, bw=1e9; for(let i=-1;i<24;i++) for(const r of i<0?[0]:P?[0.85,1.05]:[0.8]){ const p=i<0?{x:ich.x,z:ich.z}:{x:HUND.x+Math.sin(i/24*Math.PI*2)*r,z:HUND.z+Math.cos(i/24*Math.PI*2)*r}, d=Math.hypot(p.x-HUND.x,p.z-HUND.z), w=Math.atan2(p.x-HUND.x,p.z-HUND.z);
@@ -91,7 +92,7 @@ function betrete(name){ stuhlWeg(); rest=null; lage=letzte=gang=null; weit=hin=0
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
 const fehlt = (was) => e => { $('lade').hidden=false; $('lade').textContent = was+' konnte nicht geladen werden. Bitte die Seite neu öffnen.'; console.error(e); };
 Promise.all([ladeFigur().then(f => { figur=f; szene.add(f.objekt); }).catch(fehlt('Die Figur')),
-  ladeHund().then(h => { welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, zustand:meinHund.zustand}); streichel=streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier:meinHund, zeig:herzVoll, meldung}); streichel.schwenk=schwenk; streichel.fertig=()=>{ nahAn(false); meldung((meinHund.name||'Dein Welpe')+' ist glücklich. Laune und Bindung steigen!'); }; if(D0?.schlaf) hunde.mach('schlafen',D0.schlaf); }).catch(fehlt('Dein Welpe'))
+  ladeHund().then(h => { welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, zustand:meinHund.zustand, binde:(was,wert)=>binde(meinHund,was,wert), satt:()=>schmusesatt(meinHund), geschmust:()=>geschmust(meinHund)}); streichel=streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier:meinHund, zeig:herzVoll, meldung}); streichel.schwenk=schwenk; streichel.fertig=mehr=>{ nahAn(false); meldung(heisst()+(mehr?' ist glücklich. Laune und Bindung steigen!':' ist glücklich. Die Laune steigt!')); }; streichel.genug=()=>{ nahAn(false); meldung(heisst()+' reicht es gerade'); }; if(D0?.schlaf) hunde.mach('schlafen',D0.schlaf); }).catch(fehlt('Dein Welpe'))
 ]).then(() => { if(figur&&welpe){ $('lade').hidden=true; speicherbar=true; pfoten.abholen(); if(stand.gesperrt) meldung(stand.gesperrt); } bereit=true; window.__spiel.bereit=true; });
 
 /* ---------- Steuerung: links laufen (der Stick entsteht unsichtbar unter dem Daumen), rechts die Kamera drehen, zwei Finger zoomen ---------- */
@@ -148,7 +149,8 @@ function getippt(x,y,menueWar){ const q=treffer(x,y); if(!q) return ablegen(); i
   if(q.art==='kiste'){ los(); spielzeug.tippKiste(); }
   else if(q.art==='spielzeug') spielzeug.tippSpielzeug(q.id);
   else if(q.art==='hund'){ if(lage?.kuschel?.length && hunde.name!=='kuscheln' && HUND.platz?.id!==lage.id){ funke(x,y); return hunde.mach('kuscheln', kuschelPlatz); }      // sie sitzt auf dem Sofa: er kommt dazu
-    if(!menueWar){ menue.hidden=false; menueSeit=performance.now(); menueSetzen(); } }
+    if(!menueWar){ menue.hidden=false; menue.querySelector('[data-tun=streicheln]').classList.toggle('bald',hatGenug(meinHund));      // blass: gerade hat er genug
+      menueSeit=performance.now(); menueSetzen(); } }
   else if(q.sitz){ if(lage?.id===q.id){ if(lage.kuschel?.length && !['kuscheln','streicheln'].includes(hunde.name)){ funke(x,y); hunde.mach('kuscheln', kuschelPlatz); } return; } if(!q.pose) return meldung('Da komme ich gerade nicht hin 🐾'); funke(x,y); setzHin(q); }
   else if(q.art==='radio'){ radio.wecke();       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
     const schalte=()=>{ funke(x,y); radio.schalte(); }; RADIO.g.getWorldPosition(V); const p=lage||Math.hypot(V.x-ich.x,V.z-ich.z)<1.6 ? null : moebel.bei(hier,RADIO); if(!p){ gang=null; schalte(); } else geheZu(p, p.w, schalte); }

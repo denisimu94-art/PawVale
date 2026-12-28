@@ -44,7 +44,7 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
   if(!Array.isArray(tier.petDislikeZones)||!tier.petDislikeZones.length) tier.petDislikeZones=abneigungen();
   tier.petDislikeZones=tier.petDislikeZones.filter(z=>HEIKEL[z]);
   const P=tastpunkte(welpe.netz), herzen=funkeln(szene), finger=new Map(), strahl=new THREE.Raycaster(), V=new THREE.Vector3(), D=new THREE.Vector3(), maus=new THREE.Vector2();
-  let phase='', fort=0, freude=0, wohl=0, zone='', stoert=0, ruhig=9, seite=1, nein=null, satt={}, seitHerz=0, ruhe=0, abstand=0, lage=null, bauch=0;
+  let phase='', fort=0, freude=0, wohl=0, zone='', stoert=0, aerger=0, ruhig=9, seite=1, nein=null, satt={}, seitHerz=0, ruhe=0, abstand=0, lage=null, bauch=0;
   const lieb=z=>!tier.petDislikeZones.includes(z);
 
   /* ---------- welche Stelle liegt unter dem Finger? ---------- */
@@ -68,11 +68,11 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
       fort=Math.min(1,fort+weg*0.18*(0.35+0.65/(1+satt[zone]/0.9)));      // immer dieselbe Stelle bringt mit der Zeit weniger
       if((seitHerz+=weg)>0.16){ seitHerz=0; herzen.neu(q.w,freude>0.3&&Math.random()<0.6); }
       if(fort>=1){ phase='jubel'; S.kamera=sicht.w; S.schwenk?.({w:sicht.w, h:0.30, d:Math.max(sicht.d,1.75)}); for(const f of finger.values()) f.rolle='tot'; } }
-    else if((stoert+=weg+dt*0.3)>0.035&&!nein){ nein={t:2.4, seite, zone}; stoert=ruhig=0; freude=wohl=0; if(lage){ lage=null; S.kamera=sicht.w; S.vorn=undefined; }      // lag er gemütlich, setzt er sich wieder auf
+    else if((stoert+=weg+dt*0.3)>0.035&&!nein){ nein={t:2.4, seite, zone}; aerger++; stoert=ruhig=0; freude=wohl=0; if(lage){ lage=null; S.kamera=sicht.w; S.vorn=undefined; }      // lag er gemütlich, setzt er sich wieder auf
       fort=Math.max(0,fort-0.03); } }
 
   function schritt(dt){ herzen.schritt(dt,rd.domElement.height); if(phase!=='da') return;
-    wohl=Math.max(0,wohl-dt); bauch=Math.max(0,bauch-dt); freude=Math.max(0,freude-dt/7); ruhe+=dt; ruhig+=dt; stoert=Math.max(0,stoert-dt*0.02); if(nein&&(nein.t-=dt)<=0) nein=null;
+    wohl=Math.max(0,wohl-dt); bauch=Math.max(0,bauch-dt); freude=Math.max(0,freude-dt/7); ruhe+=dt; ruhig+=dt; stoert=Math.max(0,stoert-dt*0.02); if(nein&&(nein.t-=dt)<=0){ nein=null; stoert=0; if(aerger>=3){ S.reichts=true; S.genug?.(); return; } }      // dreimal nicht aufgepasst: jetzt reicht es ihm
     for(const f of finger.values()) if(f.rolle==='hand'){ const q=tast(f.x,f.y); if(q) streiche(q,Math.min(f.weg*meterJePixel()+dt*0.04,dt*1.3+0.004),dt); f.weg=0; }
     if(!lage&&fort>0.5&&!nein&&ruhig>5&&lieb('belly')) { lage='seite'; S.kamera=sicht.w; S.vorn=undefined; S.schwenk?.({w:sicht.w, h:Math.max(sicht.h,0.58), d:Math.max(sicht.d,1.78)}); }      // jetzt wird es richtig gemütlich: er legt sich hin und zeigt den Bauch
     if(ruhe>3&&ruhe-dt<=3&&fort===0) meldung('Streichle ihn mit dem Finger, daneben wischen dreht');
@@ -88,7 +88,7 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
       back:{blick:[b[0]*0.4,0.55]}, belly:{blick:[b[0]*0.4,0.3]}, hind:{blick:[s*0.75,0.15], geniesst:0}, paws:{blick:[s*0.25,-0.35], geniesst:0, lehnt:0}, tail:{blick:[s*0.9,0.2], geniesst:0}}[zone]); return o; }
 
   const S={runter, zieh, hoch, zoom, schritt, haltung, tast, herzen, kamera:0,      // kamera: von wo aus du zuerst schaust
-    ruf(){ phase='ruf'; S.bereit=false; S.vorn=undefined; lage=null; }, hin(){ phase='hin'; }, los(){ phase='da'; fort=freude=wohl=stoert=ruhe=0; ruhig=9; satt={}; nein=lage=null; zone=''; finger.clear(); zeig(0); }, stelle,
+    ruf(){ phase='ruf'; S.bereit=S.reichts=false; S.vorn=undefined; lage=null; }, hin(){ phase='hin'; }, los(){ phase='da'; fort=freude=wohl=stoert=ruhe=aerger=0; ruhig=9; satt={}; nein=lage=null; zone=''; finger.clear(); zeig(0); }, stelle,
     ab(){ phase=''; nein=null; finger.clear(); },
     get an(){ return phase==='da'||phase==='jubel'; }, get phase(){ return phase; }, get fort(){ return fort; }, set fort(v){ fort=v; }, get freude(){ return freude; }, get liegt(){ return lage==='seite'; }, get nein(){ return nein; }, get zone(){ return zone; }, punkte:P};
   return S;
