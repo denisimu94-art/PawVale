@@ -60,26 +60,29 @@ export async function ladeFigur(){
   const LX=[[0.045,0.10,0.24,0.05],[0.22,0.41,0.34,0.08]];
   // Beinlängen, Winkel im Stand und Höhe des Knöchels
   const L1=Math.hypot(ruhe.wadeL.y,ruhe.wadeL.z), L2=Math.hypot(ruhe.fussL.y,ruhe.fussL.z), D1=Math.atan2(-ruhe.wadeL.z,-ruhe.wadeL.y), D2=Math.atan2(-ruhe.fussL.z,-ruhe.fussL.y), HUEFT=ruhe.becken.y+ruhe.beinL.y, KNOE=HUEFT+ruhe.wadeL.y+ruhe.fussL.y-M.boden, KZ=ruhe.wadeL.z+ruhe.fussL.z;
-  const FERSE=52, BALLEN=ruhe.zeheL.z, BH=KNOE+ruhe.zeheL.y, SPITZE=158, LW=(L1+L2)*0.982, LR=(L1+L2)*0.016, LG=(L1+L2)*0.994, misch=(a,b,t)=>a+(b-a)*t, grad=Math.PI/180;
+  const FERSE=52, BALLEN=ruhe.zeheL.z, BH=KNOE+ruhe.zeheL.y, SPITZE=158, LW=(L1+L2)*0.9972, LR=(L1+L2)*0.0022, misch=(a,b,t)=>a+(b-a)*t, grad=Math.PI/180, sehne=th=>Math.sqrt(L1*L1+L2*L2+2*L1*L2*Math.cos(th*grad));      // sehne: Abstand Hüfte–Knöchel, wenn das Knie th Grad gebeugt ist
   /* Ein Schritt. p = Lage im Zyklus eines Beins (0 = Ferse setzt auf), g = Werte aus gangart(). Liefert den Knöchel vor/hinter der Hüfte (z), seine Höhe über dem Boden (y),
      die Neigung des Fußes (a, + = Spitze nach unten) und die Biegung der Zehen. Solange der Fuß steht, steht er wirklich: er wandert genau so schnell nach hinten, wie sie nach vorne läuft. */
-  function stand(q,g){ let a; if(q<g.platt) a=g.auf*(1-weichT(q/g.platt)); else a=q>g.heb?g.ab*Math.pow((q-g.heb)/(1-g.heb),1.7):0; const zf=g.vor-g.D*q, c=Math.cos(a), n=Math.sin(a);
+  function stand(q,g){ let a; if(q<g.platt) a=g.auf*(1-weichT(q/g.platt)); else a=q>g.heb?g.ab*Math.pow((q-g.heb)/(1-g.heb),g.he):0; const zf=g.vor-g.D*q, c=Math.cos(a), n=Math.sin(a);
     if(a<0) return {z:zf+FERSE*c+KNOE*n-FERSE, y:KNOE*c-FERSE*n, a, zeh:0};       // rollt über die Ferse
     const h=KNOE-BH; return {z:zf-BALLEN*c+h*n+BALLEN, y:BH+h*c+BALLEN*n, a, zeh:-a}; }      // rollt über den Ballen, die Zehen bleiben liegen
   function schritt(p,g){ if(p<g.beta) return stand(p/g.beta,g); const q=(p-g.beta)/(1-g.beta), A=stand(1,g), B=stand(0,g), A2=stand(0.985,g), e=0.015*g.beta/(1-g.beta), q2=q*q, q3=q2*q;
-    const m0z=(A.z-A2.z)/e, m1z=-g.D/g.beta*(1-g.beta)*0.55, m0y=(A.y-A2.y)/e*0.9, m1y=-g.hub*0.9; const H=(a,b,m,k)=>(2*q3-3*q2+1)*a+(q3-2*q2+q)*m+(3*q2-2*q3)*b+(q3-q2)*k;
-    const z=H(A.z,B.z,m0z,m1z), k=[[0,A.a],[0.16,g.kick],[0.42,g.kick*misch(0.40,0.52,g.r)],[0.70,-0.02],[0.88,g.auf*1.15],[1,g.auf]]; let i=0; while(i<4&&q>k[i+1][0]) i++; const u=(q-k[i][0])/(k[i+1][0]-k[i][0]), sl=j=>j<=0?(A.a-A2.a)/e*0.9:j>=5?0:(k[j+1][1]-k[j-1][1])/(k[j+1][0]-k[j-1][0]), w=k[i+1][0]-k[i][0];
+    const m0z=(A.z-A2.z)/e, m1z=-g.D/g.beta*(1-g.beta)*g.zur, m0y=(A.y-A2.y)/e*0.9, m1y=-g.hub*0.9; const H=(a,b,m,k)=>(2*q3-3*q2+1)*a+(q3-2*q2+q)*m+(3*q2-2*q3)*b+(q3-q2)*k;
+    const z=H(A.z,B.z,m0z,m1z), k=[[0,A.a],[0.16,g.kick],[0.42,g.kick*misch(0.40,0.52,g.r)],[0.70,-0.02],[0.88,g.auf*1.1],[1,g.auf]]; let i=0; while(i<4&&q>k[i+1][0]) i++; const u=(q-k[i][0])/(k[i+1][0]-k[i][0]), sl=j=>j<=0?(A.a-A2.a)/e*0.9:j>=5?0:(k[j+1][1]-k[j-1][1])/(k[j+1][0]-k[j-1][0]), w=k[i+1][0]-k[i][0];
     const a=(2*u*u*u-3*u*u+1)*k[i][1]+(u*u*u-2*u*u+u)*w*sl(i)+(3*u*u-2*u*u*u)*k[i+1][1]+(u*u*u-u*u)*w*sl(i+1), zeh=-A.a*(1-weichT(q/misch(0.55,0.36,g.r)));
     const n=Math.sin(a), c=Math.cos(a), tiefe=Math.max(KNOE*c-FERSE*n, KNOE*c+BALLEN*n, (KNOE-BH)*c+BALLEN*n+BH*0.8*Math.cos(a+zeh)+(SPITZE-BALLEN)*Math.sin(a+zeh));      // tiefster Punkt der Sohle: Ferse, Ballen oder Zehe
     let y=H(A.y,B.y,m0y,m1y)+g.hub*28.9*q2*Math.pow(1-q,3); const min=tiefe+(9+9*g.k)*Math.sin(Math.PI*q); y=y+0.5*(min-y+Math.sqrt((min-y)*(min-y)+16))*weichT(q*4)*klemm((1-q)*8); return {z,y,a,zeh}; }
-  // Gehen (0) und lockeres Traben (1) gehen weich ineinander über; v in Metern pro Sekunde
-  const GA={};
-  function gangart(v){ const nr=Math.round(v*40); if(GA[nr]) return GA[nr]; v=nr/40; const r=weichT((v-1.35)/0.4), gw=klemm((v-0.25)/0.95), rn=klemm((v-1.7)/0.6), D=misch(misch(195,408,gw),misch(318,345,rn),r), beta=misch(0.61,0.31,r), k=misch(misch(0.55,1,gw),1,r);
-    const g={r, k, D, beta, f:v/s*beta/D, vor:misch(D*0.375+18*k,D*0.34,r), platt:misch(0.24,0.18,r), heb:misch(0.52,0.42,r), auf:-misch(16*k,12,r)*grad, ab:misch(41*k,50,r)*grad, kick:misch(45*k,64,r)*grad, hub:misch(24*k,40,r), dreh:misch(0.11*k,0.13,r), kippe:0.040};
-    // Hüfthöhe: so hoch, dass das Standbein fast gestreckt ist. Gesucht ist die höchste Welle, die beide Beine noch erreichen.
-    const lim=[], n=32; for(let i=0;i<n;i++){ const p=i/n; let m=1e9; for(const [q,se] of [[p,1],[(p+0.5)%1,-1]]){ const c=schritt(q,g), z=c.z-75*Math.sin(g.dreh)*Math.cos(q*2*Math.PI); m=Math.min(m,c.y+Math.sqrt(Math.max(0,LG*LG-z*z))-75*g.kippe*se*Math.cos(2*Math.PI*p-Math.PI*beta)); } lim.push(m); }
-    const mx=Math.max(...lim.map(q=>Math.min(q,KNOE+LG))), mn=Math.min(...lim); g.A=misch((mx-mn)*0.40,-11,r); g.ph=2*Math.PI*beta+misch(0.30,0,r); g.m=Math.min(...lim.map((q,i)=>q-g.A*Math.cos(4*Math.PI*i/n-g.ph)))-misch(0,2,r); return GA[nr]=g; }
-  const BI=new THREE.Matrix4(), Z=new THREE.Vector3();
+  // Gehen (r=0) und Laufen (r=1) gehen weich ineinander über; v in Metern pro Sekunde
+  const GA={}, HN=64;
+  function gangart(v){ const nr=Math.round(v*40); if(GA[nr]) return GA[nr]; v=nr/40; const r=weichT((v-1.35)/0.4), gw=klemm((v-0.2)/1.0), rn=klemm((v-1.75)/1.75), k=misch(misch(0.75,1,gw),1,r), D=misch(misch(230,400,gw),misch(285,300,rn),r), beta=misch(0.61,misch(0.33,0.20,rn),r);
+    const g={r, k, D, beta, f:v/s*beta/D, vor:misch(D*0.40+8*k,D*0.32,r), platt:misch(0.28,0.45,r), heb:misch(0.55,0.45,r), he:misch(1.35,1.6,r), auf:-misch(19*k,15,r)*grad, ab:misch(misch(24,44,gw),45,r)*grad, kick:misch(misch(34,47,gw),57,r)*grad, hub:misch(misch(10,20,gw),28,r), zur:misch(0.55,0.25,r), dreh:misch(0.11*k,0.13,r), kippe:misch(0.040,0.024,r)};
+    /* Hüfthöhe über den ganzen Schritt: Das Standbein ist in der Mitte fast gestreckt (4° beim Gehen, 9° beim Laufen). Tiefer geht es nur, soweit es die Schrittlänge braucht (wippt, wächst mit gw).
+       lim = so hoch kommen beide Beine mit; g.H bleibt darunter und ist geglättet. */
+    const wippt=misch(misch(-2,-10,gw),14,r), mitte=misch(0.40,0.45,r)*beta, oben=KNOE+sehne(misch(4,9,r))-60*g.kippe, lim=[], glocke=(p,m,b)=>{ let d=Math.abs(p-m); d=Math.min(d,1-d)/b; return Math.exp(-d*d); };
+    for(let i=0;i<HN;i++){ const p=i/HN; let m=oben+wippt*(1-Math.cos(4*Math.PI*(p-mitte)))/2; for(const [q,se] of [[p,1],[(p+0.5)%1,-1]]){ const c=schritt(q,g), z=c.z-75*Math.sin(g.dreh)*Math.cos(q*2*Math.PI), C=sehne(4+6*glocke(q,0,0.06)+4*glocke(q,beta,0.1)); m=Math.min(m,c.y+Math.sqrt(Math.max(0,C*C-z*z-80))-75*g.kippe*se*Math.cos(2*Math.PI*p-Math.PI*beta)); } lim.push(m); }
+    g.H=lim.map((_,i)=>{ let m=1e9; for(let j=-HN/2;j<HN/2;j++) m=Math.min(m,lim[(i+j+HN)%HN]+900*(j/HN)*(j/HN)); return m; }); return GA[nr]=g; }
+  const huefte=(g,p)=>{ const x=p*HN, i=Math.floor(x); return misch(g.H[i%HN],g.H[(i+1)%HN],x-i); };
+  const BI=new THREE.Matrix4(), Z=new THREE.Vector3(), VX=new THREE.Vector3(), VY=new THREE.Vector3(), VZ=new THREE.Vector3(), QB=new THREE.Quaternion(), QW=new THREE.Quaternion(), QF=new THREE.Quaternion(), QE=new THREE.Quaternion(), BL=new THREE.Matrix4(), EU=new THREE.Euler(), EINS=new THREE.Quaternion(), dreher=(x,y,z,o='XYZ')=>QE.setFromEuler(EU.set(x,y,z,o));
   let zeit=0, gang=0, walk=0.64, vs=0, kurve=0, yawAlt=null, blickT=2, blick=[0,0,0], blink=2, lid=0, tr=0, sitz=0, lieg=0, hz=0, hx=0, hzv=0, hxv=0, kAlt=[0,0], ax=0, ay=0, atx=0, aty=0, atT=1; const H=[0,0,0], weich=(v,z,r,dt)=>v+(z-v)*(1-Math.exp(-r*dt));
   /* ---------- Hand gezielt ablegen (liegen): Schulter und Ellbogen so drehen, dass das Handgelenk am Ziel liegt ---------- */
   const V3=(x,y,z)=>new THREE.Vector3(x,y,z), Q4=()=>new THREE.Quaternion(), M4=()=>new THREE.Matrix4(), bas=(dir,palm,se)=>{ const y=dir.clone().normalize().negate(), x=palm.clone().addScaledVector(y,-palm.dot(y)).normalize().multiplyScalar(-se); return Q4().setFromRotationMatrix(M4().makeBasis(x,y,x.clone().cross(y))); };
@@ -100,24 +103,26 @@ export async function ladeFigur(){
 
     // Rumpf
     const dy=yawAlt===null?0:Math.atan2(Math.sin(richtung-yawAlt),Math.cos(richtung-yawAlt)); yawAlt=richtung; kurve=weich(kurve,klemm(dy/Math.max(dt,0.001)*0.028,-0.12,0.12),7,dt);
-    const steht=ruhe.becken.y+(g.m+g.A*Math.cos(2*w-g.ph)-(HUEFT-M.boden))*G, flaeche=(o.sitz??0)/s+M.boden, sitzY=flaeche+86-ruhe.beinL.y, liegY=flaeche+118;
-    K.becken.position.set(ruhe.becken.x+mitte*misch(11,6,g.r)*G, steht*(1-Si)*(1-Li)+sitzY*Si*(1-Li)+liegY*Li, ruhe.becken.z);
-    const dreh=-cw*g.dreh*G, kippe=mitte*g.kippe*G; K.becken.rotation.set(misch(0.01,0.05,g.r)*G-(0.10+0.24*kn_)*Si-1.53*Li, dreh, kippe-kurve*0.5*G+Math.sin(t*0.9)*0.014*R*frei+0.025*kn_*Si);
-    K.bauch.rotation.set(misch(0.01,0.05,g.r)*G+(0.05+0.06*kn_)*Si+0.05*Li, -dreh*0.85, -kippe*0.75-kurve*0.3*G); K.brust.rotation.set((misch(0.0,0.03,g.r)-0.012*dopp)*G+(0.03+0.10*kn_)*Si+0.10*Li+0.006*atem*R, -dreh*0.95, -kippe*0.55-kurve*0.2*G+Math.sin(t*0.9+0.5)*0.010*R*frei+(-0.045+0.012*Math.sin(t*0.7))*kn_*Si);
-    // Beine: der Fuß gibt den Weg vor, Hüfte und Knie richten sich danach
-    K.becken.updateMatrix(); BI.copy(K.becken.matrix).invert(); const kipp=K.becken.rotation.x;
+    const steht=ruhe.becken.y+(huefte(g,walk)-(HUEFT-M.boden))*G, flaeche=(o.sitz??0)/s+M.boden, sitzY=flaeche+86-ruhe.beinL.y, liegY=flaeche+118;
+    K.becken.position.set(ruhe.becken.x+(mitte*misch(11,6,g.r)+kurve*70)*G, steht*(1-Si)*(1-Li)+sitzY*Si*(1-Li)+liegY*Li, ruhe.becken.z);
+    const dreh=-cw*g.dreh*G, kippe=mitte*g.kippe*G; K.becken.rotation.set(misch(0.01,0.05,g.r)*G-(0.10+0.24*kn_)*Si-1.53*Li, dreh, kippe+Math.sin(t*0.9)*0.014*R*frei+0.025*kn_*Si);
+    K.bauch.rotation.set(misch(0.01,0.05,g.r)*G+(0.05+0.06*kn_)*Si+0.05*Li, -dreh*0.85, -kippe*0.75-kurve*0.45*G); K.brust.rotation.set((misch(0.0,0.03,g.r)-0.012*dopp)*G+(0.03+0.10*kn_)*Si+0.10*Li+0.006*atem*R, -dreh*0.95, -kippe*0.55-kurve*0.35*G+Math.sin(t*0.9+0.5)*0.010*R*frei+(-0.045+0.012*Math.sin(t*0.7))*kn_*Si);
+    // Beine: der Fuß gibt den Weg vor, Hüfte und Knie richten sich danach. Die Knie zeigen immer nach vorne, auch wenn sich das Becken dreht. In Kurven bleibt das Becken gerade, sonst knickt ein Bein ein.
+    K.becken.updateMatrix(); BI.copy(K.becken.matrix).invert();
     for(const [S,se] of [['L',1],['R',-1]]){ const q=schritt((walk+(se>0?0:0.5))%1,g), e=1-Math.abs(1-2*klemm(((walk+(se>0?0:0.5))%1-g.beta)/(1-g.beta)));      // e: mitten im Schwung etwas nach außen, am Standbein vorbei; beim Durchstrecken bremst das Knie weich ab
-      Z.set(se*(79-misch(3,5,g.r)*G+3*e*G), M.boden+misch(KNOE,q.y,G), ruhe.becken.z+ruhe.beinL.z+misch(KZ,q.z,G)); if(frei<1) Z.y+=K.becken.position.y-ruhe.becken.y; const a=q.a*G; Z.applyMatrix4(BI).sub(K['bein'+S].position);
-      const l0=Math.max(60,Z.length()), l=l0<LW?l0:misch(Math.min(l0,(L1+L2)*0.9985),LW+LR*(1-Math.exp((LW-l0)/LR)),G), rz=Math.asin(klemm(Z.x/l0,-0.5,0.5)), linie=Math.atan2(-Z.z,-Z.y), c1=Math.acos(klemm((L1*L1+l*l-L2*L2)/(2*L1*l),-1,1)), c2=Math.acos(klemm((L2*L2+l*l-L1*L1)/(2*L2*l),-1,1)), hx1=linie-c1-D1, kn=linie+c2-D2-hx1, fx=a-kipp-hx1-kn;
+      Z.set(se*(79-3*G+3*e*G), M.boden+misch(KNOE,q.y,G), ruhe.becken.z+ruhe.beinL.z+misch(KZ,q.z,G)); if(frei<1) Z.y+=K.becken.position.y-ruhe.becken.y; const a=q.a*G; Z.applyMatrix4(BI).sub(K['bein'+S].position);
+      const l0=Math.max(60,Z.length()), l=l0<LW?l0:misch(Math.min(l0,(L1+L2)*0.9985),LW+LR*(1-Math.exp((LW-l0)/LR)),G), c1=Math.acos(klemm((L1*L1+l*l-L2*L2)/(2*L1*l),-1,1)), c2=Math.acos(klemm((L2*L2+l*l-L1*L1)/(2*L2*l),-1,1)), kn=c1+c2+D1-D2;
+      VY.copy(Z).divideScalar(-l0); VZ.set(se*0.05,0,1).applyQuaternion(QB.copy(K.becken.quaternion).invert()); VX.crossVectors(VY,VZ).normalize(); VZ.crossVectors(VX,VY); QB.setFromRotationMatrix(BL.makeBasis(VX,VY,VZ)).multiply(dreher(-c1-D1,0,0));
       const baumel=kn_*Si*0.075*Math.sin(t*1.7+(se>0?0:2.3)), los=se<0?1:0, F=frei;
-      K['bein'+S].rotation.set(hx1*F-(1.50-(0.32+0.05*los)*kn_)*Si-LX[los][0]*Li, se*(0.05*R*frei+(0.16-(0.02+0.05*los)*kn_)*Si+LX[los][2]*Li), rz*F+se*((0.05+0.03*kn_)*Si+LX[los][3]*Li));
-      K['wade'+S].rotation.x=kn*F+(0.10+(0.98+0.24*los)*kn_)*Si+baumel+LX[los][1]*Li; K['fuss'+S].rotation.set(fx*F+(0.22-0.02*(1-kn_))*Si-baumel*0.5+0.06*Li, (se*0.05*G-dreh)*F, -(rz+kippe)*F*G); K['zehe'+S].rotation.x=q.zeh*G*F; }
+      QW.copy(K.becken.quaternion).multiply(QB).multiply(dreher(kn,0,0)).invert(); QF.copy(QW).multiply(dreher(a,se*0.05,0,'YXZ'));
+      K['bein'+S].quaternion.copy(EINS).slerp(QB,F).multiply(dreher(-(1.50-(0.32+0.05*los)*kn_)*Si-LX[los][0]*Li, se*((0.16-(0.02+0.05*los)*kn_)*Si+LX[los][2]*Li), se*((0.05+0.03*kn_)*Si+LX[los][3]*Li)));
+      K['wade'+S].rotation.x=kn*F+(0.10+(0.98+0.24*los)*kn_)*Si+baumel+LX[los][1]*Li; K['fuss'+S].quaternion.copy(EINS).slerp(QF,F).multiply(dreher((0.22-0.02*(1-kn_))*Si-baumel*0.5+0.06*Li,0,0)); K['zehe'+S].rotation.x=q.zeh*G*F; }
     const tief2=o.schlaf?Li:0, at=1+(0.010+0.004*tief2)*atem*R, az=1+(0.016+0.022*tief2)*atem*R; K.brust.scale.set(at,1,az); for(const k of ['hals','armL','armR']) K[k].scale.set(1/at,1,1/az);      // nur die Brust atmet, Kopf und Arme bleiben gleich groß
     // Arme: hängen locker, schwingen gegen die Beine; mit Spielzeug hält sie die rechte Hand vor sich
     const sp=M.spreiz;
-    for(const [S,se] of [['L',1],['R',-1]]){ const halt=S==='R'?tr*(1-Li):0, h1=1-halt, l=S==='L'?1:0, c=se*Math.cos(w-0.22), vorn=klemm(0.5-0.5*se*Math.cos(w-0.62)), A=misch(0.40*g.k,0.46,g.r);      // Arm schwingt gegen das Bein, der Ellbogen kommt etwas später; im Sitzen hängen sie genauso locker
-      K['arm'+S].rotation.set((c*A+misch(0.03,0.06,g.r))*G*h1-0.62*halt+(0.10+0.06*l)*Si*h1, -se*0.10*g.r*G*h1, -se*(sp-0.035-0.018*atem*R-misch(0.0,0.07,g.r)*G+0.09*vorn*G)*(1-halt*0.7));
-      K['unterarm'+S].rotation.set((-0.10-(misch(0.10,0.24,g.r)+misch(0.20*g.k,0.26,g.r)*vorn)*G-(0.24-0.10*l)*Si)*h1-0.88*halt, -se*0.25*halt+se*0.12*g.r*G*h1, -se*0.02); K['hand'+S].rotation.set((-0.06+0.16*se*Math.cos(w-1.1))*G*h1-0.08*Si,0,-se*0.04); }
+    for(const [S,se] of [['L',1],['R',-1]]){ const halt=S==='R'?tr*(1-Li):0, h1=1-halt, l=S==='L'?1:0, c=se*Math.cos(w-0.22), vorn=klemm(0.5-0.5*se*Math.cos(w-0.62)), A=misch(0.38*g.k,0.50,g.r);      // Arm schwingt gegen das Bein, der Ellbogen kommt etwas später; im Sitzen hängen sie genauso locker
+      K['arm'+S].rotation.set((c*A+misch(0.03,0.06,g.r))*G*h1-0.62*halt+(0.10+0.06*l)*Si*h1, -se*0.10*g.r*G*h1, -se*(sp-0.035-0.018*atem*R+misch(0.035,0.0,g.r)*G+0.08*vorn*G)*(1-halt*0.7));
+      K['unterarm'+S].rotation.set((-0.10-(misch(0.10,0.28,g.r)+misch(0.18*g.k,0.24,g.r)*vorn)*G-(0.24-0.10*l)*Si)*h1-0.88*halt, -se*0.25*halt+se*0.12*g.r*G*h1, -se*0.02); K['hand'+S].rotation.set((-0.06+0.16*se*Math.cos(w-1.1))*G*h1-0.08*Si,0,-se*0.04); }
     if(Li>0.001) ablegen(Li,atem);
     // Kopf: federt nach, im Stehen schaut sie sich um
     if(gang<0.3&&!o.schlaf){ blickT-=dt; if(blickT<0){ blickT=1.6+Math.random()*2.4; blick=Math.random()<0.35?[0,0,0]:[-0.05+Math.random()*0.13,-0.42+Math.random()*0.84,-0.10+Math.random()*0.20]; } } else blick=[0,0,0];
