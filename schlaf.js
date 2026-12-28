@@ -63,11 +63,21 @@ export function baueSchlaf(scene){
   { const q=an('hinten'), y=2.86, orte=[], L=B-0.08, n=6, s=2*L/n; for(let i=0;i<n;i++){ const u0=-L+i*s; q(schlauch([[u0,y,0.05],[u0+s/2,y-0.12,0.06],[u0+s,y,0.05]],0.0045,12,4), HOLZ_D); for(const k of [0.2,0.5,0.8]) orte.push([u0+k*s, y-0.12*(1-Math.pow(2*k-1,2))-0.026, -T+0.06]); }
     const lampen=new THREE.InstancedMesh(kugel(0.022,10,8), new THREE.MeshBasicMaterial({color:0xffe3a6}), orte.length), m=new THREE.Matrix4(); orte.forEach((p,i)=>lampen.setMatrixAt(i,m.makeTranslation(...p))); W.wand.hinten.add(lampen); }
 
-  /* ---------- Sitzsack am Fenster, Pflanze ---------- */
-  { const x=-2.35,z=1.95,t=stelle(zimmer,x,0,z,0.8), g=dreh([[0,0],[0.40,0.01],[0.50,0.10],[0.50,0.22],[0.41,0.36],[0.26,0.45],[0,0.44]],44), p=g.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Z=p.getZ(i),Y=p.getY(i); p.setXYZ(i,X*(1+0.03*Math.sin(Z*14)),Y+(Z<0?-Z*0.42*(Y/0.45):-Z*0.20*(Y/0.45)),Z); } g.computeVertexNormals(); t(g, 0xa9bf9f, {m:'stoff'}); rund(x,z,0.48); fleck(x,z,1.3,1.3); }
+  /* ---------- zweites Hundebett: ein kleines Holzbett wie ihres, in der Ecke ---------- */
+  { const x=-2.50, z=2.30, t=stelle(zimmer,x,0,z,Math.PI/2);      // lokal: x quer, z vom Kopfteil (an der linken Wand) zum Fußende
+    for(const a of [-1,1]){ t(rbox(0.11,0.50,0.11,0.03), HOLZ, {p:[a*0.52,0.25,-0.62]}); t(kugel(0.062,16,12), HOLZ, {p:[a*0.52,0.535,-0.62]});
+      t(rbox(0.11,0.23,0.11,0.03), HOLZ, {p:[a*0.52,0.115,0.62]}); t(kugel(0.062,16,12), HOLZ, {p:[a*0.52,0.265,0.62]}); t(rbox(0.055,0.12,1.16,0.02), HOLZ, {p:[a*0.52,0.11,0]}); }
+    t(rbox(0.96,0.36,0.055,0.02), HOLZ_H, {p:[0,0.25,-0.63]}); t(rbox(0.98,0.065,0.085,0.028), HOLZ, {p:[0,0.45,-0.625]}); t(rbox(0.96,0.11,0.055,0.02), HOLZ_H, {p:[0,0.11,0.63]}); t(rbox(1.00,0.05,1.22,0.012), HOLZ_D, {p:[0,0.040,0]});
+    // Pfote auf dem Kopfteil
+    t(kugel(0.058,18,12), CREME, {p:[0,0.285,-0.600], s:[1.15,0.9,0.2]}); for(const [u,v] of [[-0.075,0.058],[-0.028,0.092],[0.028,0.092],[0.075,0.058]]) t(kugel(0.024,12,9), CREME, {p:[u,0.285+v,-0.600], s:[1,1.2,0.4]});
+    // Matratze, Kissen, umgeschlagene Decke
+    t(rbox(0.98,0.095,1.20,0.04,3), 0xb4c8a8, {p:[0,0.102,0], m:'stoff'}); t(rbox(0.58,0.085,0.27,0.042,4), CREME, {p:[0,0.168,-0.43], r:[0.12,0,0], m:'stoff'});
+    t(rbox(1.00,0.04,0.36,0.018,3), PFIRSICH, {p:[0,0.145,0.41], m:'stoff'}); t(rbox(1.005,0.028,0.07,0.012,3), CREME, {p:[0,0.160,0.25], m:'stoff'});
+    block(x,z+0.01,1.42,1.18); fleck(x,z,1.9,1.6);
+    plaetze.push({art:'koerbchen', wo:'in seinem Bett', vor:{x:x+1.15,z:z-0.10}, auf:{x:x+0.02,y:0.15,z}, w:1.25, seite:1, drauf:true}); }
 
   fertig();
-  const tipp=[{art:'bett', box:[-1.62,0,-2.9,0.08,0.85,-0.7], steh:{x:-1.87,z:-1.46}, kante:{x:-1.50,z:-1.46,w:-Math.PI/2}, pose:{x:-1.15,z:-1.52,w:0,haltung:'liegt',sitz:0.60,knie:0}}];
+  const tipp=[{art:'bett', box:[-1.62,0,-2.9,0.08,0.85,-0.7], steh:{x:-1.87,z:-1.46}, kante:{x:-1.50,z:-1.46,w:-Math.PI/2}, pose:{x:-1.15,z:-1.52,w:0,haltung:'liegt',sitz:0.60,knie:0}}, {art:'koerbchen', box:[-3.2,0,1.72,-1.8,0.5,2.9]}];
   plaetze.push({art:'teppich', vor:{x:0.55,z:0.75}, w:0.6}, {art:'sonne', vor:{x:-1.35,z:0.15}, w:1.2});
   return {...W, tipp, spawn:{x:B-0.95, z:tW.z, w:-Math.PI/2, sw:-0.05, sh:0.55, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
 }
