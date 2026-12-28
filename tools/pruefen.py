@@ -1,6 +1,6 @@
 # Prüft PawVale ohne Bildschirm.  python3 tools/pruefen.py          Türen, Knöpfe, Spielzeug, Eigenleben, Zufallslauf
 #                                 python3 tools/pruefen.py bilder   Übersichtsbild je Zimmer nach tools/bilder/
-import asyncio, json, sys
+import asyncio, json, pathlib, sys
 from playwright.async_api import async_playwright
 from browser import starte, png, W
 
@@ -18,10 +18,11 @@ PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],
  wo='Verhalten'; // jedes Verhalten in jedem Zimmer
  for(const r of Object.keys(s.zimmerAlle)){ s.betrete(r); const sp=s.zimmerAlle[r].spawns?.kueche||s.zimmerAlle[r].spawn; s.ich.x=sp.x; s.ich.z=sp.z; lauf(5);
    for(const v of ['umschauen','sitzen','schnueffeln','schuetteln','strecken','schwanzjagen','flitzen','ausruhen','schlafen','trinken','fressen','zuDir','folgen','fenster']){ if(['trinken','fressen'].includes(v)&&r!=='wohnen'&&r!=='bad') continue; s.hunde.mach(v); let n=0; lauf(1); while(s.hunde.name===v&&n<60*110){ lauf(20); n+=20; } (aus.verhalten[v]??=[]).push(Math.round(n/60)); if(n>=60*110) f(v+' hört nicht auf in '+r); } }
- wo='Knöpfe'; // außer Rufen gibt es keine Knopfspalte mehr, Sitz und Pfote liegen im Hund-Menü
- if(document.getElementById('stick')) f('Joystick ist noch da');
- for(const r of Object.keys(s.zimmerAlle)){ s.betrete(r); lauf(5); const da=[...document.querySelectorAll('#tun button:not([hidden])')]; if(da.map(b=>b.dataset.tun).join()!=='rufen') f('Knopfspalte: '+da.map(b=>b.dataset.tun)); 
-   da[0].click(); lauf(900); if(!s.hunde.da){ f('Rufen klappt nicht in '+r+' '+[s.hunde.name,H.ort,H.x.toFixed(2),H.z.toFixed(2),H.y.toFixed(2),!!H.platz,s.ich.x.toFixed(2),s.ich.z.toFixed(2)].join(' ')); continue }
+ wo='Knöpfe'; // keine Knopfspalte mehr: Rufen liegt im Pfoten-Menü, Sitz und Pfote im Hund-Menü
+ if(document.getElementById('stick')) f('Joystick ist noch da'); if(document.getElementById('tun')) f('Knopfspalte ist noch da');
+ for(const r of Object.keys(s.zimmerAlle)){ s.betrete(r); lauf(5); document.getElementById('pfotenknopf').click(); document.getElementById('rufen').click(); if(!document.getElementById('pfoten').hidden) f('Pfoten-Menü bleibt nach Rufen offen');
+   for(let n=0;n<900&&!(s.hunde.da&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<1.6);n+=20) lauf(20);      // nach ein paar Sekunden bei dir darf er wieder losziehen
+   if(!s.hunde.da){ f('Rufen klappt nicht in '+r+' '+[s.hunde.name,H.ort,H.x.toFixed(2),H.z.toFixed(2),H.y.toFixed(2),!!H.platz,s.ich.x.toFixed(2),s.ich.z.toFixed(2)].join(' ')); continue }
    if(s.hunde.name!=='sitz') document.querySelector('#hundmenu [data-tun=sitz]').click(); lauf(400); s.hunde.druck('pfote'); lauf(200); if(s.hunde.name!=='sitz'&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<3.3) f('Sitz klappt nicht in '+r); }
  wo='Spielzeug'; // herausholen, werfen, bringen, liegen lassen, aufheben, wegräumen
  for(const id in s.spielzeug.D){ const t=s.spielzeug.D[id]; s.betrete('wohnen'); s.ich.x=1.6; s.ich.z=1.3; s.ich.w=-1.2; s.hunde.mach('folgen'); let n=0; while((H.ort!=='wohnen'||Math.hypot(H.x-s.ich.x,H.z-s.ich.z)>1.6)&&n<60*40){ lauf(20); n+=20; }
@@ -99,9 +100,70 @@ async def beruehrung(pg):
     await stell('wohnen', -0.8, 0.6, 0.5, 0.9); await hund('wohnen', 0.5, -1.5); await tippe(-3.62,0.15,-0.36); await lauf(60); ok(await js('__spiel.hunde.name')=='schlafen' and await js('__spiel.HUND.will')=='koerbchen', 'Körbchen antippen geht nicht')
     return info, fehler
 
+async def taufen(pg, name):      # beim ersten Start wird nach dem Namen gefragt
+    await pg.wait_for_selector('#taufe', state='visible', timeout=5000); await pg.fill('#taufname', name); await pg.tap('#taufe button'); await pg.wait_for_selector('#taufe', state='hidden', timeout=5000)
+
+async def speichern(pg):
+    fehler=[]; js=pg.evaluate
+    def ok(b, t):
+        if not b: fehler.append(t)
+    async def lauf(n): await js('n=>{window.__ohneBild=1; for(let i=0;i<n;i++) __spiel.bildschritt(1/60)}', n)
+    async def neu():
+        await pg.reload(); await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await zimmer()
+    async def zimmer():      # im Spiel lädt das im Hintergrund, der steht im Test still
+        await js('()=>{for(const r of ["wohnen","kueche","schlaf","bad"]){ __spiel.baue(r); __spiel.lichtFertig(__spiel.zimmerAlle[r]); }}')
+    lies = lambda: js('()=>{const s=__spiel,t=s.spielzeug.D.tau,h=s.stand.hund; return {ort:s.ort, ich:[+s.ich.x.toFixed(1),+s.ich.z.toFixed(1)], muenzen:s.stand.haus.muenzen, name:h.name, bindung:+h.zustand.bindung.toFixed(2), tau:[t.wo,t.ort], hund:s.HUND.ort}}')
+    await pg.add_init_script('if(sessionStorage.frisch){ localStorage.clear(); delete sessionStorage.frisch }'); await js('sessionStorage.frisch=1'); await neu()     # nur hier im Test: frisch anfangen
+    ok(await pg.is_visible('#taufe') and await pg.is_disabled('#taufe button'), 'keine Namensfrage beim ersten Start'); await taufen(pg, 'Erstname')
+    ok(await pg.inner_text('#muenzen span')=='100', 'Startgeld ist nicht 100')
+    ok(await js('[...document.querySelectorAll("button")].filter(b=>b.checkVisibility()).map(b=>b.id).join()')=='pfotenknopf', 'auf dem Bildschirm liegen andere Knöpfe als die Pfote')
+
+    # Zustände folgen dem Verhalten
+    z = await js('()=>{const s=__spiel; s.stand.hund.zustand.durst=0.9; s.hunde.mach("trinken"); return 1}'); await lauf(60*30)
+    ok(await js('__spiel.stand.hund.zustand.durst')<0.3, 'Trinken löscht den Durst nicht')
+    await js('()=>{const z=__spiel.stand.hund.zustand; z.energie=0.05; __spiel.hunde.mach("umschauen")}'); await lauf(60*14); ok(await js('__spiel.hunde.name')=='schlafen', 'völlig erschöpft legt er sich nicht hin: '+await js('__spiel.hunde.name'))
+    await lauf(60*75); ok(await js('__spiel.stand.hund.zustand.energie')>0.6, 'Schlafen gibt keine Energie')
+
+    # App zu und wieder auf
+    await js('()=>{const s=__spiel; s.stand.haus.muenzen=137; s.stand.hund.zustand.bindung=0.42; s.betrete("kueche"); s.ich.x=0.4; s.ich.z=0.6; s.spielzeug.nimm(s.spielzeug.D.tau); s.spielzeug.leg()}'); await lauf(120)
+    await pg.tap('#pfotenknopf'); ok(await pg.inner_text('#hundname')=='Erstname' and not await pg.is_visible('#sichern'), 'Name fehlt oder Spielstand ist nicht eingeklappt')
+    await pg.tap('#stift'); await pg.fill('#namefeld', 'Testhund'); await pg.press('#namefeld', 'Enter'); ok(await pg.inner_text('#hundname')=='Testhund', 'Name ändern geht nicht'); await pg.tap('#pfoten [data-zu]')
+    await js('()=>{window.__ohneBild=1; __spiel.merke()}'); a=await lies()
+    keys=await js('()=>{const h=JSON.parse(localStorage.pawvale_haushalt), d=JSON.parse(localStorage.pawvale_hunde); return [Object.keys(localStorage).sort().join(), "muenzen" in h && !("zustand" in h), !!d.liste[0].zustand && !("muenzen" in d.liste[0])]}')
+    ok(keys==['pawvale_haushalt,pawvale_hunde',True,True], f'Haushalt und Hund nicht getrennt: {keys}')
+    await neu(); b=await lies(); ok(a==b, f'nach dem Neustart anders: {a} / {b}'); ok(not await pg.is_visible('#taufe'), 'fragt nochmal nach dem Namen')
+
+    # auch Sofa, Schläfchen, Spielzeug in der Hand und in einem anderen Zimmer überstehen den Neustart
+    await js('()=>{const s=__spiel,H=s.HUND,D=s.spielzeug.D; s.betrete("bad"); s.ich.x=0; s.ich.z=0.8; s.spielzeug.nimm(D.knochen); s.spielzeug.leg()}'); await lauf(120)
+    await js('()=>{const s=__spiel,H=s.HUND; s.betrete("wohnen"); s.ich.x=-3.1; s.ich.z=1.95; s.spielzeug.nimm(s.spielzeug.D.ball); H.ort="wohnen"; H.x=-2.0; H.z=-0.5; H.platz=null; H.y=0.022; s.hunde.mach("schlafen","koerbchen")}'); await lauf(60*14)
+    await js('()=>__spiel.merke()'); await neu(); await lauf(60*12)
+    n=await js('()=>{const s=__spiel,D=s.spielzeug.D; return [D.ball.wo, D.knochen.wo, D.knochen.ort]}'); ok(n==['hand','raum','bad'], f'Spielzeug nach Neustart: {n}')
+    await js('()=>{__spiel.spielzeug.leg(); const s=__spiel; s.HUND.x=1; s.HUND.z=-1; s.HUND.platz=null; s.HUND.y=0.022; s.hunde.mach("schlafen","koerbchen")}'); await lauf(60*14)
+    await js('()=>__spiel.merke()'); await neu(); await lauf(60*14); n=await js('[__spiel.hunde.name, __spiel.HUND.will]'); ok(n==['schlafen','koerbchen'], f'er schläft nach dem Neustart nicht weiter: {n}')
+    await js('()=>{const s=__spiel; s.betrete("wohnen"); s.ich.x=-2.9; s.ich.z=2.2; s.szene.updateMatrixWorld()}'); await lauf(60)
+    await js('()=>{const s=__spiel,q=s.zimmerAlle.wohnen.tipp.find(t=>t.art==="sofa"); const w=s.stand.haus.wo; s.merke(); s.stand.haus.wo.lage="sofa"; s.stand.haus.wo.ich={x:q.steh.x,z:q.steh.z,w:q.pose.w}; s.stand.speichere(); s.stand.ersetze({haushalt:s.stand.haus, hunde:s.stand.hunde})}'); await neu(); await lauf(120)
+    n=await js('()=>[__spiel.lage?.art, +__spiel.figur.objekt.position.x.toFixed(2), +__spiel.figur.objekt.position.z.toFixed(2)]'); ok(n==['sofa',-3.69,1.95], f'sie sitzt nach dem Neustart nicht auf dem Sofa: {n}')
+
+    # sichern, verändern, wieder einspielen
+    await js('()=>__spiel.merke()'); a=await lies(); await pg.tap('#pfotenknopf'); await pg.tap('#spielstand summary')
+    async with pg.expect_download() as dl: await js('()=>{navigator.canShare=()=>false; document.getElementById("sichern").click()}')
+    datei = await (await dl.value).path(); inhalt = pathlib.Path(datei).read_bytes()
+    await js('()=>{const s=__spiel; s.stand.haus.muenzen=5; s.stand.hund.name="Anders"; s.betrete("wohnen"); s.merke()}')
+    await pg.set_input_files('#datei', files=[{'name':'kaputt.json','mimeType':'application/json','buffer':b'{"spiel":"x"}'}]); await pg.wait_for_timeout(300)
+    ok('keine PawVale-Sicherung' in await pg.inner_text('#sichertext') and await js('__spiel.stand.haus.muenzen')==5, 'kaputte Datei wird nicht abgelehnt')
+    await pg.set_input_files('#datei', files=[{'name':'s.json','mimeType':'application/json','buffer':inhalt}]); await pg.wait_for_selector('#frage', state='visible')
+    async with pg.expect_navigation(): await pg.tap('#frage [data-ja]')
+    await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await zimmer(); c=await lies(); ok(a==c, f'nach dem Einspielen anders: {a} / {c}')
+
+    # Unlesbares wird beiseitegelegt statt überschrieben (der Hund bleibt dabei erhalten)
+    await pg.add_init_script('if(sessionStorage.kaputt){ localStorage.pawvale_haushalt="{kaputt"; delete sessionStorage.kaputt }'); await js('sessionStorage.kaputt=1'); await neu()
+    ok(await js('localStorage.pawvale_haushalt_kaputt')=='{kaputt' and (await lies())['name']=='Testhund', 'kaputter Stand geht verloren')
+    return fehler
+
 async def main():
     async with async_playwright() as p:
         br, pg, fehler = await starte(p)
+        if 'bilder' not in sys.argv: await taufen(pg, 'Testwelpe')
         for i in json.loads((W/'manifest.webmanifest').read_text())['icons']:
             if not (W/i['src']).is_file(): fehler.append('Icon fehlt: '+i['src'])
         if 'bilder' in sys.argv:
@@ -110,7 +172,7 @@ async def main():
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); aus = {'finger':info, 'fehler':f2+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['fehler'] = aus.pop('fehler') + f2 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())

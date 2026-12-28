@@ -9,7 +9,9 @@ import {baueKueche} from './kueche.js';
 import {baueSchlaf} from './schlaf.js';
 import {ladeFigur} from './figur.js';
 import {ladeHund} from './hund.js';
-import {hundAktion, GR} from './aktion.js';
+import {hundAktion, GR, R as HUNDBREIT} from './aktion.js';
+import {spielstand, vergeht} from './stand.js';
+import {pfotenMenue} from './pfote.js';
 import {spielzeugKiste} from './spielzeug.js';
 import {draussen} from './garten.js';
 
@@ -35,9 +37,11 @@ baue('wohnen'); lichtFertig(zimmerAlle.wohnen); backen.length=0;
 const radio = baueRadio(zimmerAlle.wohnen.haus, RADIO);
 
 let ort='wohnen', hier=zimmerAlle.wohnen;
+const stand = spielstand(), meinHund = stand.hund, W0 = stand.haus.wo || {}, D0 = meinHund.wo, zahl = (v,sonst) => Number.isFinite(v) ? v : sonst;
+if(stand.haus.wo) vergeht(meinHund.zustand, (Date.now()-stand.haus.stand)/1000);
 const warm = window.claude?.hot?.data || {}, S0=hier.start;
-const ich = {x:warm.x??S0.x, z:warm.z??S0.z, w:warm.w??S0.w};
-const sicht = {w:warm.sw??0.66, h:warm.sh??0.50, d:warm.sd??6.9};
+const ich = {x:warm.x??zahl(W0.ich?.x,S0.x), z:warm.z??zahl(W0.ich?.z,S0.z), w:warm.w??zahl(W0.ich?.w,S0.w)};
+const sicht = {w:warm.sw??zahl(W0.sicht?.w,0.66), h:warm.sh??zahl(W0.sicht?.h,0.50), d:warm.sd??zahl(W0.sicht?.d,6.9)};
 const HUND = {x:-0.55, z:-0.45, y:0.022, w:0.6, v:0, geh:0, ort:'wohnen', platz:null};
 
 /* ---------- Laufen und Anstoßen ---------- */
@@ -71,8 +75,8 @@ function betrete(name){ lage=letzte=gang=null; weit=0; menue.hidden=true; hier=b
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
 const fehlt = (was) => e => { $('lade').hidden=false; $('lade').textContent = was+' konnte nicht geladen werden. Bitte die Seite neu öffnen.'; console.error(e); };
 Promise.all([ladeFigur().then(f => { figur=f; szene.add(f.objekt); }).catch(fehlt('Die Figur')),
-  ladeHund().then(h => { welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.art??gang?.art}); }).catch(fehlt('Dein Welpe'))
-]).then(() => { if(figur&&welpe) $('lade').hidden=true; bereit=true; window.__spiel.bereit=true; });
+  ladeHund().then(h => { welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.art??gang?.art, zustand:meinHund.zustand}); if(D0?.schlaf) hunde.mach('schlafen',D0.schlaf); }).catch(fehlt('Dein Welpe'))
+]).then(() => { if(figur&&welpe){ $('lade').hidden=true; speicherbar=true; pfoten.abholen(); if(stand.gesperrt) meldung(stand.gesperrt); } bereit=true; window.__spiel.bereit=true; });
 
 /* ---------- Steuerung: links laufen (der Stick entsteht unsichtbar unter dem Daumen), rechts die Kamera drehen, zwei Finger zoomen ---------- */
 const tipp = $('tipp'), joy = {x:0, y:0}, tasten = {}, finger = new Map(), STICK=48, SCHWELLE=10; let abstand = 0;
@@ -97,7 +101,7 @@ cv.addEventListener('pointerup', e => { const f=finger.get(e.pointerId); if(f?.t
 for(const n of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(n, e => { const f=finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId);
   if(f.rolle==='lauf') joy.x=joy.y=0; if(f.rolle==='zoom'){ abstand=0; for(const g of finger.values()) if(g.rolle==='zoom') g.rolle='tot'; } });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(1+e.deltaY*0.001); }, {passive:false});
-addEventListener('keydown', e => { tasten[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { if(e.target.tagName==='INPUT') return; tasten[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => { tasten[e.code]=false; });
 addEventListener('blur', () => { for(const k in tasten) tasten[k]=false; los(); });
 
@@ -165,6 +169,27 @@ function bildschritt(dt){
   wand.links.visible = kamera.position.x > -B+0.3; wand.rechts.visible = kamera.position.x < B-0.3; wand.hinten.visible = kamera.position.z > -T+0.3; wand.vorne.visible = kamera.position.z < T-0.3;
   if(!window.__ohneBild) rd.render(szene, kamera);
 }
-window.__spiel = {get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
-betrete('wohnen');
+/* ---------- Spielstand: alle paar Sekunden und immer, wenn die App in den Hintergrund geht ---------- */
+let speicherbar=false, wegSeit=0;          // erst speichern, wenn alles geladen ist, sonst überschreibt der Start den Stand
+function merke(){ if(!speicherbar) return false;
+  const liegt={}; for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum') liegt[id]={wo:'raum', ort:s.ort, x:s.x, z:s.z, q:s.obj.quaternion.toArray()}; else if(s.wo==='hand') liegt[id]={wo:'hand'}; else if(s.wo==='maul') liegt[id]={wo:'raum', ort:HUND.ort, x:HUND.x, z:HUND.z}; }
+  const {w,h,d} = nah?vorSicht:sicht; stand.haus.wo={ort, ich:{x:ich.x, z:ich.z, w:ich.w}, sicht:{w,h,d}, lage:lage?.art??null, spielzeug:liegt};
+  const p=HUND.platz?.vor??HUND; meinHund.wo={ort:HUND.ort, x:p.x, z:p.z, w:HUND.w, schlaf: hunde.name==='schlafen' ? HUND.will??HUND.platz?.art??null : null};
+  return stand.speichere(); }
+/* alles wieder dorthin, wo es war */
+function zurueck(){
+  const liegt=Object.entries(W0.spielzeug||{});
+  if([W0.ort, D0?.ort, ...liegt.map(([,q])=>q.ort)].some(o=>BAUER[o]&&o!=='wohnen')) Object.keys(BAUER).forEach(baue);     // sonst findet der Hund den Weg nicht
+  betrete(BAUER[W0.ort]?W0.ort:'wohnen');
+  if(D0&&BAUER[D0.ort]){ Object.assign(HUND,{ort:D0.ort, x:zahl(D0.x,HUND.x), z:zahl(D0.z,HUND.z), w:zahl(D0.w,HUND.w)}); baue(D0.ort).frei(HUND,HUNDBREIT); }
+  for(const [id,q] of liegt){ const s=spielzeug.D[id]; if(!s) continue;
+    if(q.wo==='hand') spielzeug.nimm(s);
+    else if(BAUER[q.ort]&&Number.isFinite(q.x+q.z)){ const p={x:q.x, z:q.z}; baue(q.ort).frei(p,s.r); spielzeug.inRaum(s,q.ort,p.x,s.r+0.024,p.z); if(q.q?.length===4) s.obj.quaternion.fromArray(q.q); s.liegt=true; } }
+  const sitzt=hier.tipp.find(t=>t.pose&&t.art===W0.lage); if(sitzt){ lage=letzte=sitzt; weit=1; } }
+setInterval(() => { if(!document.hidden) merke(); }, 3000);
+addEventListener('pagehide', merke);
+document.addEventListener('visibilitychange', () => { if(document.hidden){ wegSeit=Date.now(); merke(); } else if(wegSeit){ vergeht(meinHund.zustand,(Date.now()-wegSeit)/1000); wegSeit=0; } });
+const pfoten = pfotenMenue({stand, merke, rufe:()=>hunde?.druck('rufen'), auf:()=>{ los(); menue.hidden=true; }});
+window.__spiel = {stand, merke, get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
+zurueck();
 rd.setAnimationLoop(() => { const t=performance.now(), dt=Math.min(0.05,(t-vorher)/1000); vorher=t; if(!window.__halt){ bildschritt(dt); if(bereit) hintergrund(5); } });

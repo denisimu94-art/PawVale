@@ -19,13 +19,10 @@
   button{font:inherit;color:inherit;cursor:pointer}
   [hidden]{display:none!important}
   .blase{position:fixed;left:50%;transform:translateX(-50%);background:rgba(255,250,240,.92);border-radius:18px;padding:8px 15px;font-size:14px;text-align:center;box-shadow:0 3px 12px rgba(110,66,32,.18);pointer-events:none;width:max-content;max-width:86vw;transition:opacity .5s}
-  #wo{top:calc(12px + env(safe-area-inset-top))}
-  #tipp{top:calc(56px + env(safe-area-inset-top));transition:opacity 1s}
+  #wo{top:calc(64px + env(safe-area-inset-top))}
+  #tipp{top:calc(108px + env(safe-area-inset-top));transition:opacity 1s}
   #lade{top:45%}
   #meldung{bottom:calc(172px + env(safe-area-inset-bottom));opacity:0}
-  #tun{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
-  #tun button{width:58px;height:58px;border:0;border-radius:50%;padding:0;font-size:10px;line-height:1.1;background:var(--papier);box-shadow:0 3px 9px rgba(110,66,32,.3)}
-  #tun button b{display:block;font-size:22px;font-weight:400}
   #hundmenu{position:fixed;left:0;top:0;display:flex;gap:8px}
   #hundmenu button{width:58px;height:58px;border:0;border-radius:50%;padding:0;font-size:10px;line-height:1.1;background:var(--papier);box-shadow:0 3px 9px rgba(110,66,32,.3)}
   #hundmenu button b{display:block;font-size:22px;font-weight:400}
@@ -51,6 +48,41 @@
   #kiste b{font-size:16px}#kiste small{font-size:12.5px;color:#8d6a50;text-align:center}
   #kiste .bald{background:transparent;border-style:dashed;justify-content:center;gap:8px}
   #kiste .bald i{font-style:normal;width:52px;height:52px;line-height:52px;border-radius:50%;background:#f3e6d1;text-align:center;font-size:24px;color:#b9926f}
+  #muenzen{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;height:42px;padding:0 15px 0 9px;border-radius:21px;background:rgba(255,250,240,.92);box-shadow:0 3px 10px rgba(110,66,32,.2);font-weight:700;font-size:16px}
+  #muenzen i{width:24px;height:24px;border-radius:50%;box-sizing:border-box;background:radial-gradient(circle at 35% 30%,#ffe7a3,#e9b84a);border:2px solid #cf9a32}
+  #pfotenknopf{position:fixed;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:50%;padding:9px;background:var(--papier);box-shadow:0 3px 10px rgba(110,66,32,.28)}
+  #pfotenknopf svg{display:block;width:100%;height:100%;fill:var(--tinte)}
+  #pfoten{position:fixed;inset:0;background:rgba(70,42,24,.28);display:flex;align-items:flex-end;justify-content:center}
+  #pfoten .karte{box-sizing:border-box;width:min(520px,100vw);max-height:calc(100% - 20px - env(safe-area-inset-top));overflow-y:auto;background:linear-gradient(#fffaf0,#fbeedb);border-radius:28px 28px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(80,45,20,.25);animation:hoch .28s ease-out}
+  #pfoten header{display:flex;gap:10px;align-items:center}
+  #hundname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:22px}
+  #namefeld,#taufname{min-width:0;font:inherit;font-size:20px;font-weight:700;color:var(--tinte);background:#fff;border:2px solid #f0dfc6;border-radius:14px;padding:6px 12px;-webkit-user-select:text;user-select:text}
+  #namefeld{flex:1}
+  #namefeld:focus,#taufname:focus{outline:0;border-color:var(--pfirsich)}
+  #pfoten header button{border:0;background:#f1e2cb;border-radius:50%;width:40px;height:40px;font-size:18px}
+  #pfoten header [data-zu]{margin-left:auto;flex:none}
+  #pfoten header #stift{flex:none;width:32px;height:32px;margin-left:-6px;padding:8px;background:none;fill:#b9926f}
+  #stift svg{display:block;width:100%;height:100%}
+  #pfoten .art{margin:4px 0 12px;font-size:13px;color:#8d6a50}
+  #pfoten .karte>button,#pfoten .zwei button{width:100%;border:0;border-radius:18px;padding:12px;background:#f1e2cb;font-weight:600}
+  #pfoten #rufen{background:var(--pfirsich);color:#fff}
+  #zustaende{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:14px 0 12px;font-size:14px;align-items:center}
+  #zustaende dt{font-weight:600}#zustaende dd{margin:0;display:flex;align-items:center;gap:10px}
+  #zustaende i{flex:1;height:10px;border-radius:5px;background:#f0e1c8;overflow:hidden}
+  #zustaende b{display:block;height:100%;background:var(--salbei);border-radius:5px}#zustaende b.knapp{background:var(--pfirsich)}
+  #zustaende span{width:92px;font-size:13px}
+  #werte{display:flex;flex-wrap:wrap;gap:6px}#werte span{background:#fff;border:1px solid #f0dfc6;border-radius:12px;padding:4px 10px;font-size:12.5px}
+  #spielstand{margin-top:14px;border-top:2px solid #f0dfc6}
+  #spielstand summary{display:flex;justify-content:space-between;list-style:none;padding:12px 2px 4px;font-weight:700;font-size:15px;cursor:pointer}
+  #spielstand summary::-webkit-details-marker{display:none}
+  #spielstand summary::after{content:'▾';color:#b9926f}#spielstand[open] summary::after{content:'▴'}
+  #spielstand[open] summary{margin-bottom:8px}
+  #taufe{position:fixed;inset:0;background:rgba(70,42,24,.28);display:flex;justify-content:center;align-items:flex-start;padding-top:18vh}
+  #taufe form{box-sizing:border-box;width:min(340px,86vw);height:max-content;display:flex;flex-direction:column;gap:12px;background:linear-gradient(#fffaf0,#fbeedb);border-radius:28px;padding:20px;box-shadow:0 8px 30px rgba(80,45,20,.3);text-align:center}
+  #taufe h2{margin:0;font-size:19px}#taufname{text-align:center}
+  #taufe button{border:0;border-radius:18px;padding:12px;background:var(--pfirsich);color:#fff;font-weight:600}#taufe button:disabled{opacity:.5}
+  #pfoten .zwei{display:flex;gap:10px}#pfoten p{font-size:13px}
+  #frage{margin-top:8px;border:2px solid var(--pfirsich);border-radius:20px;padding:0 12px 12px;background:#fff}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -59,13 +91,28 @@
 <button id="hundknopf" type="button" hidden>Zurück</button>
 <div id="hundmenu" hidden><button type="button" data-tun="sitz"><b>🐾</b>Sitz</button><button type="button" data-tun="pfote" disabled><b>🤝</b>Pfote</button><button type="button" data-tun="ansehen"><b>👀</b>Ansehen</button></div>
 <div id="funke"></div>
-<div id="tun"><button type="button" data-tun="rufen"><b>📣</b>Rufen</button></div>
+<div id="muenzen" aria-label="Münzen"><i></i><span></span></div>
+<button id="pfotenknopf" type="button" aria-label="Pfoten-Menü"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="7" cy="13" rx="3.3" ry="4.3" transform="rotate(-20 7 13)"/><ellipse cx="12.6" cy="7" rx="3.3" ry="4.4" transform="rotate(-6 12.6 7)"/><ellipse cx="19.4" cy="7" rx="3.3" ry="4.4" transform="rotate(6 19.4 7)"/><ellipse cx="25" cy="13" rx="3.3" ry="4.3" transform="rotate(20 25 13)"/><path d="M16 15c4.6 0 9 5.4 9 9.2 0 3-2.4 4.3-4.8 4.3-1.7 0-2.6-.9-4.2-.9s-2.500.9-4.200.9C9.400 28.500 7 27.200 7 24.200 7 20.400 11.400 15 16 15z"/></svg></button>
 <div id="hand" hidden><span></span><button type="button" data-hand="wirf">Werfen</button><button type="button" data-hand="leg">Hinlegen</button></div>
 <div id="wo" class="blase" hidden></div>
 <div id="tipp" class="blase">Links ziehen: laufen · rechts wischen: umschauen · Dinge antippen</div>
 <div id="meldung" class="blase"></div>
 <div id="lade" class="blase">Die Wohnung wird eingerichtet …</div>
 <div id="kiste" hidden><div class="karte"><header><h2>Spielzeugkiste</h2><button type="button" data-zu aria-label="Schließen">✕</button></header><div class="liste"></div></div></div>
+<div id="pfoten" hidden><div class="karte">
+<header><b id="hundname"></b><input id="namefeld" maxlength="16" aria-label="Name deines Hundes" autocomplete="off" enterkeyhint="done" hidden><button type="button" id="stift" aria-label="Namen ändern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.2V21h3.800L17.900 9.900l-3.800-3.800L3 17.200zM20.700 7a1 1 0 0 0 0-1.400l-2.300-2.300a1 1 0 0 0-1.400 0l-1.800 1.800 3.800 3.800L20.700 7z"/></svg></button><button type="button" data-zu aria-label="Schließen">✕</button></header>
+<p class="art">Labrador · Gelb</p>
+<button type="button" id="rufen">📣 Rufen</button>
+<dl id="zustaende"></dl>
+<div id="werte"></div>
+<details id="spielstand"><summary>Spielstand</summary>
+<div class="zwei"><button type="button" id="sichern">Sichern</button><button type="button" id="einspielen">Einspielen</button></div>
+<p id="sichertext"></p>
+<div id="frage" hidden><p></p><div class="zwei"><button type="button" data-ja>Ja, einspielen</button><button type="button" data-nein>Abbrechen</button></div></div>
+<input id="datei" type="file" accept=".json,application/json,text/plain" hidden>
+</details>
+</div></div>
+<div id="taufe" hidden><form><h2>Wie soll dein Welpe heißen?</h2><input id="taufname" maxlength="16" placeholder="Name" aria-label="Name deines Welpen" autocomplete="off" enterkeyhint="done"><button type="submit" disabled>Fertig</button></form></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="./spiel.js"></script>
 </body>

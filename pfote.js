@@ -1,0 +1,66 @@
+// Oben links die Münzen, oben rechts die Pfote. Im Pfoten-Menü: dein Hund, seine Zustände, Rufen, Sicherung.
+import {pruefe, tag} from './stand.js';
+
+const $ = id => document.getElementById(id);
+const WERTE={tempo:'Tempo', sprungkraft:'Sprungkraft', ausdauer:'Ausdauer', lernfreude:'Lernfreude', gelassenheit:'Gelassenheit'};
+const stufe=(v,namen,ab)=>namen[ab.filter(g=>v>=g).length];
+const ZUSTAENDE=[     // Name, Balken (voll = gut), Wort
+  ['Hunger',  z=>1-z.hunger,  z=>stufe(z.hunger,['Satt','Normal','Hungrig','Ausgehungert'],[0.25,0.55,0.85])],
+  ['Durst',   z=>1-z.durst,   z=>stufe(z.durst,['Kein Durst','Normal','Durstig','Sehr durstig'],[0.25,0.55,0.85])],
+  ['Energie', z=>z.energie,   z=>stufe(z.energie,['Erschöpft','Müde','Normal','Ausgeruht'],[0.15,0.45,0.75])],
+  ['Laune',   z=>z.laune,     z=>Math.round(z.laune*100)+' %'],
+  ['Bindung', z=>z.bindung,   z=>Math.round(z.bindung*100)+' %'],
+];
+const wann = ms => new Date(ms).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+export function pfotenMenue({stand, rufe, merke, auf}){
+  const haus=stand.haus, hund=stand.hund, huelle=$('pfoten'), name=$('hundname'), feld=$('namefeld'), taufe=$('taufe'), tauf=$('taufname'), klapp=$('spielstand'), datei=$('datei'), frage=$('frage'), text=$('sichertext');
+  let neu=null;
+  $('zustaende').innerHTML=ZUSTAENDE.map(([n])=>`<dt>${n}</dt><dd><i><b></b></i><span></span></dd>`).join('');
+  $('werte').innerHTML=Object.entries(WERTE).map(([k,n])=>`<span>${n} <b>${Number(hund.werte[k])||0}</b></span>`).join('');
+
+  function male(){
+    $('muenzen').querySelector('span').textContent=haus.muenzen;
+    if(huelle.hidden) return;
+    $('zustaende').querySelectorAll('dd').forEach((dd,i)=>{ const [,balken,wort]=ZUSTAENDE[i], v=balken(hund.zustand), b=dd.querySelector('b'); b.style.width=Math.round(v*100)+'%'; b.className=v<0.45?'knapp':''; dd.querySelector('span').textContent=wort(hund.zustand); });
+  }
+  const gesichert = () => { text.textContent = haus.gesichert ? 'Zuletzt gesichert: '+wann(haus.gesichert) : 'Noch nie gesichert. Die Datei hebt deinen Stand auf, falls die App weg ist.'; };
+  const zeigName = () => { name.textContent=hund.name||'Welpe'; name.hidden=false; feld.hidden=true; };
+  const zu = () => { feld.blur(); huelle.hidden=true; frage.hidden=true; neu=null; };
+
+  $('pfotenknopf').addEventListener('click', ()=>{ auf(); zeigName(); klapp.open=false; frage.hidden=true; gesichert(); huelle.hidden=false; male(); });
+  huelle.addEventListener('click', e=>{ if(e.target===huelle||e.target.closest('[data-zu]')) zu(); });
+  // Name: beim Abholen vergeben, später über den Stift daneben ändern
+  const taufen = wert => { const n=wert.trim().slice(0,16); if(n){ hund.name=n; merke(); } zeigName(); return !!n; };
+  $('stift').addEventListener('click', ()=>{ if(!feld.hidden) return feld.blur(); feld.value=hund.name; name.hidden=true; feld.hidden=false; feld.focus(); feld.select(); });
+  $('stift').addEventListener('pointerdown', e=>e.preventDefault());     // sonst verliert das Feld den Fokus und der Stift öffnet es gleich wieder
+  feld.addEventListener('blur', ()=>{ if(!feld.hidden) taufen(feld.value); });
+  feld.addEventListener('keydown', e=>{ if(e.key==='Enter') feld.blur(); });
+  tauf.addEventListener('input', ()=>{ taufe.querySelector('button').disabled=!tauf.value.trim(); });
+  taufe.addEventListener('submit', e=>{ e.preventDefault(); if(taufen(tauf.value)){ tauf.blur(); taufe.hidden=true; } });
+  klapp.addEventListener('toggle', ()=>{ if(klapp.open) klapp.scrollIntoView({block:'nearest'}); });
+  $('rufen').addEventListener('click', ()=>{ zu(); rufe(); });
+
+  $('sichern').addEventListener('click', async ()=>{
+    merke(); const d=new File([stand.packe()], `pawvale-sicherung-${tag()}.json`, {type:'application/json'});
+    const fertig=()=>{ haus.gesichert=Date.now(); merke(); gesichert(); };
+    if(navigator.canShare?.({files:[d]})){ try{ await navigator.share({files:[d]}); return fertig(); }catch(e){ if(e.name==='AbortError') return; } }     // iPhone: „In Dateien sichern“
+    const a=document.createElement('a'); a.href=URL.createObjectURL(d); a.download=d.name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 10000); fertig();
+  });
+  $('einspielen').addEventListener('click', ()=>{ datei.value=''; datei.click(); });
+  datei.addEventListener('change', async ()=>{
+    const d=datei.files[0]; if(!d) return; frage.hidden=true; neu=null;
+    try{ neu=pruefe(d.size<1e6 ? await d.text() : ''); }catch(e){ text.textContent=e.message; return; }
+    const h=neu.hunde.liste.find(x=>x.id===neu.hunde.aktiv);
+    frage.querySelector('p').textContent=`Sicherung${neu.am?' vom '+wann(neu.am):''}: ${h.name||'Welpe'}, ${neu.haushalt.muenzen} Münzen. Der jetzige Stand wird dabei ersetzt.`;
+    frage.hidden=false; frage.scrollIntoView({block:'nearest'});
+  });
+  frage.addEventListener('click', e=>{
+    if(e.target.closest('[data-nein]')){ frage.hidden=true; neu=null; }
+    else if(e.target.closest('[data-ja]')&&neu){ if(stand.ersetze(neu)) location.reload(); else text.textContent='Das Einspielen hat nicht geklappt.'; }
+  });
+
+  navigator.storage?.persist?.();          // bittet den Browser, den Stand nicht von sich aus zu löschen
+  setInterval(male, 400); male();
+  return {male, zu, abholen:()=>{ if(!hund.name) taufe.hidden=false; }};
+}

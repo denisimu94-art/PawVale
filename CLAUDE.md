@@ -30,7 +30,9 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 ## Dateien
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Seite, Rufen-Knopf (`#tun`), Hund-Menü (`#hundmenu`), Spielzeug-Menü (`#kiste`), importmap |
+| `index.html` | Seite, Münzen (`#muenzen`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Spielzeug-Menü (`#kiste`), importmap |
+| `stand.js` | Spielstand: Haushalt und Hunde getrennt, Sicherungsdatei, was passiert, während die App zu war (`vergeht`) |
+| `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
 | `spiel.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel; baut Wohnzimmer sofort, andere Zimmer im Hintergrund |
 | `bau.js` | Formen und Oberflächen (`MAT`: holz, stoff, korb, putz, paneel, blatt, vorhang), Relief, `weben()` für eigene Muster, `zeit` |
 | `stoffe/` | Bilder für Holz, Leinen, Teppichflor, Korb, Putz, Paneel; gemalt von `tools/stoffe.py` |
@@ -64,8 +66,10 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - **Steuerung** (`spiel.js`): kein Joystick. Links ziehen = laufen (Stick entsteht unter dem Daumen, 10 px tot, 48 px voll), rechts = Kamera. Zoom: zwei Finger in derselben Hälfte oder gleichzeitig aufgesetzt.
 - **Antippen:** `tipp:[{art,box,steh?,pose?}]` je Zimmer; Möbel verschieben → Kasten, `steh` und `pose` mitverschieben. Wo sie sitzt/liegt, geht der Hund nicht drauf (`besetzt`, `weiche()` in `aktion.js`).
 - Hecheln für später (Streicheln): `o.hecheln=1, o.froh=1` in einem Verhalten setzen.
+- **Zustände:** `hund.zustand` (in `stand.js`) ist die einzige Quelle, `lust.durst/hunger/muede` in `aktion.js` lesen und schreiben sie nur. hunger, durst, fell: 0 = gut; energie, laune, bindung: 1 = gut. Was neu gemerkt werden soll: Muster in `stand.js`, speichern in `merke()`, zurückholen in `zurueck()` (`spiel.js`).
+- **Hundename** (Nisi, 28.12.): wird beim Abholen vergeben (erster Welpe: Frage beim ersten Start, `hund.name` leer), ändern über den Stift im Pfoten-Menü. „Spielstand“ dort ist eingeklappt.
 - Derselbe Fingertipp löst danach noch ein `click` aus: Menüs, die beim Antippen aufgehen, brauchen die kurze Sperre wie in `oeffne()`.
-- **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()`.
+- **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()` (nur der Test darf, in seinem eigenen Browser). Feld umbauen = `VERSION` und Umzug in `stand.js`, sonst gehen Nisis Stände verloren.
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
@@ -74,9 +78,8 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
-- Vor den ersten Spielständen: Sicherung/Export (wird die App vom iPhone gelöscht, kann der Stand weg sein).
 - Haustür öffnen: draußen kommt noch.
 - Streicheln (dabei hechelt er).
 - Laden: Deko und mehr Spielzeug.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
-- Spielmechaniken: nach `docs/plan.md`, Paket 1 ist fertig, als Nächstes Paket 2.
+- Spielmechaniken: nach `docs/plan.md`, Paket 1 und 2 sind fertig, als Nächstes Paket 3.

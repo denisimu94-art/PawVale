@@ -4,22 +4,23 @@ Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist l
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
 ## Schon da (Stand 28.12.)
+Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Zustände, Rassen-Werte, Rufen, Spielstand). Fell und Magen werden schon gespeichert, aber erst mit Paket 6 bzw. 5 angezeigt und verändert; Persönlichkeit und Abneigungs-Zonen sind noch leer (Paket 9 bzw. 4).
 4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · neuer Avatar (Mädchen, ersetzt den DreamVale-Avatar) · Paket 1: unsichtbare Split-Steuerung, Antippen (Hund-Menü mit Sitz/Pfote/Ansehen, Sofa, Bett, Näpfe, Körbchen, Radio) · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 
-Fehlt komplett: Speichern, Münzen, Shop, sichtbare Zustände, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim, Umdekorieren. Rufen ist noch ein Knopf, er wandert später ins große Menü (Nisi, 28.12.).
+Fehlt komplett: Shop, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim, Umdekorieren.
 
 ## Pakete
 | # | Inhalt | Abschnitte |
 |---|---|---|
 | 1 ✓ | Unsichtbare Split-Steuerung, Joystick und Knopfspalte weg, Möbel/Hund antippen, Hund-Menü, Radio. Sitz und Pfote wandern ins Hund-Menü, nichts geht verloren | 2, 3 |
-| 2 | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
+| 2 ✓ | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
 | 3 | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
 | 4 | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
 | 5 | Füttern, Leckerli, Buch-Shop, Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 | Baden und Bürsten (Ego) | 1, 3 |
 | 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
 | 8 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke | 3, 8 |
-| 9 | Tierheim, 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
+| 9 | Tierheim (beim Adoptieren gleich den Namen vergeben), 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
 | 10 | Frisbee-Wiese | 9 |
 | 11 | Agility-Park und Mini-Hindernis im Wohnzimmer | 3, 9 |
 
@@ -31,8 +32,8 @@ Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:
 - Avatar startet langweilig (ihre Regel). Das Waldmädchen-Outfit aus Abschnitt 1 wird zum Verdienen.
 - Pokale stehen nicht in der Spezifikation, gehören aber dazu (Paket 7).
 
-## Lücke in der Spezifikation
-Münzen gibt es nur aus Wettkämpfen und Funden beim Spaziergang. Beides ist gesperrt, wenn der Hund stark hungrig ist: pleite + hungrig = Sackgasse. Vorschlag: Basisfutter immer gratis, dazu Startgeld (bis Paket 7 gibt es gar keine Einnahmen).
+## Lücke in der Spezifikation (entschieden, Nisi 28.12.)
+Münzen gibt es nur aus Wettkämpfen und Funden, beides gesperrt bei starkem Hunger. Darum: **Basis-Futter ist immer gratis**, Startgeld **100 Münzen**.
 
 ## Bilder, die Nisi noch schicken muss
 „Referenz liegt vor“ heißt nicht, dass sie im Repo ist. Je Paket anfragen: Rassen (Paket 9, pro Rasse Körper- und Kopfansichten wie in `tools/welpe/LIES_MICH.md`), Avatar-Outfit, Bühne, Tierheim, Frisbee-Wiese, Agility-Park (je Training und Wettkampf).
