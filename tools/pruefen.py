@@ -95,8 +95,14 @@ async def beruehrung(pg):
     await finger('touchStart', (0,90,600)); await finger('touchMove', (0,140,600)); await lauf(90); await finger('touchEnd'); await lauf(5)
     ok(await js('!__spiel.lage && Math.hypot(__spiel.figur.objekt.position.x-__spiel.ich.x, __spiel.figur.objekt.position.z-__spiel.ich.z)<0.01'), 'steht beim Loslaufen nicht auf')
     # Bett
-    await stell('schlaf', 1.6, 1.2, 0.2, 0.8); await hund('wohnen', 1.0, 0.0); await tippe(-0.4,0.6,-1.2); await lauf(480)
-    z=await js('()=>({l:__spiel.lage?.art, f:[__spiel.figur.objekt.position.x,__spiel.figur.objekt.position.z]})'); ok(z['l']=='bett' and abs(z['f'][0]+1.15)<0.03, f'liegt nicht im Bett: {z}')
+    await stell('schlaf', 1.6, 1.2, 0.2, 0.8); await hund('wohnen', 1.0, 0.0); await tippe(-0.4,0.6,-1.2); fig='__spiel.figur.objekt.position.x'
+    for i in range(60):
+        await lauf(6)
+        if await js('!!__spiel.lage'): break
+    await lauf(45); x=await js(fig); ok(abs(x+1.50)<0.05, f'setzt sich nicht erst auf die Bettkante: {x}')
+    await lauf(240); z=await js('()=>({l:__spiel.lage?.art, f:[__spiel.figur.objekt.position.x,__spiel.figur.objekt.position.z]})'); ok(z['l']=='bett' and abs(z['f'][0]+1.15)<0.03, f'liegt nicht im Bett: {z}')
+    await finger('touchStart', (0,90,600)); await finger('touchMove', (0,140,600)); await lauf(150); await finger('touchEnd'); await lauf(5)
+    ok(await js('!__spiel.lage && Math.hypot(__spiel.figur.objekt.position.x-__spiel.ich.x, __spiel.figur.objekt.position.z-__spiel.ich.z)<0.01'), 'kommt nicht aus dem Bett')
     # Näpfe und Körbchen
     for name,dz,soll in [('fressen',0.26,'fressen'),('trinken',-0.26,'trinken')]:
         q = await js('n=>{const p=__spiel.zimmerAlle.kueche.plaetze.find(p=>p.art===n); return [p.nah.x-0.405,p.nah.z]}', name)
@@ -125,6 +131,10 @@ async def speichern(pg):
     # Zustände folgen dem Verhalten
     z = await js('()=>{const s=__spiel; s.stand.hund.zustand.durst=0.9; s.hunde.mach("trinken"); return 1}'); await lauf(60*30)
     ok(await js('__spiel.stand.hund.zustand.durst')<0.3, 'Trinken löscht den Durst nicht')
+    for feld,was in (('durst','trinken'),('hunger','fressen')):
+        await js('f=>{const z=__spiel.stand.hund.zustand; z.durst=0; z.hunger=0; z.energie=1; z[f]=0.96; __spiel.hunde.mach("umschauen")}', feld); await lauf(60*12)
+        ok(await js('__spiel.hunde.name')==was, f'kurz vorm Verhungern/Verdursten: kein {was}')
+        await lauf(60*40); ok(await js('f=>__spiel.stand.hund.zustand[f]', feld)<0.5, f'nach {was} immer noch {feld}')
     await js('()=>{const z=__spiel.stand.hund.zustand; z.energie=0.05; __spiel.hunde.mach("umschauen")}'); await lauf(60*14); ok(await js('__spiel.hunde.name')=='schlafen', 'völlig erschöpft legt er sich nicht hin: '+await js('__spiel.hunde.name'))
     await lauf(60*75); ok(await js('__spiel.stand.hund.zustand.energie')>0.6, 'Schlafen gibt keine Energie')
 

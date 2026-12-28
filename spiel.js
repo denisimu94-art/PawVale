@@ -26,6 +26,7 @@ lichter(szene, rd);
 const garten = draussen(); szene.add(garten);          // statt eines leeren Rands steht das Haus im Garten
 
 /* ---------- Zimmer: das Wohnzimmer sofort, die anderen nach und nach im Hintergrund ---------- */
+const SCHAU = new THREE.Vector3();
 const BAUER = {wohnen:baueRaum, kueche:baueKueche, schlaf:baueSchlaf, bad:baueBad}, zimmerAlle = {}, backen = [];
 function baue(n){ if(zimmerAlle[n]) return zimmerAlle[n]; const z=BAUER[n](szene); z.name=n; z.haus.visible=false; z.frei=(p,r)=>frei(z,p,r);
   for(const g of Object.values(z.wand)) g.traverse(m => { if(m.isMesh) m.castShadow = false; });       // Wände werfen keine Schatten, sonst liegt das halbe Zimmer im Dunkeln
@@ -62,7 +63,8 @@ const zu = (n,x,z,r) => { const h=zimmerAlle[n]; if(Math.abs(x)>h.B-r-0.06 || Ma
 let meldeT=0; const meldung = t => { const m=$('meldung'); m.textContent=t; m.style.opacity=1; meldeT=2.2; };
 const spielzeug = spielzeugKiste({raeume:()=>zimmerAlle, ich, ichOrt:()=>ort, zu, meldung, rd, haelt:()=>figur?.hand});
 let figur=null, welpe=null, hunde=null, nah=false, vorSicht=null;
-let lage=null, letzte=null, weit=0, gang=null;       // lage: wo sie sitzt/liegt · weit: 0 steht … 1 sitzt/liegt · gang: sie läuft von selbst wohin
+let lage=null, letzte=null, weit=0, gang=null, hin=0;      // hin: Sekunden im Ablauf Hinsetzen → Hinlegen
+const klemm = x => Math.max(0,Math.min(1,x)), glatt = x => { x=klemm(x); return x*x*(3-2*x); };       // lage: wo sie sitzt/liegt · weit: 0 steht … 1 sitzt/liegt · gang: sie läuft von selbst wohin
 const menue = $('hundmenu'); let menueSeit=0;
 const hundKnopf = $('hundknopf');
 function nahAn(an){ if(an===nah) return; if(an && HUND.ort!==ort){ meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); return; } nah=an; hundKnopf.hidden=!an; menue.querySelector('[data-tun=ansehen]').hidden=an;
@@ -71,7 +73,7 @@ hundKnopf.addEventListener('click', () => nahAn(false));
 menue.addEventListener('click', e => { const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-menueSeit<350)) return;      // derselbe Fingertipp klickt sonst gleich mit
   menue.hidden=true; if(b.dataset.tun==='ansehen') nahAn(true); else meldung({streicheln:'Streicheln kommt bald 🐾', trainieren:'Trainieren kommt bald 🐾'}[b.dataset.tun]); });
 const WO={wohnen:'im Wohnzimmer',kueche:'in der Küche',bad:'im Bad',schlaf:'im Schlafzimmer'};
-function betrete(name){ lage=letzte=gang=null; weit=0; menue.hidden=true; hier=baue(name); ort=name; garten.haus(hier.B,hier.T); if(hier.licht){ lichtFertig(hier); backen.splice(backen.indexOf(hier),1); } for(const n in zimmerAlle) zimmerAlle[n].haus.visible = n===name; }
+function betrete(name){ lage=letzte=gang=null; weit=hin=0; menue.hidden=true; hier=baue(name); ort=name; garten.haus(hier.B,hier.T); if(hier.licht){ lichtFertig(hier); backen.splice(backen.indexOf(hier),1); } for(const n in zimmerAlle) zimmerAlle[n].haus.visible = n===name; }
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
 const fehlt = (was) => e => { $('lade').hidden=false; $('lade').textContent = was+' konnte nicht geladen werden. Bitte die Seite neu öffnen.'; console.error(e); };
 Promise.all([ladeFigur().then(f => { figur=f; szene.add(f.objekt); }).catch(fehlt('Die Figur')),
@@ -117,7 +119,7 @@ function getippt(x,y,menueWar){ const q=treffer(x,y); if(!q||!q.art) return; tip
   if(q.art==='kiste'){ los(); spielzeug.tippKiste(); }
   else if(q.art==='spielzeug') spielzeug.tippSpielzeug(q.id);
   else if(q.art==='hund'){ if(!menueWar){ menue.hidden=false; menueSeit=performance.now(); menueSetzen(); } }
-  else if(q.pose){ if(lage?.art===q.art) return; funke(x,y,q.art==='bett'?'💤':'🛋️'); geheZu(q.steh, q.pose.w, ()=>{ lage=letzte=q; }, q.art); hunde?.weiche(q.art); }
+  else if(q.pose){ if(lage?.art===q.art) return; funke(x,y,q.art==='bett'?'💤':'🛋️'); geheZu(q.steh, (q.kante??q.pose).w, ()=>{ lage=letzte=q; }, q.art); hunde?.weiche(q.art); }
   else if(q.art==='radio'){ radio.wecke();       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
     const schalte=()=>funke(x,y,radio.schalte()?'🎵':'🔇'); if(lage || Math.hypot(RADIO.x-ich.x,RADIO.z-ich.z)<1.6){ gang=null; schalte(); } else geheZu(q.steh, q.steh.w, schalte); }
   else if(hunde){ if(!hunde.da) meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); else { funke(x,y,{koerbchen:'🛏️',fressen:'🍖',trinken:'💧'}[q.art]); hunde.druck(q.art); } } }
@@ -143,7 +145,11 @@ function bildschritt(dt){
   if(warte && l<=0.12) warte=false;
   if(l>0.12 && !warte){ gang=null; lage=null; nahAn(false); }
   if(wechsel) wechseln(dt);
-  weit += ((lage?1:0)-weit)*(1-Math.exp(-(letzte?.pose.haltung==='liegt'?5:6)*dt)); const steht = weit<0.15;      // erst aufstehen, dann loslaufen
+  // Ins Bett: erst auf die Kante setzen, kurz sitzen, dann Beine hoch und zurücklehnen. Aufstehen läuft rückwärts.
+  const E = letzte?.kante; let setzen, legen;
+  if(E){ hin = Math.max(0, Math.min(2, hin+(lage?dt:-dt*1.25))); setzen=klemm(hin/0.7); legen=klemm((hin-0.95)/1.05); weit=glatt(setzen); }
+  else weit += ((lage?1:0)-weit)*(1-Math.exp(-6*dt));
+  const steht = weit<0.15;      // erst aufstehen, dann loslaufen
   if(l>0.12 && !wechsel && !warte && steht){ if(l>1){ x/=l; y/=l; l=1; }
     const c=Math.cos(sicht.w), s=Math.sin(sicht.w), vx = x*c + y*s, vz = -x*s + y*c, ax=ich.x, az=ich.z; flott += ((l<0.5 ? 0.35+1.8*l : 1.25+2.25*Math.min(1,(l-0.5)/0.35))-flott)*Math.min(1,dt*8); const v=flott/l*dt;      // leicht gedrückt geht sie, ganz gedrückt läuft sie (3,5 m/s)
     ich.x += vx*v; ich.z += vz*v; frei(hier,ich,RI); tempo = dt>0 ? Math.hypot(ich.x-ax, ich.z-az)/dt : 0;
@@ -156,8 +162,11 @@ function bildschritt(dt){
       else { const s=Math.min(d,1.2*dt), ax=ich.x, az=ich.z; ich.x+=dx/d*s; ich.z+=dz/d*s; frei(hier,ich,RI); const m=Math.hypot(ich.x-ax,ich.z-az); tempo = dt>0 ? m/dt : 0; ich.w+=winkel(Math.atan2(dx,dz)-ich.w)*Math.min(1,dt*10); if((gang.hak = m<s*0.4 ? gang.hak+dt : 0)>0.5) gang.weg.length=0; } }
     else if(Math.hypot(gang.ziel.x-ich.x, gang.ziel.z-ich.z)>0.6){ gang=null; meldung('Da komme ich gerade nicht hin 🐾'); }
     else { const d=winkel(gang.w-ich.w); if(Math.abs(d)>0.1) ich.w+=d*Math.min(1,dt*10); else { const g=gang; gang=null; ich.w=g.w; g.dann(); } } }
-  const P=letzte?.pose, fx = P ? ich.x+(P.x-ich.x)*weit : ich.x, fz = P ? ich.z+(P.z-ich.z)*weit : ich.z, fw = P ? ich.w+winkel(P.w-ich.w)*weit : ich.w;
-  if(figur){ const t=hier.teppiche?.find(t=>t.rundF?Math.hypot(ich.x-t.x,ich.z-t.z)<t.w/2:Math.abs(ich.x-t.x)<t.w/2&&Math.abs(ich.z-t.z)<t.d/2); figur.objekt.position.set(fx,figur.objekt.position.y+((t?t.y-0.002:0)*(1-weit)-figur.objekt.position.y)*Math.min(1,dt*14),fz); figur.objekt.rotation.y=fw; figur.animiere(dt,tempo,fw,{haelt:!!spielzeug.hand, haltung:lage?.pose.haltung, sitz:P?.sitz, knie:P?.knie}); figur.objekt.visible=!nah; }
+  const P=letzte?.pose; let S=P; if(E){ const l=glatt(legen); S={x:E.x+(P.x-E.x)*l, z:E.z+(P.z-E.z)*l, w:E.w+winkel(P.w-E.w)*l}; }
+  const fx = S ? ich.x+(S.x-ich.x)*weit : ich.x, fz = S ? ich.z+(S.z-ich.z)*weit : ich.z, fw = S ? ich.w+winkel(S.w-ich.w)*weit : ich.w;
+  let schau; const ha=welpe?.K.kopf.getObjectByName('augen'); if(ha && HUND.ort===ort){ const dx=HUND.x-fx, dz=HUND.z-fz, d=Math.hypot(dx,dz);     // Hund in der Nähe und nicht hinter ihr: Ziel sind seine Augen
+    if(d<2.0 && d>0.15 && Math.abs(winkel(Math.atan2(dx,dz)-fw))<2.2){ if(!ha.geometry.boundingBox) ha.geometry.computeBoundingBox(); ha.updateWorldMatrix(true,false); schau=ha.localToWorld(ha.geometry.boundingBox.getCenter(SCHAU)); } }
+  if(figur){ const t=hier.teppiche?.find(t=>t.rundF?Math.hypot(ich.x-t.x,ich.z-t.z)<t.w/2:Math.abs(ich.x-t.x)<t.w/2&&Math.abs(ich.z-t.z)<t.d/2); figur.objekt.position.set(fx,figur.objekt.position.y+((t?t.y-0.002:0)*(1-weit)-figur.objekt.position.y)*Math.min(1,dt*14),fz); figur.objekt.rotation.y=fw; figur.animiere(dt,tempo,fw,{haelt:!!spielzeug.hand, haltung:lage?.pose.haltung, sitz:P?.sitz, knie:E?1:P?.knie, setzen, legen, schau}); figur.objekt.visible=!nah; }
   if(P && !lage && weit<0.002) letzte=null;
   spielzeug.schritt(dt); hunde?.schritt(dt);
   if(nah && HUND.ort!==ort) nahAn(false);
@@ -185,7 +194,7 @@ function zurueck(){
   for(const [id,q] of liegt){ const s=spielzeug.D[id]; if(!s) continue;
     if(q.wo==='hand') spielzeug.nimm(s);
     else if(BAUER[q.ort]&&Number.isFinite(q.x+q.z)){ const p={x:q.x, z:q.z}; baue(q.ort).frei(p,s.r); spielzeug.inRaum(s,q.ort,p.x,s.r+0.024,p.z); if(q.q?.length===4) s.obj.quaternion.fromArray(q.q); s.liegt=true; } }
-  const sitzt=hier.tipp.find(t=>t.pose&&t.art===W0.lage); if(sitzt){ lage=letzte=sitzt; weit=1; } }
+  const sitzt=hier.tipp.find(t=>t.pose&&t.art===W0.lage); if(sitzt){ lage=letzte=sitzt; weit=1; hin=2; } }
 setInterval(() => { if(!document.hidden) merke(); }, 3000);
 addEventListener('pagehide', merke);
 document.addEventListener('visibilitychange', () => { if(document.hidden){ wegSeit=Date.now(); merke(); } else if(wegSeit){ vergeht(meinHund.zustand,(Date.now()-wegSeit)/1000); wegSeit=0; } });

@@ -17,7 +17,7 @@ Fehlt komplett: Shop, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim, Umdekor
 | 2 ✓ | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
 | 3 | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
 | 4 | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
-| 5 | Füttern, Leckerli, Buch-Shop, Übelkeit und Wegputzen, Schlaf | 3, 6 |
+| 5 | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 | Baden und Bürsten (Ego) | 1, 3 |
 | 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
 | 8 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke | 3, 8 |

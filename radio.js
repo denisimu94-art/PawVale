@@ -18,7 +18,7 @@ export function baueRadio(haus, ort){
     else { laut?.gain.setTargetAtTime(0,ac.currentTime,0.08); setTimeout(() => { if(!an) song.pause(); }, 400); }
     return an; }
   function schritt(dt, hier){ if(!an) return; t+=dt; laut?.gain.setTargetAtTime(hier?LAUT:NEBENAN, ac.currentTime, 0.3);
-    noten.forEach((s,i) => { const u=(t*0.42+i/3)%1; s.position.set(ort.x+Math.sin(u*6+i*2)*0.09, ort.y+0.34+u*0.5, ort.z); s.material.opacity=Math.sin(Math.PI*u); }); }
+    noten.forEach((s,i) => { const u=(t*0.42+i/3)%1; s.position.set(ort.x+Math.sin(u*6+i*2)*0.09, ort.y+0.46+u*0.5, ort.z); s.material.opacity=Math.sin(Math.PI*u); }); }
   document.addEventListener('visibilitychange', () => { if(document.hidden){ song.pause(); ac?.suspend(); } else if(an){ ac?.resume(); spiele(); } });
   addEventListener('pointerup', () => { if(an && (song.paused || (ac && ac.state!=='running'))){ ac?.resume(); spiele(); } });
   return {wecke, schalte, schritt, get an(){ return an; }, get ton(){ return ac?.state; }, get laeuft(){ return !song.paused; }, get zeit(){ return song.currentTime; }};

@@ -4,7 +4,7 @@ import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,netz,w
 import {werk,dielen,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,ROSE,SALBEI,BLAU,TON,GOLD,WEISS} from './werk.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
-export const KOERBCHEN={x:-3.62,z:-0.36}, KISTE={x:4.16,z:0.36}, RADIO={x:-2.34,y:0.443,z:1.76};
+export const KOERBCHEN={x:-3.62,z:-0.36}, KISTE={x:4.16,z:0.36}, RADIO={x:-2.34,y:0.443,z:1.66};
 
 export function baueRaum(scene){
   const W = werk(scene, B, T);
@@ -51,13 +51,22 @@ export function baueRaum(scene){
   { const x=-2.34,z=1.72,t=stelle(zimmer,x,0,z,Math.PI/2);
     t(rbox(1.35,0.055,0.66,0.018), HOLZ_H, {p:[0,0.415,0]}); t(rbox(1.18,0.035,0.52,0.012), HOLZ_H, {p:[0,0.15,0]}); t(rbox(1.18,0.07,0.50,0.01), HOLZ, {p:[0,0.355,0]});
     for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.07,0.40,0.07,0.014), HOLZ_H, {p:[a*0.58,0.20,b*0.25]});
-    t(rbox(0.34,0.035,0.25,0.006), 0x7fb0aa, {p:[0.30,0.462,0.02], r:[0,-0.32,0]}); t(rbox(0.325,0.026,0.242,0.003), 0xf6eedc, {p:[0.302,0.462,0.026], r:[0,-0.32,0]}); t(rbox(0.30,0.04,0.22,0.005), 0xd98a6c, {p:[-0.28,0.19,0], r:[0,0.12,0]}); t(rbox(0.28,0.035,0.21,0.005), CREME, {p:[-0.27,0.228,0], r:[0,-0.06,0]});
+    t(rbox(0.30,0.04,0.22,0.005), 0xd98a6c, {p:[-0.28,0.19,0], r:[0,0.12,0]}); t(rbox(0.28,0.035,0.21,0.005), CREME, {p:[-0.27,0.228,0], r:[0,-0.06,0]});
     W.topfpflanze(zimmer,x,0.443,z+0.36,0.62,'kaktee',CREME); block(x,z,0.66,1.35); fleck(x,z,1.05,1.8,0.034); }
   /* ---------- Radio auf dem Couchtisch (Ton und Noten in radio.js) ---------- */
-  { const t=stelle(zimmer,RADIO.x,RADIO.y,RADIO.z,1.05);
-    t(rbox(0.32,0.19,0.13,0.04,3), SALBEI, {p:[0,0.115,0]}); t(rbox(0.17,0.13,0.012,0.005), CREME, {p:[-0.055,0.115,0.066], m:'stoff'}); for(const y of [-0.036,0,0.036]) t(rbox(0.15,0.008,0.006,0.002), HOLZ_H, {p:[-0.055,0.115+y,0.074]});
-    t(zyl(0.028,0.028,0.012,18), CREME, {p:[0.095,0.142,0.068], r:[Math.PI/2,0,0]}); t(zyl(0.018,0.018,0.022,14), GOLD, {p:[0.095,0.078,0.072], r:[Math.PI/2,0,0], m:'glanz'}); for(const a of [-1,1]) t(zyl(0.016,0.012,0.022,10), HOLZ_D, {p:[a*0.11,0.011,0]});
-    t(zyl(0.004,0.004,0.17,8), GOLD, {p:[0.09,0.285,-0.03], r:[0,0,-0.5], m:'glanz'}); t(kugel(0.011,8,6), GOLD, {p:[0.131,0.36,-0.03], m:'glanz'}); }
+  { const t=stelle(zimmer,RADIO.x,RADIO.y,RADIO.z,1.05), vorn=[Math.PI/2,0,0];
+    for(const a of [-1,1]) t(zyl(0.024,0.017,0.032,12), HOLZ_D, {p:[a*0.17,0.014,0]});
+    t(rbox(0.48,0.29,0.18,0.08,5), HOLZ_H, {p:[0,0.172,0]}); t(rbox(0.425,0.235,0.018,0.008,3), CREME, {p:[0,0.172,0.087]});
+    // Lautsprecher: Stoff im Goldring, davor drei Holzleisten
+    t(zyl(0.089,0.089,0.012,36), SALBEI, {p:[-0.10,0.172,0.097], r:vorn, m:'stoff'}); t(ring(0.091,0.008,40,8), GOLD, {p:[-0.10,0.172,0.102], m:'glanz'});
+    for(const [y,b] of [[-0.042,0.138],[0,0.170],[0.042,0.138]]) t(rbox(b,0.011,0.008,0.003), HOLZ_H, {p:[-0.10,0.172+y,0.107]});
+    // Senderskala mit rotem Zeiger, darunter zwei Knöpfe
+    t(rbox(0.168,0.082,0.008,0.004), GOLD, {p:[0.102,0.218,0.097], m:'glanz'}); t(rbox(0.152,0.066,0.008,0.003), 0xfff5dc, {p:[0.102,0.218,0.100]});
+    for(let i=0;i<7;i++) t(rbox(0.004,i%3?0.012:0.020,0.003,0.001), HOLZ_D, {p:[0.045+i*0.019,0.232,0.105]}); t(rbox(0.006,0.048,0.004,0.002), 0xd4553f, {p:[0.122,0.212,0.107]});
+    for(const a of [0.062,0.142]){ t(zyl(0.028,0.030,0.022,22), GOLD, {p:[a,0.110,0.104], r:vorn, m:'glanz'}); t(zyl(0.017,0.017,0.010,18), CREME, {p:[a,0.110,0.118], r:vorn}); }
+    // Tragegriff und Antenne
+    t(ring(0.115,0.014,32,10,Math.PI), PFIRSICH, {p:[0,0.312,0], s:[1,0.55,1], m:'stoff'}); for(const a of [-1,1]) t(kugel(0.020,12,10), GOLD, {p:[a*0.115,0.314,0], m:'glanz'});
+    t(zyl(0.005,0.005,0.24,8), GOLD, {p:[0.215,0.405,-0.05], r:[0,0,-0.55], m:'glanz'}); t(kugel(0.014,10,8), GOLD, {p:[0.278,0.508,-0.05], m:'glanz'}); }
 
   W.stehlampe(-4.10,3.52,1.62);
   W.palme(-4.02,-3.36,1.02);
@@ -71,7 +80,9 @@ export function baueRaum(scene){
     W.buecher(t,-0.57,-0.13,0.41,0); W.buecher(t,0.08,0.38,0.41,0); W.buecher(t,0.10,0.56,0.09,0); W.korb(t,-0.31,0.09,0,0.44,0.22,0.28);
     // oben drauf: ein paar Bücher und das Blümchen
     W.buecher(t,-0.56,-0.30,h+0.025,0,0.18);
-    t(rbox(0.28,0.045,0.21,0.008), BLAU, {p:[-0.04,h+0.048,0], r:[0,0.10,0]}); t(rbox(0.25,0.04,0.19,0.006), CREME, {p:[-0.03,h+0.09,0], r:[0,-0.12,0]});
+    // der Katalog fürs Einkaufen (kommt mit dem Shop), Pfote vorn und hinten
+    { const k=stelle(zimmer,x-0.04,h+0.025,z,0.12); k(rbox(0.26,0.33,0.020,0.008), 0x6fa8a0, {p:[0,0.167,-0.024]}); k(rbox(0.26,0.33,0.020,0.008), 0x6fa8a0, {p:[0,0.167,0.024]}); k(rbox(0.245,0.315,0.034,0.004), 0xfaf3e2, {p:[0.006,0.167,0]}); k(rbox(0.022,0.33,0.068,0.008), 0x5c938c, {p:[-0.124,0.167,0]});
+      for(const s of [-1,1]){ const f=(px,py,r,sy=1)=>k(zyl(r,r,0.006,18), 0xfdf0d8, {p:[px,py,s*0.036], r:[Math.PI/2,0,0], s:[1,1,sy]}); f(0.008,0.140,0.046,0.85); for(const [dx,dy] of [[-0.058,0.052],[-0.022,0.084],[0.022,0.084],[0.058,0.052]]) f(0.008+dx,0.140+dy,0.019,1.2); k(rbox(0.15,0.024,0.005,0.002), 0xd98a6c, {p:[0.008,0.050,s*0.036]}); } }
     W.topfpflanze(zimmer,x+0.38,h+0.025,z,0.80,'blume',TON);
     block(x,z,b+0.06,0.42); fleck(x,z-0.05,1.7,0.9); }
 
@@ -107,7 +118,7 @@ export function baueRaum(scene){
   /* was man antippen kann: Kasten (x0,y0,z0,x1,y1,z1); steh = wo sie davor steht, pose = geprüfte Sitzstelle */
   const tipp=[{art:'sofa', box:[-4.6,0,0.64,-3.5,1.0,3.26], steh:{x:-3.17,z:1.95}, pose:{x:-3.69,z:1.95,w:Math.PI/2,haltung:'sitzt',sitz:0.51,knie:1}},
     {art:'', box:[-2.1,0,2.55,-1.02,0.95,3.66]},      // der Sessel fängt den Finger ab, sonst träfe man das Sofa dahinter
-    {art:'radio', box:[RADIO.x-0.24,RADIO.y-0.03,RADIO.z-0.24,RADIO.x+0.24,RADIO.y+0.36,RADIO.z+0.24], steh:{x:-1.70,z:1.76,w:-Math.PI/2}},
+    {art:'radio', box:[RADIO.x-0.30,RADIO.y-0.03,RADIO.z-0.30,RADIO.x+0.30,RADIO.y+0.46,RADIO.z+0.30], steh:{x:-1.70,z:1.76,w:-Math.PI/2}},
     {art:'koerbchen', box:[KOERBCHEN.x-0.85,0,KOERBCHEN.z-0.85,KOERBCHEN.x+0.85,0.36,KOERBCHEN.z+0.85]}];
   return {...W, tipp, spawns, spawn:spawns.schlaf, start:{x:0.15,z:0.55,w:0.55}, haustuer, tueren:[{...tS,nach:'schlaf'},{...tK,nach:'kueche'},{...tB,nach:'bad'}]};
 }

@@ -51,6 +51,10 @@ export async function ladeFigur(){
         #include <colorspace_fragment>
       }`});
   const netz=new THREE.SkinnedMesh(geo,[stoff(bilder[0]),stoff(bilder[1]),stoff(bilder[2]),stoff(bilder[3]),stoff(bilder[4],1),auge]); netz.castShadow=true; netz.frustumCulled=false; netz.name='maedchen';
+  const zv3=new THREE.Vector3(), augeKopf=new THREE.Vector3(), augeBrust=new THREE.Vector3();      // Mitte zwischen den Augen, vom Kopf- und vom Brustknochen aus
+  { const g=geo.groups.find(g=>g.materialIndex===5), ix=geo.index, p=geo.attributes.position, ort=n=>M.knochen.find(k=>k[0]===n)[2];
+    for(let i=g.start;i<g.start+g.count;i++) augeKopf.add(zv3.fromBufferAttribute(p, ix?ix.getX(i):i)); augeKopf.divideScalar(g.count);
+    augeBrust.copy(augeKopf).sub(zv3.fromArray(ort('brust'))); augeKopf.sub(zv3.fromArray(ort('kopf'))); }
   const s=HOEHE/(M.mx[1]-M.boden), innen=new THREE.Group(), halter=new THREE.Group(); innen.scale.setScalar(s); innen.position.y=-M.boden*s; innen.add(K.becken,netz); halter.add(innen); halter.updateMatrixWorld(true); netz.bind(new THREE.Skeleton(knochen));
   // hier liegt das Spielzeug in der Hand
   const hand=new THREE.Object3D(); hand.position.set(-8,-46,14); K.handR.add(hand);
@@ -96,15 +100,15 @@ export async function ladeFigur(){
     greif('L',V3(74,-52,146+5*atem),V3(0.9,-0.35,-0.45),V3(-0.86,-0.42,0.02),V3(0,0.05,-1),Li); greif('R',V3(-214,-88,-4),V3(-0.9,-0.1,-0.15),V3(0.10,-1,0.10),V3(0.55,0,-0.8),Li); }
   function animiere(dt, tempo, richtung=0, o={}){
     zeit+=dt; const t=zeit, run=tempo>0.1; vs=run?weich(vs,tempo,vs<0.1?60:9,dt):vs;
-    const neu=gang<0.02; gang=weich(gang,run?1:0,9,dt); tr=weich(tr,o.haelt?1:0,8,dt); sitz=weich(sitz,o.haltung==='sitzt'?1:0,6,dt); lieg=weich(lieg,o.haltung==='liegt'?1:0,5,dt);
-    const kn_=o.knie??1, Si=weichT(sitz), Li=weichT(lieg), G=weichT(gang)*(1-Si)*(1-Li), R=1-gang, frei=(1-Si)*(1-Li); const g=gangart(Math.max(0.25,vs)); if(neu) walk=g.beta+0.02;      // sie geht immer mit einem Schritt los, nicht mitten in der Bewegung
+    const neu=gang<0.02; gang=weich(gang,run?1:0,9,dt); tr=weich(tr,o.haelt?1:0,8,dt); sitz=o.setzen??weich(sitz,o.haltung?1:0,6,dt); lieg=o.legen??weich(lieg,o.haltung==='liegt'?1:0,5,dt);
+    const kn_=o.knie??1, Sg=weichT(sitz), Li=weichT(lieg), Si=Sg*(1-Li), G=weichT(gang)*(1-Sg)*(1-Li), R=1-gang, frei=(1-Sg)*(1-Li);      /* Sg: unten (sitzt oder liegt), Li: davon zurückgelehnt, Si: sitzt */ const g=gangart(Math.max(0.25,vs)); if(neu) walk=g.beta+0.02;      // sie geht immer mit einem Schritt los, nicht mitten in der Bewegung
     walk=(walk+dt*(run?Math.max(0.25,tempo)/s*g.beta/g.D:g.f*gang))%1; const w=walk*2*Math.PI, cw=Math.cos(w), mitte=Math.cos(w-Math.PI*g.beta), dopp=Math.cos(2*w-2*Math.PI*g.beta);      // mitte: Gewicht auf dem linken (+1) oder rechten Fuß; dopp: +1 mitten im Stand
     const atem=Math.sin(t*(o.schlaf?1.25:2.1));
 
     // Rumpf
     const dy=yawAlt===null?0:Math.atan2(Math.sin(richtung-yawAlt),Math.cos(richtung-yawAlt)); yawAlt=richtung; kurve=weich(kurve,klemm(dy/Math.max(dt,0.001)*0.028,-0.12,0.12),7,dt);
     const steht=ruhe.becken.y+(huefte(g,walk)-(HUEFT-M.boden))*G, flaeche=(o.sitz??0)/s+M.boden, sitzY=flaeche+86-ruhe.beinL.y, liegY=flaeche+118;
-    K.becken.position.set(ruhe.becken.x+(mitte*misch(11,6,g.r)+kurve*70)*G, steht*(1-Si)*(1-Li)+sitzY*Si*(1-Li)+liegY*Li, ruhe.becken.z);
+    K.becken.position.set(ruhe.becken.x+(mitte*misch(11,6,g.r)+kurve*70)*G, steht*frei+sitzY*Si+liegY*Li, ruhe.becken.z);
     const dreh=-cw*g.dreh*G, kippe=mitte*g.kippe*G; K.becken.rotation.set(misch(0.01,0.05,g.r)*G-(0.10+0.24*kn_)*Si-1.53*Li, dreh, kippe+Math.sin(t*0.9)*0.014*R*frei+0.025*kn_*Si);
     K.bauch.rotation.set(misch(0.01,0.05,g.r)*G+(0.05+0.06*kn_)*Si+0.05*Li, -dreh*0.85, -kippe*0.75-kurve*0.45*G); K.brust.rotation.set((misch(0.0,0.03,g.r)-0.012*dopp)*G+(0.03+0.10*kn_)*Si+0.10*Li+0.006*atem*R, -dreh*0.95, -kippe*0.55-kurve*0.35*G+Math.sin(t*0.9+0.5)*0.010*R*frei+(-0.045+0.012*Math.sin(t*0.7))*kn_*Si);
     // Beine: der Fuß gibt den Weg vor, Hüfte und Knie richten sich danach. Die Knie zeigen immer nach vorne, auch wenn sich das Becken dreht. In Kurven bleibt das Becken gerade, sonst knickt ein Bein ein.
@@ -126,6 +130,8 @@ export async function ladeFigur(){
     if(Li>0.001) ablegen(Li,atem);
     // Kopf: federt nach, im Stehen schaut sie sich um
     if(gang<0.3&&!o.schlaf){ blickT-=dt; if(blickT<0){ blickT=1.6+Math.random()*2.4; blick=Math.random()<0.35?[0,0,0]:[-0.05+Math.random()*0.13,-0.42+Math.random()*0.84,-0.10+Math.random()*0.20]; } } else blick=[0,0,0];
+    const zum=gang<0.3&&!o.schlaf?o.schau:null;      // der Hund ist bei ihr (Weltpunkt seiner Augen): Kopf dreht den größten Teil, die Augen zielen den Rest
+    if(zum){ K.brust.updateWorldMatrix(true,false); const v=K.brust.worldToLocal(zv3.copy(zum)).sub(augeBrust); blick=[klemm(Math.atan2(-v.y,Math.hypot(v.x,v.z))*0.7-0.47*Li-0.14*Si,-0.35,0.42), klemm(Math.atan2(v.x,v.z)*0.8,-0.95,0.95)-0.16*Li, 0]; blickT=0.3; }
     for(let i=0;i<3;i++) H[i]=weich(H[i],blick[i],4.5,dt);
     const brustY=dreh*(1-0.85-0.95), kx=H[0]+(misch(-0.02,-0.13,g.r)+misch(0.018,0.030,g.r)*Math.cos(2*w-2*Math.PI*g.beta-0.9))*G+0.47*Li+0.14*Si+0.05*tr*frei, ky=H[1]-brustY*0.85+0.16*Li, kz=H[2]-0.05*Li+0.05*Si+(mitte*0.022)*G;
     K.hals.rotation.set(kx*0.35,ky*0.35,kz*0.35); K.kopf.rotation.set(kx*0.65,ky*0.65,kz*0.65);
@@ -134,7 +140,7 @@ export async function ladeFigur(){
     K.haar.rotation.set(hx*(1-Li),0,hz*(1-Li));
     // Augen
     blink-=dt; if(blink<-0.12) blink=2+Math.random()*3.4; const zu=o.schlaf?1:blink<0?1:0; lid=weich(lid,zu,o.schlaf?4:blink<0?48:26,dt); au.uLid.value=lid<0.02?0:lid;
-    atT-=dt; if(atT<0){ atT=0.8+Math.random()*2.2; atx=(Math.random()-0.5)*0.05; aty=(Math.random()-0.5)*0.03; } const gx=klemm(atx+(blick[1]-H[1])*0.09,-0.045,0.045); ax=weich(ax,gx,14,dt); ay=weich(ay,klemm(aty,-0.02,0.02),14,dt); au.uBlick.value.set(ax,ay);
+    atT-=dt; if(atT<0){ atT=0.8+Math.random()*2.2; atx=(Math.random()-0.5)*0.05; aty=(Math.random()-0.5)*0.03; } let gx=klemm(atx+(blick[1]-H[1])*0.09,-0.045,0.045), gy=klemm(aty,-0.02,0.02); if(zum){ K.kopf.updateWorldMatrix(true,false); const v=K.kopf.worldToLocal(zv3.copy(zum)).sub(augeKopf); gx=klemm(Math.atan2(v.x,v.z)*0.17,-0.095,0.095); gy=klemm(Math.atan2(-v.y,Math.hypot(v.x,v.z))*0.22,-0.05,0.13); } ax=weich(ax,gx,14,dt); ay=weich(ay,gy,14,dt); au.uBlick.value.set(ax,ay);
   }
   animiere(0,0); animiere(0.001,0);
   return {objekt:halter, animiere, zyklus:v=>1/gangart(v).f, hand, K, netz, licht};
