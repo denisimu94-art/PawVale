@@ -31,7 +31,7 @@ export const STUECKE = {
   /* ---------- Bett: sie steigt auf der Seite ein, die frei ist ---------- */
   bett:{name:'Bett', start:{x:-0.75,z:-T+1.13,w:0}, koerper:[[0,0,1.76,2.18]], hoch:1.12,
     plaetze:[{art:'bett', vor:[0.45,1.56], auf:[0.18,0.615,0.42], w:0.9, seite:1}],
-    tipp:[{art:'bett', box:[-0.87,0,-1.13,0.83,0.85,1.07], sitze:[-1,1].map(s=>({steh:[s*1.12,0.31], kante:{x:s*0.75,z:0.31,w:s*Q}, pose:{x:s*0.40,z:0.25,w:0,haltung:'liegt',sitz:0.60,knie:0}}))}], bau(t,G){ const b=1.62, l=2.08;
+    tipp:[{art:'bett', box:[-0.87,0,-1.13,0.83,0.85,1.07], kuschel:{weit:0.53,breit:0.5,tief:0.35,dreh:-0.32,hoch:0.615,vor:1.52,seite:1.18,haltung:'kuschelbett'}, sitze:[-1,1].map(s=>({steh:[s*1.12,0.31], kante:{x:s*0.75,z:0.31,w:s*Q}, pose:{x:s*0.40,z:0.25,w:0,haltung:'liegt',sitz:0.60,knie:0}}))}], bau(t,G){ const b=1.62, l=2.08;
     for(const a of [-1,1]) for(const c of [-1,1]) t(zyl(0.05,0.035,0.16,12), HOLZ_D, {p:[a*(b/2-0.09),0.08,c*(l/2-0.1)]}); t(rbox(b,0.17,l,0.03), HOLZ_H, {p:[0,0.245,0]});
     t(rbox(b+0.08,0.78,0.06,0.02), HOLZ, {p:[0,0.62,-l/2]}); for(let i=0;i<7;i++) t(rbox(0.19,0.52,0.02,0.006), HOLZ_H, {p:[(i-3)*0.222,0.66,-l/2+0.036]}); t(rbox(b+0.16,0.08,0.11,0.028), HOLZ, {p:[0,1.03,-l/2]}); for(const a of [-1,1]) t(kugel(0.05,16,12), HOLZ, {p:[a*(b/2+0.03),1.10,-l/2]});
     t(rbox(b+0.06,0.30,0.06,0.02), HOLZ, {p:[0,0.35,l/2]}); t(rbox(b-0.08,0.20,l-0.08,0.07,3), WEISS, {p:[0,0.42,0], m:'stoff'});

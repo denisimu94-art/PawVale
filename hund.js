@@ -119,6 +119,7 @@ export const HALTUNG={
   schnueffelt:{...STEHT, by:-0.016,bz:0.006,bp:0.24, cx:0.20, nx:0.95, kx:-0.12, sx:0.10},
   seite:{...STEHT, rolle:1, by:-0.110, rx:0.06,cx:0.06, nx:0.02,ny:0.10, kx:0.04,ky:0.06,kz:0.05, sx:-0.45,s2:-0.12},   // legt sich zum Bauchkraulen hin: wie schlafend, aber wach und der Kopf ist frei
   kuschelt:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.06, nx:1.16, kx:-0.90, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // liegt, Kinn auf ihrem Schoß
+  kuschelbett:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.00, nx:0.58, kx:-0.28, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // im Bett: das Kinn etwas höher, auf ihrem Bauch
   streckt:{...STEHT, by:-0.006,bz:0.010,bp:0.40, rx:0.02, cx:-0.02, nx:-0.10, kx:-0.12, vz:0.100,vy:-0.006,vx:0.0,vw:-0.62, hz:-0.012, sx:-0.3},
 };
 
@@ -202,7 +203,7 @@ function bewegung(K,eu){
     K.zunge.position.set(ro.x+0.0015*Math.sin(uhr*7.2)*hech, ro.y+0.0115*Math.max(zunge*0.87,klemm(offen*3.2))-0.0015*(1-zunge), ro.z+0.030*zunge+0.0025*zunge*Math.sin(uhr*14.5)+0.012*lapp-0.012*(1-zunge)); K.zunge.rotation.x=-0.27*zunge+0.12*gaehn; K.zunge2.rotation.x=zunge*(1.12+0.10*Math.sin(uhr*14.5))+0.4*lapp-0.35*gaehn; K.zunge2.rotation.z=0.10*hech;
 
     /* Rute: wedelt je nach Laune, jedes Glied etwas später */
-    wed+=dt*(5+froh*11); const wa=schlaf?0:(0.10+0.50*froh)*(1-0.35*geh)*(1-0.55*gew.kuschelt/s), kus=se*gew.kuschelt/s;      // beim Kuscheln liegt die Rute eingerollt nach vorn
+    wed+=dt*(5+froh*11); const wa=schlaf?0:(0.10+0.50*froh)*(1-0.35*geh)*(1-0.55*(gew.kuschelt+gew.kuschelbett)/s), kus=se*(gew.kuschelt+gew.kuschelbett)/s;      // beim Kuscheln liegt die Rute eingerollt nach vorn
     
     K.schwanz1.rotation.set(Z.sx-0.14*geh-Z.bp*0.4-0.1*froh+0.55*anl, Math.sin(wed)*wa+(schlaf||gew.schlaeft>0.3?gew.schlaeft/s*-0.55:0)-0.50*kus, 0); K.schwanz2.rotation.set(Z.s2-0.06*froh, Math.sin(wed-0.7)*wa*0.7+gew.schlaeft/s*-0.75-0.65*kus,0); K.schwanz3.rotation.set(Z.s2+0.05*Math.sin(uhr*1.7), Math.sin(wed-1.4)*wa*0.8+gew.schlaeft/s*-0.7-0.60*kus,0);
 

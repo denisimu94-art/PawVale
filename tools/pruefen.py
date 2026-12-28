@@ -358,6 +358,26 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
     await js('()=>{__spiel.joy.y=-0.6}'); await lauf(30); await js('()=>{__spiel.joy.y=0}'); await lauf(60*4); ok(not await js('__spiel.HUND.platz'), 'bleibt allein auf dem Sofa')
     await stell('wohnen', (-1.0,0.6), (-1.6,-0.8)); await js('()=>{Object.assign(__spiel.sicht,{w:1.57,h:0.6,d:10})}'); await setz(); await js('()=>{const s=__spiel; Object.assign(s.HUND,{x:-1.6,z:0.6,platz:null,y:0.022}); s.hunde.mach("sitzen")}'); await lauf(60)
     u=await js('()=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=new __THREE.Vector3(s.HUND.x,0.3,s.HUND.z).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}'); await pg.wait_for_timeout(380); await pg.touchscreen.tap(*u); await lauf(2); ok(await js('__spiel.hunde.name')=='kuscheln', 'Hund antippen ruft ihn nicht aufs Sofa')
+    # Rufen im Pfoten-Menü: sitzt sie auf dem Sofa oder liegt sie im Bett, springt er zu ihr hoch, egal wo er gerade ist; sonst kommt er wie immer zu ihr
+    async def ruf(): await js('()=>document.getElementById("pfotenknopf").click()'); await pg.wait_for_timeout(300); await pg.tap('#rufen'); await lauf(2)
+    async def liegt_bei(id):
+        for i in range(260):
+            await lauf(10)
+            if await js('__spiel.hunde.text')=='kuschelt mit dir': break
+        await lauf(200); return await js('id=>{const s=__spiel,H=s.HUND,F=s.figur.objekt.position,k=s.welpe.K.kopf.getWorldPosition(new __THREE.Vector3()), r=s.moebel.formen(s.moebel.alle[id])[0]; return {n:s.hunde.name, platz:H.platz?.id, lage:s.lage?.id, y:H.y, kopf:Math.hypot(k.x-F.x,k.z-F.z), d:Math.hypot(H.x-F.x,H.z-F.z), drauf:s.moebel.abstand(r,H.x,H.z), hand:Math.min(...["L","R"].map(q=>s.figur.K["hand"+q].getWorldPosition(new __THREE.Vector3()).distanceTo(k)))}}', id)
+    for id,zi,hu in (('sofa','wohnen','wohnen'),('sofa','wohnen','bad'),('bett','schlaf','schlaf'),('bett','schlaf','kueche')):
+        await js('()=>__spiel.nahAn(false)'); await js('([id,zi,hu])=>{const s=__spiel,H=s.HUND,p=s.zimmerAlle[zi].punkt(0.6,1.2,3),q=s.zimmerAlle[hu].punkt(1.5,1.0,4); s.betrete(zi); s.ich.x=p.x; s.ich.z=p.z; Object.assign(H,{ort:hu,x:q.x,z:q.z,platz:null,y:0.022}); Object.assign(s.stand.hund.zustand,{durst:0.1,hunger:0.1,energie:0.9}); s.hunde.mach("sitzen"); s.setzHin(s.zimmerAlle[zi].tipp.find(t=>t.id===id))}', [id,zi,hu])
+        for i in range(150):
+            await lauf(10)
+            if await js('__spiel.lage?.id')==id: break
+        await ruf(); ok(await js('__spiel.hunde.name')=='kuscheln', f'Rufen aufs {id} klappt nicht: {await js("__spiel.hunde.name")}'); z=await liegt_bei(id)
+        ok(z['n']=='kuscheln' and z['platz']==id and z['lage']==id and z['drauf']<-0.1 and z['kopf']<z['d']+0.02, f'liegt nicht bei ihr ({id}, kam aus {hu}): {z}'); ok(z['hand']<0.45, f'krault ihn nicht ({id}): {z}'); await ruf(); await lauf(30); ok(await js('__spiel.HUND.platz?.id')==id, 'springt beim zweiten Rufen wieder runter')
+    info['Bett']={k:round(z[k],2) for k in ('d','kopf','hand')}
+    # im Bett nochmal antippen geht auch; sie steht auf, er kommt mit runter
+    await js('()=>{__spiel.joy.y=-0.6}'); await lauf(30); await js('()=>{__spiel.joy.y=0}'); await lauf(60*6); ok(not await js('__spiel.HUND.platz') and not await js('__spiel.lage'), 'bleibt allein im Bett')
+    # Bett an der Wand: sie liegt auf der freien Seite, er auf der anderen
+    r=await js('()=>{const s=__spiel,m=s.moebel,z=s.zimmerAlle.schlaf, alt={}; for(const id of ["nachttisch2","hundebett","pokalregal","bett"]) alt[id]={...m.alle[id].lage}; for(const id of ["nachttisch2","hundebett","pokalregal"]){ m.alle[id].lage={lager:true}; m.setze(m.alle[id]); } const b=m.alle.bett; b.lage=m.klemme(b,{ort:"schlaf",x:-3,z:-1.77,w:0}); m.setze(b); m.ordne(z); const t=z.tipp.find(t=>t.id==="bett"), k=t.kuschel?.[0]; const o=[!!k, k&&k.auf.x<t.pose.x, k&&m.abstand(m.formen(b)[0],k.auf.x,k.auf.z), k&&!z.hindernisse.some(h=>m.abstand(h,k.vor.x,k.vor.z)<0.2)]; for(const id in alt){ m.alle[id].lage=alt[id]; m.setze(m.alle[id]); } m.ordne(z); return o}'); ok(r[0] and r[1] and r[2]<-0.2 and r[3], f'Bett an der Wand: kein Platz für ihn {r}')
+    await js('()=>{const s=__spiel; s.betrete("wohnen"); const p=s.zimmerAlle.wohnen.punkt(1.2,1.2,3); s.ich.x=p.x; s.ich.z=p.z; Object.assign(s.HUND,{ort:"wohnen",x:0.3,z:-1.5,platz:null,y:0.022}); s.hunde.mach("sitzen")}'); await lauf(20); await ruf(); ok(await js('__spiel.hunde.name')=='folgen', 'Rufen im Stehen geht nicht mehr')
     # Sofa woanders und schräg: der Platz wandert mit
     for w in (0, 0.6, 3.14, -2.2):
         r=await js('w=>{const s=__spiel,m=s.moebel,q=m.alle.sofa,l=m.naechste(q,{ort:"wohnen",x:1.6,z:0.2,w},1.5); q.lage=l; m.setze(q); m.ordne(s.zimmerAlle.wohnen); const t=s.zimmerAlle.wohnen.tipp.find(t=>t.id==="sofa"); return [!!t.pose, t.kuschel?.length||0, t.kuschel?.every(k=>m.abstand(m.formen(q)[0],k.auf.x,k.auf.z)<-0.15&&!s.zimmerAlle.wohnen.hindernisse.some(h=>m.abstand(h,k.vor.x,k.vor.z)<0.2))]}', w); ok(r[0] and r[1]>=1 and r[2], f'kein Kuschelplatz, wenn das Sofa bei {w} steht: {r}')
