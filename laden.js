@@ -1,0 +1,34 @@
+// Der Katalog (Shop) und das kleine Menü am Futternapf. Was es gibt und was es kostet, steht in waren.js.
+import {FAECHER, FUTTER, HOECHSTENS, vorrat, kaufbar, kaufe, symbol} from './waren.js';
+
+const $ = id => document.getElementById(id), MUENZE='<i class="muenze"></i>';
+
+/* gekauft: danach speichern und die Münzanzeige auffrischen */
+export function katalog({haus, gekauft, auf}){
+  const huelle=$('laden'), tabs=$('faecher'), liste=huelle.querySelector('.liste'), kasse=$('kasse'), geld=$('ladengeld').querySelector('b'), knopf=$('kaufen'), zahlFeld=kasse.querySelector('output');
+  let fach='futter', wahl='dose', zahl=1, seit=0, dankT=0;
+  tabs.innerHTML=Object.entries(FAECHER).map(([k,f])=>`<button type="button" data-fach="${k}"${f.bald?' class="bald"':''}><i>${symbol(k)}</i>${f.name}</button>`).join('');
+
+  function male(){ const F=FAECHER[fach]; geld.textContent=haus.muenzen; for(const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.fach===fach);
+    kasse.hidden=!!F.bald; if(F.bald){ liste.innerHTML=`<p>${F.name} kommt später in den Katalog.</p>`; return; }
+    liste.innerHTML=Object.entries(F.waren).map(([id,w])=>{ const n=vorrat(haus,fach,id), gratis=!w.preis; return `<button type="button" data-ware="${id}"${gratis?' disabled':''} aria-pressed="${id===wahl}"><i>${symbol(id)}</i><span><b>${w.name}</b><small>${w.text}</small><small class="da">${gratis?'Immer im Vorrat':n?`Vorrat: ${n}`:'Noch nichts im Vorrat'}</small></span><em>${gratis?'gratis':w.preis+MUENZE}</em></button>`; }).join('');
+    const w=F.waren[wahl], m=kaufbar(haus,fach,wahl); zahl=Math.max(1,Math.min(zahl,m)); zahlFeld.textContent=zahl; kasse.querySelector('[data-mal="-1"]').disabled=zahl<=1; kasse.querySelector('[data-mal="1"]').disabled=zahl>=m;
+    knopf.disabled=m<1; knopf.innerHTML = m>0 ? `Kaufen <span>${w.preis*zahl}${MUENZE}</span>` : vorrat(haus,fach,wahl)>=HOECHSTENS ? 'Der Vorrat ist voll' : 'Zu wenig Münzen'; }
+  function zeige(f,id){ clearTimeout(dankT); fach=f; const W=FAECHER[f].waren; wahl = W?.[id]?.preis ? id : W ? Object.keys(W).find(k=>W[k].preis) : null; zahl=1; male(); }
+
+  const zu = () => { huelle.hidden=true; };
+  huelle.addEventListener('click', e=>{ if(e.isTrusted&&performance.now()-seit<350) return;      // derselbe Fingertipp, der den Katalog öffnet, soll darin nichts auslösen
+    if(e.target===huelle||e.target.closest('[data-zu]')) return zu();
+    const b=e.target.closest('button'); if(!b||b.disabled) return;
+    if(b.dataset.fach) zeige(b.dataset.fach); else if(b.dataset.ware){ if(wahl!==b.dataset.ware) zahl=1; wahl=b.dataset.ware; clearTimeout(dankT); male(); } else if(b.dataset.mal){ zahl+=Number(b.dataset.mal); clearTimeout(dankT); male(); }
+    else if(b===knopf&&kaufe(haus,fach,wahl,zahl)){ gekauft(); zahl=1; male(); const da=liste.querySelector(`[data-ware="${wahl}"] .da`); da.classList.add('neu'); knopf.textContent='Gekauft'; knopf.disabled=true; clearTimeout(dankT); dankT=setTimeout(male,900); } });      // kurz „Gekauft“, damit ein zweiter Tipp nicht gleich noch einmal kauft
+  return {oeffne(f='futter',id){ auf?.(); zeige(f,id); huelle.hidden=false; seit=performance.now(); }, zu, get offen(){ return !huelle.hidden; }};
+}
+
+/* Am Futternapf: ein Kreis je Futter, das im Vorrat ist, dazu „+“ zum Nachkaufen. Sieht aus wie das Hund-Menü und schwebt über dem Napf */
+export function napfMenue({haus, waehle, nachkaufen}){
+  const m=$('napfmenu'); let seit=0;
+  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; m.hidden=true; if(b.dataset.futter) waehle(b.dataset.futter); else nachkaufen(); });
+  return {oeffne(){ m.innerHTML=Object.keys(FUTTER).filter(id=>vorrat(haus,'futter',id)>0).map(id=>{ const n=vorrat(haus,'futter',id); return `<button type="button" data-futter="${id}" aria-label="${FUTTER[id].name}">${symbol(id)}${n===Infinity?'':`<b>${n}</b>`}</button>`; }).join('')+`<button type="button" data-mehr aria-label="Nachkaufen">${symbol('mehr')}</button>`; m.hidden=false; seit=performance.now(); },
+    zu(){ m.hidden=true; }, get offen(){ return !m.hidden; }, set ort([x,y]){ m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`; }, get breit(){ return m.offsetWidth; }};
+}

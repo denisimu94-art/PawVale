@@ -101,7 +101,7 @@ export function einrichtung({raeume, gemerkt}){
         z.tipp.push(q); } }
   function richteEin(z){ z.name??=''; for(const s of liste) if(ortVon(s)===z.name) setze(s); ordne(z); }
   /* wo man sich hinstellt, um etwas zu benutzen, und wohin man dabei schaut */
-  function bei(z,s,weit=0.65){ s.g.updateWorldMatrix(true,false); const o=new THREE.Vector3().setFromMatrixPosition(s.g.matrixWorld), v=new THREE.Vector3(0,0,1).transformDirection(s.g.matrixWorld), p=punkt(z,o.x+v.x*weit,o.z+v.z*weit,1.2); return p&&{...p, w:Math.atan2(o.x-p.x,o.z-p.z)}; }
+  function bei(z,s,weit=0.65){ s.g.updateWorldMatrix(true,false); const o=new THREE.Vector3().setFromMatrixPosition(s.g.matrixWorld), v=new THREE.Vector3(0,0,1).transformDirection(s.g.matrixWorld), p=punkt(z,o.x+v.x*weit,o.z+v.z*weit,1.2)??punkt(z,o.x-v.x*weit,o.z-v.z*weit,1.2); return p&&{...p, w:Math.atan2(o.x-p.x,o.z-p.z)}; }
 
   /* ---------- passt es da hin? '' = ja, sonst der Grund ---------- */
   const tuerZonen=z=>[...z.tueren,...(z.haustuer?[z.haustuer]:[])].map(({x,z:zz,n})=>({x:x-n[0]*0.42, z:zz-n[1]*0.42, hx:n[0]?0.42:0.62, hz:n[0]?0.62:0.42, c:1, s:0}));

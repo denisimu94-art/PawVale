@@ -1,6 +1,7 @@
 // Die Küche, mit der Hunde-Fressecke an der linken Wand
 import * as THREE from 'three';
 import {fertig,rbox,zyl,kugel,ring,dreh,schlauch,bild,wuerfel,weben} from './bau.js';
+import {napfInhalt} from './napf.js';
 import {werk,fliesen,fleck,teppich,front,griff,knochen,topfpflanze,HOLZ,HOLZ_H,HOLZ_D,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,TON,WEISS} from './werk.js';
 
 const B=3.2, T=2.8, FRONT=0x9fb595, FUELL=0xb4c6a9, DUNKEL=0x4d413c, MINZE=0xa9cbb8;
@@ -63,7 +64,7 @@ export const STUECKE = {
     tipp:[{art:'fressen', box:[-0.54,0,-0.26,0,0.36,0.26]}, {art:'trinken', box:[0,0,-0.26,0.54,0.36,0.26]}], bau(t,G){
     t(rbox(1.22,0.012,0.66,0.005), SALBEI, {p:[0,0.012,0.02], m:'stoff'}); t(rbox(1.02,0.07,0.44,0.018), HOLZ_H, {p:[0,0.055,0]});
     for(const a of [-1,1]){ t(dreh([[0,0],[0.20,0],[0.207,0.02],[0.178,0.125],[0.160,0.135],[0.142,0.125],[0.125,0.055],[0,0.045]],36), WEISS, {p:[a*0.26,0.09,0], m:'glanz'}); knochen(G,a*0.26,0.145,0.200,0,0.34,a<0?PFIRSICH:BLAU); }
-    for(let i=0;i<54;i++){ const a=i*2.4, r=Math.sqrt(i/54)*0.120; t(kugel(0.026,7,5), i%3?0x9a5f36:0x84502c, {p:[-0.26+Math.cos(a)*r,0.155+(1-r/0.13)*0.045+wuerfel()*0.010,Math.sin(a)*r], s:[1,0.75,1]}); } t(zyl(0.144,0.132,0.014,30), 0xa9d8e8, {p:[0.26,0.192,0], m:'glanz'}); fleck(0,0,1.5,0.95); }},
+    napfInhalt(G); fleck(0,0,1.5,0.95); }},
   pfotenschild:{name:'Pfotenschild', start:{wand:'links',u:0.22,y:1.48}, wandmass:[-0.32,-0.17,0.32,0.17], bau(q){ q(rbox(0.62,0.32,0.03,0.014), HOLZ_H, {p:[0,0,0.02]}); q(rbox(0.54,0.24,0.012,0.006), CREME, {p:[0,0,0.036]}); q(kugel(0.046,14,10), PFIRSICH, {p:[0,-0.022,0.046], s:[1.15,0.95,0.3]}); for(const [dx,dy] of [[-0.062,0.038],[-0.023,0.068],[0.023,0.068],[0.062,0.038]]) q(kugel(0.020,10,8), PFIRSICH, {p:[dx,-0.022+dy,0.046], s:[1,1.15,0.4]}); }},
 
   /* ---------- Esstisch mit zwei Stühlen ---------- */

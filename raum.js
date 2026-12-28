@@ -96,8 +96,8 @@ export const STUECKE = {
     // oben drauf: ein paar Bücher (Katalog und Blümchen sind eigene Stücke)
     buecher(t,-0.56,-0.30,h+0.025,0,0.18);
     fleck(0,-0.05,1.7,0.9); }},
-  // der Katalog fürs Einkaufen (kommt mit dem Shop), Pfote vorn und hinten
-  katalog:{name:'Katalog', klein:true, start:{auf:'buecherregal',x:-0.04,y:0.745,z:0,w:0.12}, koerper:[[0,0,0.27,0.09]], hoch:0.34, bau(k){
+  // der Katalog fürs Einkaufen (laden.js), Pfote vorn und hinten
+  katalog:{name:'Katalog', klein:true, start:{auf:'buecherregal',x:-0.04,y:0.745,z:0,w:0.12}, koerper:[[0,0,0.27,0.09]], hoch:0.34, tipp:[{art:'katalog', box:[-0.20,-0.02,-0.12,0.20,0.40,0.12]}], bau(k){
     k(rbox(0.26,0.33,0.020,0.008), 0x6fa8a0, {p:[0,0.167,-0.024]}); k(rbox(0.26,0.33,0.020,0.008), 0x6fa8a0, {p:[0,0.167,0.024]}); k(rbox(0.245,0.315,0.034,0.004), 0xfaf3e2, {p:[0.006,0.167,0]}); k(rbox(0.022,0.33,0.068,0.008), 0x5c938c, {p:[-0.124,0.167,0]});
       for(const s of [-1,1]){ const f=(px,py,r,sy=1)=>k(zyl(r,r,0.006,18), 0xfdf0d8, {p:[px,py,s*0.036], r:[Math.PI/2,0,0], s:[1,1,sy]}); f(0.008,0.140,0.046,0.85); for(const [dx,dy] of [[-0.058,0.052],[-0.022,0.084],[0.022,0.084],[0.058,0.052]]) f(0.008+dx,0.140+dy,0.019,1.2); k(rbox(0.15,0.024,0.005,0.002), 0xd98a6c, {p:[0.008,0.050,s*0.036]}); } }},
   bluemchen:{name:'Blümchen', klein:true, start:{auf:'buecherregal',x:0.38,y:0.745,z:0,w:0}, koerper:[[0,0,0.14]], hoch:0.5, bau(t,G){ topfpflanze(G,0,0,0,0.80,'blume',TON); }},

@@ -33,9 +33,11 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 ## Dateien
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Seite, Münzen (`#muenzen`), Pinsel-Modus (`#pinsel`, `#lager`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Spielzeug-Menü (`#kiste`), importmap |
+| `index.html` | Seite, Münzen (`#muenzen`), Pinsel-Modus (`#pinsel`, `#lager`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Napf-Menü (`#napfmenu`), Katalog (`#laden`), Spielzeug-Menü (`#kiste`), importmap |
 | `stand.js` | Spielstand: Haushalt und Hunde getrennt, Sicherungsdatei, was passiert, während die App zu war (`vergeht`) |
 | `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
+| `waren.js`, `laden.js` | Waren mit Preis, Wirkung und Symbol, Vorrat, Kaufen · Katalog (Shop) und Napf-Menü |
+| `napf.js` | was in den Näpfen liegt, Füllen mit Schaufel, Dose, Topf, Krug |
 | `spiel.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel; baut Wohnzimmer sofort, andere Zimmer im Hintergrund |
 | `bau.js` | Formen und Oberflächen (`MAT`: holz, stoff, korb, putz, paneel, blatt, vorhang), Relief, `weben()` für eigene Muster, `zeit` |
 | `stoffe/` | Bilder für Holz, Leinen, Teppichflor, Korb, Putz, Paneel; gemalt von `tools/stoffe.py` |
@@ -77,9 +79,10 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 - **Ins Bett** (Nisi, 28.12.: nie direkt hinwerfen): `kante` in `tipp.sitze` ist der Platz auf der Bettkante. Steht das Bett an der Wand, steigt sie auf der anderen Seite ein. Der Ablauf `hin` in `spiel.js` gibt `setzen` und `legen` (0..1) an `figur.animiere`: hinsetzen, kurz sitzen, Beine hoch, zurücklehnen. Aufstehen läuft rückwärts.
 - **Schlafzimmer am Anfang** (Nisi, 28.12.): Kleiderschrank hinten rechts, Pokalregal niedrig unterm linken Fenster, zweiter Nachttisch (Wecker, Bild, Tasse) links vom Bett, zweites Hundebett (Holzbett mit Pfote, Platz `koerbchen`) in der vorderen linken Ecke statt Sitzsack.
 - **Sie schaut den Hund an**, wenn er näher als 2 m ist und nicht hinter ihr: `schau` in `spiel.js` ist der Punkt zwischen seinen Augen. In `figur.animiere` dreht der Kopf den größten Teil, die Pupillen zielen den Rest (Nisi, 28.12.: direkt anschauen, nicht drüber weg).
-- **Notfall:** ab Durst oder Hunger 0.9 geht der Hund sicher selbst zum Napf (`wahl()` in `aktion.js`). Füttern durch Nisi (Paket 5) darf das nicht abschalten.
+- **Notfall:** ab Durst oder Hunger 0.9 geht der Hund sicher selbst zum Napf (`wahl()` in `aktion.js`). Das gilt immer: auch bei leeren Näpfen, beim Kuscheln und solange sie Spielzeug in der Hand hält (`inNot`).
+- **Füttern** (Paket 5): `fuelle()` in `spiel.js`: sie geht hin, schüttet ein, macht Platz, dann ruft `hunde.napfVoll()` ihn. Ist er satt (Hunger unter 0.25), frisst er später von selbst. `frisst`/`trinkt` in `stand.js` rechnen Bild für Bild, wird er gestört, bleibt der Rest in `haus.napf`. Ganz leer gibt es nicht: Der kleine Rest hilft nur im Notfall (bis 0.5, kostet Laune). Tempo von Hunger und Durst nur in `ZEHRT`, Preise und Wirkung nur in `waren.js`. Danach `pruefen.py laden` rechnen lassen: 100 Münzen reichen 25 Tage bei einer Dose am Tag, 12 nur mit Dosen, 5 nur mit Festmahl; Trockenfutter ist immer gratis.
 - **Badewanne** (Nisi, 28.12.): leer, solange nicht gebadet wird. Beim Baden (Paket 6) `wanne().fuelle()`, dann `schaum(0..1)`; danach muss Nisi das Wasser selbst ablassen (Wanne antippen, `ab()`), es verschwindet nie von allein. Zustand: `haus.wanne`. Leere Wanne antippen sagt noch „Baden kommt bald“.
-- **Katalog:** steht auf dem Bücherregal (nicht mehr auf dem Couchtisch), darüber wird ab Paket 5 eingekauft.
+- **Katalog:** steht auf dem Bücherregal, antippen öffnet den Shop. Neues Fach oder neue Ware = Eintrag in `waren.js`; `bald` macht das Fach blass.
 - **Avatar-Gang:** `gangart(v)` und `schritt(p,g)` in `figur.js` geben jedem Fuß seinen Weg (Ferse, Abrollen, Zehen, Schwung), Hüfte und Knie werden daraus gerechnet. Der stehende Fuß wandert genau mit dem Tempo, darum rutscht nichts: Lauftempo ändern geht nur über `tempo`, nicht über die Schrittfrequenz. Bis 1,35 m/s geht sie, ab 1,75 läuft sie. **Hüfthöhe** (`g.H`): so hoch, dass das Standbein in der Mitte fast gestreckt ist (4° beim Gehen, 9° beim Laufen); tiefer geht es nur, soweit es die Schrittlänge braucht (`wippt`). Nie fest nach unten setzen, dauerhaft gebeugte Knie mag Nisi nicht: schon 6 Einheiten tiefer sind 20° im Knie. In Kurven bleibt das Becken gerade, nur der Oberkörper lehnt sich, sonst knickt ein Bein ein. Knie zeigen immer nach vorne (`VZ`). Tempo in `spiel.js`: leicht gedrückt geht sie, ab 85 % Druck läuft sie 3,5 m/s (langsamer mag Nisi nicht); `folgen` in `aktion.js` muss mithalten. Die Beine sind 38 Einheiten länger als im Zielbild, das macht `strecke()` erst beim Export.
 - **Steuerung** (`spiel.js`): kein Joystick. Links ziehen = laufen (Stick entsteht unter dem Daumen, 10 px tot, 48 px voll), rechts = Kamera. Zoom: zwei Finger in derselben Hälfte oder gleichzeitig aufgesetzt.
 - **Spielzeug in der Hand** (Nisi, 28.12.: kein Menü): schnell nach oben wischen wirft (`werfen` in `spiel.js`, Weite = Wischlänge), auf den Boden tippen legt dort hin (`ablegen`). Ein Zug nach oben läuft/dreht darum erst nach 220 ms (`WARTEN`).
@@ -96,13 +99,13 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung, Antippen mit echten Touch-Ereignissen und das Laufen gegen den Hund, `… streicheln` nur Streicheln und Kuscheln, `… umstellen` nur den Pinsel-Modus (dabei wird alles zufällig durcheinandergestellt und der Hund lebt darin).
+- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung, Antippen mit echten Touch-Ereignissen und das Laufen gegen den Hund, `… streicheln` nur Streicheln und Kuscheln, `… laden` nur Shop, Näpfe und die Münz-Rechnung, `… umstellen` nur den Pinsel-Modus (dabei wird alles zufällig durcheinandergestellt und der Hund lebt darin).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
 - Haustür öffnen: draußen kommt noch.
 - Trainieren (Paket 7): Der Knopf im Hund-Menü sagt noch „kommt bald“. Sitz und Pfötchen (`sitz`, `druck('pfote')` in `aktion.js`) behalten und dann anschließen.
-- Laden: Deko und mehr Spielzeug.
+- Shop: Spielzeug, Pflege und Deko sind noch blass.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
-- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 4 sind fertig, als Nächstes Paket 5.
+- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 4 und Paket 5 Teil 1 (Shop, Füttern) sind fertig, als Nächstes Teil 2 (Leckerli-Glas, Übelkeit, Schlaf).
