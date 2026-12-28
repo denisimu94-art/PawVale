@@ -27,6 +27,8 @@ Hund: Labrador-Welpe, gebaut aus Nisis Zielbildern (27.12.). Aussehen nicht ohne
 Avatar: Mädchen mit braunem Bob, Hoodie, Jeans, gebaut aus Nisis Zielbildern (27. und 28.12.). Hände sind Knubbel mit Daumen, Haare matt mit runden Spitzen, die Augen liegen auf einer flachen Partie. Sie winkt nicht (Nisi will es nicht). Aussehen nicht ohne Wunsch ändern.
 App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
+Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-Symbol (`--tinte`, 32er Raster), keine Emojis, Name nur als `aria-label`. Was noch nicht geht, ist blass (`bald`).
+
 ## Dateien
 | Datei | Inhalt |
 |---|---|
