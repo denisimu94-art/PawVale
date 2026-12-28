@@ -1,6 +1,7 @@
 // Das Badezimmer, mit dem Pflegeschrank für den Hund (Bürste, Kamm, Shampoo)
 import {fertig,rbox,zyl,kugel,ring,dreh,schlauch,bild,wuerfel,weben} from './bau.js';
-import {werk,fliesen,fleck,teppich,front,griff,korb,ente,topfpflanze,HOLZ,HOLZ_H,HOLZ_D,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,TON,WEISS} from './werk.js';
+import {wanneEinbauen,abfluss} from './wanne.js';
+import {werk,fliesen,fleck,teppich,front,griff,korb,topfpflanze,HOLZ,HOLZ_H,HOLZ_D,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,TON,WEISS} from './werk.js';
 
 const B=2.6, T=2.4, METALL=0xc6ced2;
 
@@ -20,15 +21,12 @@ const Q=Math.PI/2;
 
 export const STUECKE = {
   /* ---------- Badewanne auf goldenen Füßen ---------- */
-  badewanne:{name:'Badewanne', start:{x:0.15,z:-1.72,w:0}, koerper:[[-0.07,0,2.10,1.0]], hoch:1.05, bau(t){ const sx=1.72, sz=0.86;
+  badewanne:{name:'Badewanne', start:{x:0.15,z:-1.72,w:0}, koerper:[[-0.07,0,2.10,1.0]], hoch:1.05, tipp:[{art:'wanne', box:[-1.0,0,-0.5,1.0,0.72,0.5]}], bau(t,G){ const sx=1.72, sz=0.86;
     t(dreh([[0,0.17],[0.33,0.18],[0.45,0.27],[0.52,0.50],[0.55,0.635],[0.565,0.66],[0.555,0.678],[0.525,0.672],[0.50,0.64],[0.455,0.45],[0.39,0.30],[0.28,0.255],[0,0.25]],56), WEISS, {s:[sx,1,sz], m:'glanz'});
     for(const a of [-1,1]) for(const b of [-1,1]){ const px=a*0.62, pz=b*0.23; t(schlauch([[px*0.90,0.29,pz*0.9],[px*1.02,0.20,pz*1.1],[px*0.99,0.09,pz],[px*1.05,0.03,pz*1.08]],0.032,14,8), GOLD, {m:'glanz'}); t(kugel(0.046,12,9), GOLD, {p:[px*1.05,0.035,pz*1.08], s:[1,0.75,1], m:'glanz'}); }
-    t(zyl(0.475,0.462,0.014,52), 0x9fd3de, {p:[0,0.575,0], s:[sx,1,sz], m:'glanz'});
-    for(let i=0;i<60;i++){ const a=i*2.4, r=Math.sqrt(wuerfel()); t(kugel(0.045+wuerfel()*0.045,10,8), WEISS, {p:[-0.36+Math.cos(a)*r*0.40,0.588,Math.sin(a)*r*0.30], s:[1,0.6+(1-r)*0.4,1]}); }
-    ente(0.40,0.545,0.04,-0.7,0.62);
     t(rbox(0.20,0.026,0.98,0.010), HOLZ_H, {p:[0.62,0.700,0]}); t(zyl(0.036,0.036,0.085,18), CREME, {p:[0.62,0.755,-0.16]}); t(kugel(0.013,8,8), 0xffc46a, {p:[0.62,0.815,-0.16], s:[0.8,1.6,0.8], m:'glanz'}); t(rbox(0.085,0.034,0.055,0.016), 0xf2a9bd, {p:[0.62,0.73,0.15], m:'glanz'});
     t(zyl(0.018,0.022,0.86,12), GOLD, {p:[-1.08,0.43,-0.10], m:'glanz'}); t(zyl(0.06,0.07,0.025,22), GOLD, {p:[-1.08,0.012,-0.10], m:'glanz'}); t(schlauch([[-1.08,0.85,-0.10],[-1.07,0.99,-0.09],[-0.95,1.02,-0.06],[-0.86,0.90,-0.03]],0.019,20,8), GOLD, {m:'glanz'}); for(const a of [-1,1]) t(kugel(0.027,12,9), WEISS, {p:[-1.08+a*0.065,0.82,-0.10], m:'glanz'}); t(zyl(0.009,0.009,0.14,8), GOLD, {p:[-1.08,0.82,-0.10], r:[0,0,Math.PI/2], m:'glanz'});
-    fleck(0,0,2.4,1.5); }},
+    abfluss(t); wanneEinbauen(G); fleck(0,0,2.4,1.5); }},      // Wasser, Schaum, Ente und Stöpsel: wanne.js
   teppich_bad:{name:'Badteppich', start:{x:-0.10,z:0.35,w:0}, teppich:{w:1.75,d:1.75,y:0.018,rundF:true}, plaetze:[{art:'teppich', vor:[-0.05,0.20], w:-0.4}], bau(){
     const tex=bild(1024,1024,(c)=>{ const w=512, m=w/2; c.scale(2,2); const k=(r,f)=>{ c.fillStyle=f; c.beginPath(); c.arc(m,m,r,0,7); c.fill(); }; c.fillStyle='#9db592'; c.fillRect(0,0,w,w); k(256,'#9db592'); k(226,'#f6ecd8'); k(150,'#ecb497'); k(134,'#f6ecd8'); for(let i=0;i<12;i++){ const a=i/12*6.283; c.fillStyle=i%2?'#e39b72':'#d98a6c'; for(let q=0;q<5;q++){ const b=q*1.257; c.beginPath(); c.arc(m+Math.cos(a)*188+Math.cos(b)*11,m+Math.sin(a)*188+Math.sin(b)*11,8.5,0,7); c.fill(); } c.fillStyle='#f7d58a'; c.beginPath(); c.arc(m+Math.cos(a)*188,m+Math.sin(a)*188,6,0,7); c.fill(); } for(let i=0;i<6;i++){ const a=i/6*6.283; c.fillStyle='#dd8d70'; c.beginPath(); c.ellipse(m+Math.cos(a)*52,m+Math.sin(a)*52,42,28,a,0,7); c.fill(); } k(24,'#f4cd7c'); weben(c,w,w,'flor',0.52); });
     teppich(1.75,1.75,tex,0.018,0x8ba381,true); }},

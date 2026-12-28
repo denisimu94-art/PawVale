@@ -130,6 +130,8 @@ function getippt(x,y,menueWar){ const q=treffer(x,y); if(!q) return ablegen(); i
   else if(q.sitz){ if(lage?.id===q.id) return; if(!q.pose) return meldung('Da komme ich gerade nicht hin 🐾'); funke(x,y,q.art==='bett'?'💤':'🛋️'); geheZu(q.steh, (q.kante??q.pose).w, ()=>{ lage=letzte=q; }, q.id); hunde?.weiche(q.id); }
   else if(q.art==='radio'){ radio.wecke();       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
     const schalte=()=>funke(x,y,radio.schalte()?'🎵':'🔇'); RADIO.g.getWorldPosition(V); const p=lage||Math.hypot(V.x-ich.x,V.z-ich.z)<1.6 ? null : moebel.bei(hier,RADIO); if(!p){ gang=null; schalte(); } else geheZu(p, p.w, schalte); }
+  else if(q.art==='wanne'){ const w=wanne(); if(w.leer) return meldung('Baden kommt bald 🛁'); if(w.z.laeuft<0) return;      // sie muss es selbst ablassen
+    const lass=()=>{ funke(x,y,'💧'); w.ab(); }, p=lage?null:moebel.bei(hier,WANNE,0.85); if(p) geheZu(p, p.w, lass); else lass(); }
   else if(hunde){ if(!hunde.da) meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); else { funke(x,y,{koerbchen:'🛏️',fressen:'🍖',trinken:'💧'}[q.art]); hunde.druck(q.art,q.id); } } }
 function menueSetzen(){ if(menue.hidden) return; if(!welpe||HUND.ort!==ort){ menue.hidden=true; return; }
   V.copy(welpe.objekt.position); V.y+=0.74; V.project(kamera); const x=(V.x+1)/2*innerWidth; let y=(1-V.y)/2*innerHeight;
@@ -146,9 +148,13 @@ function wechseln(dt){ wechsel.t += dt;
   dunkel.style.opacity = Math.max(0, Math.min(1, wechsel.drin ? (0.62-wechsel.t)/0.3 : wechsel.t/0.28));
   if(wechsel.t>=0.65){ wechsel=null; dunkel.style.opacity=0; } }
 
+/* ---------- Badewanne: gibt es erst, wenn das Bad geladen ist. Das Baden (Paket 6) ruft fuelle(), schaum() und ab() ---------- */
+const WANNE = moebel.alle.badewanne;
+function wanne(dt){ const w=WANNE.g?.userData.wanne; if(!w) return null; const z=stand.haus.wanne; if(w.z!==z) w.z=z; const o=moebel.ortVon(WANNE); if(!o) z.wasser=z.schaum=z.laeuft=0; if(dt!==undefined) w.schritt(dt, zimmerAlle[o]?.fensterLicht); return w; }
+
 let woT=0, flott=1;
 function bildschritt(dt){
-  zeit.value += dt; if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
+  zeit.value += dt; wanne(dt); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
   let x = joy.x + (tasten.KeyD||tasten.ArrowRight?1:0) - (tasten.KeyA||tasten.ArrowLeft?1:0), y = joy.y + (tasten.KeyS||tasten.ArrowDown?1:0) - (tasten.KeyW||tasten.ArrowUp?1:0), l = Math.hypot(x,y), tempo = 0; if(l<=0.12) flott=1;
   if(warte && l<=0.12) warte=false;
   if(l>0.12 && !warte){ gang=null; lage=null; nahAn(false); }
@@ -217,6 +223,6 @@ const pinsel = pinselModus({rd, kamera, sicht, ziel, moebel, raeume:()=>zimmerAl
     figur.objekt.visible=welpe.objekt.visible=false; if(spielzeug.hand) spielzeug.hand.obj.visible=false; Object.keys(BAUER).forEach(baue); return true; },
   ende(){ for(const [o,r] of [[ich,ort],[HUND,HUND.ort]]) if(zu(r,o.x,o.z,RI)) Object.assign(o, zimmerAlle[r].punkt(o.x,o.z,9)??{}); if(spielzeug.hand) spielzeug.hand.obj.visible=true;
     for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum') s.liegt=false; } if(moebel.ortVon(RADIO)===null&&radio.an) radio.schalte(); ziel.set(ich.x,0.8,ich.z); merke(); }});
-window.__spiel = {stand, merke, moebel, pinsel, neuesLicht, get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
+window.__spiel = {stand, merke, moebel, wanne, pinsel, neuesLicht, get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
 zurueck();
 rd.setAnimationLoop(() => { const t=performance.now(), dt=Math.min(0.05,(t-vorher)/1000); vorher=t; if(!window.__halt){ bildschritt(dt); if(bereit) hintergrund(pinsel.an&&!pinsel.zieht?10:5); } });

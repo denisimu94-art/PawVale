@@ -203,9 +203,16 @@ async def pinseln(pg):      # der Pinsel-Modus mit echten Fingern
     await pg.tap('#lagerknopf'); await pg.wait_for_timeout(300); await pg.tap('#lager .liste button:has-text("Couchtisch") >> nth=0'); await lauf(30); await pg.tap('#pinselfertig'); await lauf(30)
     ok(await js('!__spiel.pinsel.an && __spiel.figur.objekt.visible && __spiel.ort')=='kueche' and await pg.is_visible('#pinselknopf') and not await pg.is_visible('#leiste'), 'geht nicht aus'); n=await js('({...__spiel.sicht})'); ok(all(abs(n[k]-vor[k])<1e-6 for k in 'whd'), 'Kamera steht danach anders')
     ok(await js('()=>{const s=__spiel,z=s.zimmerAlle[s.ort]; return !z.hindernisse.some(h=>s.moebel.abstand(h,s.ich.x,s.ich.z)<0.2)}'), 'sie steht danach im Möbel')
+    # Badewanne: leer, bis gebadet wird; läuft ein, behält ihr Wasser und wird von ihr abgelassen
+    await js('()=>{const s=__spiel; s.betrete("bad"); s.ich.x=-0.6; s.ich.z=0.9; Object.assign(s.sicht,{w:0.2,h:0.75,d:5}); s.ziel.set(-0.3,0.8,0.3); s.HUND.ort="wohnen"}'); await lauf(40); W=lambda: js('({...__spiel.stand.haus.wanne})')
+    ok((await W())['wasser']==0 and await js('__spiel.moebel.alle.badewanne.g.children.filter(g=>!g.isMesh&&g.children.some(m=>m.material?.uniforms)).every(g=>g.children.every(m=>!m.visible))'), 'Wanne ist am Anfang nicht leer')
+    a=await schirm(0.15,0.4,-1.3); await pg.touchscreen.tap(*a); await lauf(3); ok('Baden' in await pg.inner_text('#meldung') and (await W())['laeuft']==0, 'leere Wanne antippen'); await js('()=>__spiel.wanne().fuelle()'); await lauf(60*11); w=await W(); ok(w['wasser']==1 and w['laeuft']==0, f'Wanne läuft nicht voll: {w}')
+    await js('()=>__spiel.wanne().schaum(0.7)'); await lauf(60*20); ok((await W())['wasser']==1, 'Wasser verschwindet von selbst'); a=await schirm(0.15,0.4,-1.3); await pg.touchscreen.tap(*a); await lauf(60*14); w=await W(); ok(w=={'wasser':0,'schaum':0,'laeuft':0}, f'Wasser läuft nicht ab: {w}')
+    await js('()=>{const s=__spiel; s.wanne().fuelle(); s.betrete("kueche"); s.ich.x=s.zimmerAlle.kueche.spawn.x; s.ich.z=s.zimmerAlle.kueche.spawn.z}'); await lauf(60*3)
     # Neustart: alles steht noch da, das Radio spielt in der Küche
     await js('()=>__spiel.merke()'); a=await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'); await pg.reload(); await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await js('()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtFertig(__spiel.baue(r))}')
     ok(a==await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'), 'nach dem Neustart steht etwas anders'); ok(await js('__spiel.moebel.alle.radio.g.parent===__spiel.moebel.alle.couchtisch.g && __spiel.moebel.liste.every(s=>s.g&&(s.lage.lager||s.g.parent))'), 'nach dem Neustart fehlt etwas')
+    ok(0.2<(await W())['wasser']<0.5, f'Wasserstand nach dem Neustart: {await W()}'); await js('()=>Object.assign(__spiel.stand.haus.wanne,{wasser:0,schaum:0,laeuft:0})')
     await js('()=>{const s=__spiel; s.stand.haus.zimmer.moebel={}; for(const q of s.moebel.liste){ q.lage={...q.d.start}; s.moebel.setze(q); } for(const n in s.zimmerAlle) s.moebel.ordne(s.zimmerAlle[n]); s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; s.merke()}')
     return fehler
 
