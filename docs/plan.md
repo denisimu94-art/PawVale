@@ -3,15 +3,15 @@
 Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist lang: pro Paket nur die genannten Abschnitte lesen.
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
-## Schon da (Stand 27.12. abends)
-4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · DreamVale-Avatar · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
+## Schon da (Stand 28.12.)
+4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · neuer Avatar (Mädchen, ersetzt den DreamVale-Avatar) · Paket 1: unsichtbare Split-Steuerung, Antippen (Hund-Menü mit Sitz/Pfote/Ansehen, Sofa, Bett, Näpfe, Körbchen, Radio) · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 
-Fehlt komplett: Speichern, Münzen, Shop, sichtbare Zustände, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim, Umdekorieren. Sichtbarer Joystick und Knopfspalte sind noch drin.
+Fehlt komplett: Speichern, Münzen, Shop, sichtbare Zustände, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim, Umdekorieren. Rufen ist noch ein Knopf, er wandert später ins große Menü (Nisi, 28.12.).
 
 ## Pakete
 | # | Inhalt | Abschnitte |
 |---|---|---|
-| 1 | Unsichtbare Split-Steuerung, Joystick und Knopfspalte weg, Möbel/Hund antippen, Hund-Menü, Radio. Sitz, Pfote, Rufen wandern ins Hund-Menü, nichts geht verloren | 2, 3 |
+| 1 ✓ | Unsichtbare Split-Steuerung, Joystick und Knopfspalte weg, Möbel/Hund antippen, Hund-Menü, Radio. Sitz und Pfote wandern ins Hund-Menü, nichts geht verloren | 2, 3 |
 | 2 | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
 | 3 | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
 | 4 | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |

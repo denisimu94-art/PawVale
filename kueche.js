@@ -7,7 +7,7 @@ const B=3.2, T=2.8, FRONT=0x9fb595, FUELL=0xb4c6a9, DUNKEL=0x4d413c, MINZE=0xa9c
 
 export function baueKueche(scene){
   const W = werk(scene, B, T, 0xf8eedd, {sockel:0xf4ead9});
-  const {zimmer, block, rund, fleck, an, fenster, topfpflanze, knochen, plaetze} = W;
+  const {zimmer, block, rund, fleck, an, fenster, topfpflanze, knochen, plaetze} = W, tipp=[];
   W.boden(fliesen('#e3bd98','#f5e6ce','#cfae8c',4), [0.62,0.62], 0.42);
   fenster('hinten', 0.0, 1.80, 1.35, 1.05, {vorhang:false, sprossen:[1,1]});
   fenster('rechts', 0.55, 1.75, 1.5, 1.35, {vorhang:true});
@@ -50,6 +50,7 @@ export function baueKueche(scene){
   { const x=-B+0.36, z=-0.22, t=stelle(zimmer,x,0,z,Math.PI/2); t(rbox(1.22,0.012,0.66,0.005), SALBEI, {p:[0,0.012,0.02], m:'stoff'}); t(rbox(1.02,0.07,0.44,0.018), HOLZ_H, {p:[0,0.055,0]});
     for(const a of [-1,1]){ t(dreh([[0,0],[0.20,0],[0.207,0.02],[0.178,0.125],[0.160,0.135],[0.142,0.125],[0.125,0.055],[0,0.045]],36), WEISS, {p:[a*0.26,0.09,0], m:'glanz'}); knochen(zimmer,x+0.200,0.145,z-a*0.26,Math.PI/2,0.34,a<0?PFIRSICH:BLAU); }
     for(let i=0;i<54;i++){ const a=i*2.4, r=Math.sqrt(i/54)*0.120; t(kugel(0.026,7,5), i%3?0x9a5f36:0x84502c, {p:[-0.26+Math.cos(a)*r,0.155+(1-r/0.13)*0.045+wuerfel()*0.010,Math.sin(a)*r], s:[1,0.75,1]}); } t(zyl(0.144,0.132,0.014,30), 0xa9d8e8, {p:[0.26,0.192,0], m:'glanz'}); block(x,z,0.50,1.06); fleck(x,z,0.95,1.5,0.011);
+    tipp.push({art:'fressen', box:[x-0.26,0,z,x+0.26,0.36,z+0.54]}, {art:'trinken', box:[x-0.26,0,z-0.54,x+0.26,0.36,z]});
     plaetze.push({art:'fressen', vor:{x:x+0.98,z:z+0.26}, nah:{x:x+0.405,z:z+0.26}, w:-Math.PI/2}, {art:'trinken', vor:{x:x+0.98,z:z-0.26}, nah:{x:x+0.405,z:z-0.26}, w:-Math.PI/2}); }
   { const q=an('links'), u=0.22; q(rbox(0.62,0.32,0.03,0.014), HOLZ_H, {p:[u,1.48,0.02]}); q(rbox(0.54,0.24,0.012,0.006), CREME, {p:[u,1.48,0.036]}); q(kugel(0.046,14,10), PFIRSICH, {p:[u,1.458,0.046], s:[1.15,0.95,0.3]}); for(const [dx,dy] of [[-0.062,0.038],[-0.023,0.068],[0.023,0.068],[0.062,0.038]]) q(kugel(0.020,10,8), PFIRSICH, {p:[u+dx,1.458+dy,0.046], s:[1,1.15,0.4]}); }
 
@@ -61,5 +62,5 @@ export function baueKueche(scene){
 
   fertig();
   plaetze.push({art:'teppich', vor:{x:-0.6,z:0.55}, w:0.5});
-  return {...W, spawn:{x:-B+0.95, z:tW.z, w:Math.PI/2, sw:0.34, sh:0.58, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
+  return {...W, tipp, spawn:{x:-B+0.95, z:tW.z, w:Math.PI/2, sw:0.34, sh:0.58, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
 }

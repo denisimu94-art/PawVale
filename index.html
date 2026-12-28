@@ -18,8 +18,6 @@
   canvas{display:block;touch-action:none}
   button{font:inherit;color:inherit;cursor:pointer}
   [hidden]{display:none!important}
-  #stick{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(255,250,240,.55);border:2px solid rgba(150,97,58,.35);touch-action:none}
-  #stick i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fff8ec;box-shadow:0 3px 8px rgba(110,66,32,.35)}
   .blase{position:fixed;left:50%;transform:translateX(-50%);background:rgba(255,250,240,.92);border-radius:18px;padding:8px 15px;font-size:14px;text-align:center;box-shadow:0 3px 12px rgba(110,66,32,.18);pointer-events:none;width:max-content;max-width:86vw;transition:opacity .5s}
   #wo{top:calc(12px + env(safe-area-inset-top))}
   #tipp{top:calc(56px + env(safe-area-inset-top));transition:opacity 1s}
@@ -28,6 +26,13 @@
   #tun{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
   #tun button{width:58px;height:58px;border:0;border-radius:50%;padding:0;font-size:10px;line-height:1.1;background:var(--papier);box-shadow:0 3px 9px rgba(110,66,32,.3)}
   #tun button b{display:block;font-size:22px;font-weight:400}
+  #hundmenu{position:fixed;left:0;top:0;display:flex;gap:8px}
+  #hundmenu button{width:58px;height:58px;border:0;border-radius:50%;padding:0;font-size:10px;line-height:1.1;background:var(--papier);box-shadow:0 3px 9px rgba(110,66,32,.3)}
+  #hundmenu button b{display:block;font-size:22px;font-weight:400}
+  #hundmenu button:disabled{opacity:.55}
+  #funke{position:fixed;font-size:30px;pointer-events:none;opacity:0}
+  #funke.los{animation:funke .8s ease-out}
+  @keyframes funke{0%{opacity:1;transform:translate(-50%,-60%) scale(.7)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-170%) scale(1.15)}}
   #hundknopf{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom));border:0;border-radius:22px;padding:12px 18px;font-size:16px;background:var(--papier);box-shadow:0 3px 10px rgba(110,66,32,.3)}
   #hand{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(152px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;background:var(--papier);border-radius:24px;padding:6px 6px 6px 16px;box-shadow:0 4px 14px rgba(110,66,32,.28);font-size:15px;white-space:nowrap}
   #hand button{border:0;border-radius:18px;padding:10px 15px;background:var(--pfirsich);color:#fff;font-weight:600}
@@ -51,12 +56,13 @@
 </head>
 <body>
 <div id="dunkel" style="position:fixed;inset:0;background:#f6ecdc;opacity:0;pointer-events:none"></div>
-<div id="stick"><i></i></div>
-<button id="hundknopf" type="button">🐶 Ansehen</button>
-<div id="tun"><button type="button" data-tun="pfote" hidden><b>🤝</b>Pfote</button><button type="button" data-tun="sitz"><b>🐾</b>Sitz</button><button type="button" data-tun="fressen" hidden><b>🍖</b>Futter</button><button type="button" data-tun="trinken" hidden><b>💧</b>Wasser</button><button type="button" data-tun="koerbchen"><b>🛏️</b>Körbchen</button><button type="button" data-tun="rufen"><b>📣</b>Rufen</button></div>
+<button id="hundknopf" type="button" hidden>Zurück</button>
+<div id="hundmenu" hidden><button type="button" data-tun="sitz"><b>🐾</b>Sitz</button><button type="button" data-tun="pfote" disabled><b>🤝</b>Pfote</button><button type="button" data-tun="ansehen"><b>👀</b>Ansehen</button></div>
+<div id="funke"></div>
+<div id="tun"><button type="button" data-tun="rufen"><b>📣</b>Rufen</button></div>
 <div id="hand" hidden><span></span><button type="button" data-hand="wirf">Werfen</button><button type="button" data-hand="leg">Hinlegen</button></div>
 <div id="wo" class="blase" hidden></div>
-<div id="tipp" class="blase">Kreis: laufen · Wischen: umschauen · Spielzeugkiste antippen</div>
+<div id="tipp" class="blase">Links ziehen: laufen · rechts wischen: umschauen · Dinge antippen</div>
 <div id="meldung" class="blase"></div>
 <div id="lade" class="blase">Die Wohnung wird eingerichtet …</div>
 <div id="kiste" hidden><div class="karte"><header><h2>Spielzeugkiste</h2><button type="button" data-zu aria-label="Schließen">✕</button></header><div class="liste"></div></div></div>

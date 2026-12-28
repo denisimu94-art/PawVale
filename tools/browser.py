@@ -2,7 +2,7 @@
 import base64, pathlib
 W = pathlib.Path(__file__).resolve().parent.parent
 THREE = W/'tools'/'node_modules'/'three'
-TYP = {'.html':'text/html; charset=utf-8', '.js':'application/javascript', '.png':'image/png', '.webp':'image/webp', '.webmanifest':'application/manifest+json'}
+TYP = {'.html':'text/html; charset=utf-8', '.js':'application/javascript', '.png':'image/png', '.webp':'image/webp', '.mp3':'audio/mpeg', '.webmanifest':'application/manifest+json'}
 async def starte(p, breite=390, hoehe=780, dpr=1, halt=True):
     br = await p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     pg = await (await br.new_context(viewport={'width':breite,'height':hoehe}, device_scale_factor=dpr, has_touch=True)).new_page(); fehler = []

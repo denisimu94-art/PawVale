@@ -4,7 +4,7 @@ import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,stelle,bild,wuerfel,netz,w
 import {werk,dielen,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,ROSE,SALBEI,BLAU,TON,GOLD,WEISS} from './werk.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
-export const KOERBCHEN={x:-3.62,z:-0.36}, KISTE={x:4.16,z:0.36};
+export const KOERBCHEN={x:-3.62,z:-0.36}, KISTE={x:4.16,z:0.36}, RADIO={x:-2.34,y:0.443,z:1.76};
 
 export function baueRaum(scene){
   const W = werk(scene, B, T);
@@ -53,6 +53,12 @@ export function baueRaum(scene){
     for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.07,0.40,0.07,0.014), HOLZ_H, {p:[a*0.58,0.20,b*0.25]});
     t(rbox(0.34,0.035,0.25,0.006), 0x7fb0aa, {p:[0.30,0.462,0.02], r:[0,-0.32,0]}); t(rbox(0.325,0.026,0.242,0.003), 0xf6eedc, {p:[0.302,0.462,0.026], r:[0,-0.32,0]}); t(rbox(0.30,0.04,0.22,0.005), 0xd98a6c, {p:[-0.28,0.19,0], r:[0,0.12,0]}); t(rbox(0.28,0.035,0.21,0.005), CREME, {p:[-0.27,0.228,0], r:[0,-0.06,0]});
     W.topfpflanze(zimmer,x,0.443,z+0.36,0.62,'kaktee',CREME); block(x,z,0.66,1.35); fleck(x,z,1.05,1.8,0.034); }
+  /* ---------- Radio auf dem Couchtisch (Ton und Noten in radio.js) ---------- */
+  { const t=stelle(zimmer,RADIO.x,RADIO.y,RADIO.z,1.05);
+    t(rbox(0.32,0.19,0.13,0.04,3), SALBEI, {p:[0,0.115,0]}); t(rbox(0.17,0.13,0.012,0.005), CREME, {p:[-0.055,0.115,0.066], m:'stoff'}); for(const y of [-0.036,0,0.036]) t(rbox(0.15,0.008,0.006,0.002), HOLZ_H, {p:[-0.055,0.115+y,0.074]});
+    t(zyl(0.028,0.028,0.012,18), CREME, {p:[0.095,0.142,0.068], r:[Math.PI/2,0,0]}); t(zyl(0.018,0.018,0.022,14), GOLD, {p:[0.095,0.078,0.072], r:[Math.PI/2,0,0], m:'glanz'}); for(const a of [-1,1]) t(zyl(0.016,0.012,0.022,10), HOLZ_D, {p:[a*0.11,0.011,0]});
+    t(zyl(0.004,0.004,0.17,8), GOLD, {p:[0.09,0.285,-0.03], r:[0,0,-0.5], m:'glanz'}); t(kugel(0.011,8,6), GOLD, {p:[0.131,0.36,-0.03], m:'glanz'}); }
+
   W.stehlampe(-4.10,3.52,1.62);
   W.palme(-4.02,-3.36,1.02);
   W.haengepflanze('links', 0.36, 2.05);
@@ -98,5 +104,10 @@ export function baueRaum(scene){
     bad:   {x:B-0.95, z:tB.z, w:-Math.PI/2, sw:0.10, sh:0.52, sd:6.9},
     schlaf:{x:-B+0.95, z:tS.z, w:Math.PI/2, sw:0.62, sh:0.52, sd:6.9}};
   plaetze.push({art:'teppich', vor:{x:-1.18,z:1.02}, w:0.55}, {art:'fenster', vor:{x:2.63,z:-2.35}, w:Math.PI*0.97}, {art:'sonne', vor:{x:2.45,z:1.95}, w:0.5});
-  return {...W, spawns, spawn:spawns.schlaf, start:{x:0.15,z:0.55,w:0.55}, haustuer, tueren:[{...tS,nach:'schlaf'},{...tK,nach:'kueche'},{...tB,nach:'bad'}]};
+  /* was man antippen kann: Kasten (x0,y0,z0,x1,y1,z1); steh = wo sie davor steht, pose = geprüfte Sitzstelle */
+  const tipp=[{art:'sofa', box:[-4.6,0,0.64,-3.5,1.0,3.26], steh:{x:-3.17,z:1.95}, pose:{x:-3.69,z:1.95,w:Math.PI/2,haltung:'sitzt',sitz:0.51,knie:1}},
+    {art:'', box:[-2.1,0,2.55,-1.02,0.95,3.66]},      // der Sessel fängt den Finger ab, sonst träfe man das Sofa dahinter
+    {art:'radio', box:[RADIO.x-0.24,RADIO.y-0.03,RADIO.z-0.24,RADIO.x+0.24,RADIO.y+0.36,RADIO.z+0.24], steh:{x:-1.70,z:1.76,w:-Math.PI/2}},
+    {art:'koerbchen', box:[KOERBCHEN.x-0.85,0,KOERBCHEN.z-0.85,KOERBCHEN.x+0.85,0.36,KOERBCHEN.z+0.85]}];
+  return {...W, tipp, spawns, spawn:spawns.schlaf, start:{x:0.15,z:0.55,w:0.55}, haustuer, tueren:[{...tS,nach:'schlaf'},{...tK,nach:'kueche'},{...tB,nach:'bad'}]};
 }

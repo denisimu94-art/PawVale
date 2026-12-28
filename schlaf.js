@@ -51,6 +51,7 @@ export function baueSchlaf(scene){
   { const x=-2.35,z=1.95,t=stelle(zimmer,x,0,z,0.8), g=dreh([[0,0],[0.40,0.01],[0.50,0.10],[0.50,0.22],[0.41,0.36],[0.26,0.45],[0,0.44]],44), p=g.attributes.position; for(let i=0;i<p.count;i++){ const X=p.getX(i),Z=p.getZ(i),Y=p.getY(i); p.setXYZ(i,X*(1+0.03*Math.sin(Z*14)),Y+(Z<0?-Z*0.42*(Y/0.45):-Z*0.20*(Y/0.45)),Z); } g.computeVertexNormals(); t(g, 0xa9bf9f, {m:'stoff'}); rund(x,z,0.48); fleck(x,z,1.3,1.3); }
 
   fertig();
+  const tipp=[{art:'bett', box:[-1.62,0,-2.9,0.08,0.85,-0.7], steh:{x:-1.92,z:-1.35}, pose:{x:-1.15,z:-1.52,w:0,haltung:'liegt',sitz:0.60,knie:0}}];
   plaetze.push({art:'teppich', vor:{x:0.55,z:0.75}, w:0.6}, {art:'sonne', vor:{x:-1.35,z:0.15}, w:1.2});
-  return {...W, spawn:{x:B-0.95, z:tW.z, w:-Math.PI/2, sw:-0.05, sh:0.55, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
+  return {...W, tipp, spawn:{x:B-0.95, z:tW.z, w:-Math.PI/2, sw:-0.05, sh:0.55, sd:6.2}, tueren:[{...tW,nach:'wohnen'}]};
 }
