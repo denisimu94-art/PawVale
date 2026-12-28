@@ -7,7 +7,8 @@ const stufe=(v,namen,ab)=>namen[ab.filter(g=>v>=g).length];
 const ZUSTAENDE=[     // Name, Balken (voll = gut), Wort
   ['Hunger',  z=>1-z.hunger,  z=>stufe(z.hunger,['Satt','Normal','Hungrig','Ausgehungert'],[0.25,0.55,0.85])],
   ['Durst',   z=>1-z.durst,   z=>stufe(z.durst,['Kein Durst','Normal','Durstig','Sehr durstig'],[0.25,0.55,0.85])],
-  ['Energie', z=>z.energie,   z=>stufe(z.energie,['Erschöpft','Müde','Normal','Ausgeruht'],[0.15,0.45,0.75])],
+  ['Energie', z=>z.energie,   (z,h)=>h.schlaf.bis>0?'Schläft':stufe(z.energie,['Erschöpft','Müde','Normal','Ausgeruht'],[0.15,0.45,0.75])],
+  ['Magen',   z=>1-z.magen,   z=>stufe(z.magen,['Normal','Etwas flau','Übel'],[0.6,1])],
   ['Laune',   z=>z.laune,     z=>Math.round(z.laune*100)+' %'],
   ['Bindung', z=>z.bindung,   z=>Math.round(z.bindung*100)+' %'],
 ];
@@ -22,7 +23,7 @@ export function pfotenMenue({stand, rufe, merke, auf}){
   function male(){
     $('muenzen').querySelector('span').textContent=haus.muenzen;
     if(huelle.hidden) return;
-    $('zustaende').querySelectorAll('dd').forEach((dd,i)=>{ const [,balken,wort]=ZUSTAENDE[i], v=balken(hund.zustand), b=dd.querySelector('b'); b.style.width=Math.round(v*100)+'%'; b.className=v<0.45?'knapp':''; dd.querySelector('span').textContent=wort(hund.zustand); });
+    $('zustaende').querySelectorAll('dd').forEach((dd,i)=>{ const [,balken,wort]=ZUSTAENDE[i], v=balken(hund.zustand), b=dd.querySelector('b'); b.style.width=Math.round(v*100)+'%'; b.className=v<0.45?'knapp':''; dd.querySelector('span').textContent=wort(hund.zustand,hund); });
   }
   const gesichert = () => { text.textContent = haus.gesichert ? 'Zuletzt gesichert: '+wann(haus.gesichert) : 'Noch nie gesichert. Die Datei hebt deinen Stand auf, falls die App weg ist.'; };
   const zeigName = () => { name.textContent=hund.name||'Welpe'; name.hidden=false; feld.hidden=true; };

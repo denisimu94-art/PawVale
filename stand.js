@@ -9,12 +9,12 @@ export const klemm = v => Math.max(0, Math.min(1, v));
 const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:100, halterpunkte:0, hundeplaetze:1,
   inventar:{futter:{basis:'immer'}, leckerli:{}, spielzeug:['ball','tau','knochen'], pflege:{}},     // Basis-Futter ist immer gratis
   kleidung:[], deko:[], zimmer:{}, napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
-  wanne:{wasser:0, schaum:0, laeuft:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab
+  fleck:null, wanne:{wasser:0, schaum:0, laeuft:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
   zustand:{hunger:0.4, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
-  heute:{tag:'', bindung:{}}, mahl:'basis', schmuse:{satt:0, am:0}, schlafSeit:0, tricks:[], training:{}, klassen:{}, wettkampf:{tag:'', zahl:0}, wo:null});
+  heute:{tag:'', bindung:{}}, mahl:'basis', schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, tricks:[], training:{}, klassen:{}, wettkampf:{tag:'', zahl:0}, wo:null});
 
 const objekt = o => !!o && typeof o==='object' && !Array.isArray(o);
 /* was fehlt oder nicht passt, kommt aus dem Muster; Unbekanntes bleibt erhalten */
@@ -26,16 +26,18 @@ function fuelle(muster, roh){
 }
 const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI]]) for(const id in waren) if(id!=='basis'&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
-  if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser); return h; };
+  if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
+  if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {
   const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16);
-    for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]); return h; });
+    for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]);
+    const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};
 };
 
 /* Bindung wächst langsam (Nisi, 28.12.: nichts zu leicht, das Spiel soll lange Spaß machen). Jede Beschäftigung zählt am Tag nur bis zu ihrer Grenze, alles zusammen nur bis `ganz`,
    und je mehr Bindung schon da ist, desto zäher geht es. Von 10 auf 100 % dauert es so mindestens vier Wochen, auch wenn man jeden Tag alles ausschöpft. */
-export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004};
+export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004};
 export function binde(hund, was, wert){ const h=hund.heute; if(h.tag!==tag()){ h.tag=tag(); h.bindung={}; }
   const war=k=>Number(h.bindung[k])||0, summe=Object.keys(h.bindung).reduce((s,k)=>s+war(k),0), zaehlt=Math.max(0, Math.min(wert, (BINDUNG[was]||0)-war(was), BINDUNG.ganz-summe));
   h.bindung[was]=war(was)+zaehlt; const plus=zaehlt*(1-0.6*hund.zustand.bindung); hund.zustand.bindung=klemm(hund.zustand.bindung+plus); return plus; }
@@ -47,13 +49,30 @@ export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5);
 /* Hunger und Durst je Stunde: solange gespielt wird und solange die App zu ist. Gutes Futter hält länger satt (`satt` in waren.js). Satt nach dem Fressen ist er bei 0, ab 0.55 „hungrig“, ab 0.9 geht er sicher selbst. */
 export const ZEHRT = {spiel:{hunger:0.24, durst:0.36}, weg:{hunger:0.08, durst:0.12}};
 export const letztesMahl = hund => FUTTER[hund.mahl]??FUTTER.basis;
-export const launeZiel = z => z.hunger>0.6||z.durst>0.6 ? 0.4 : 0.6;      // dahin pendelt sich die Laune ein: mit knurrendem Magen tiefer
-export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); }
+export const launeZiel = z => z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer
+export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); if(z.magen<1) z.magen=klemm(z.magen-h*MAGEN.ruhe); }
 /* Zeit, in der die App zu war: er ruht sich aus, Hunger und Durst wachsen sanft, höchstens bis „hungrig“ und „durstig“ */
 export function vergeht(hund, sek){
   const z=hund.zustand, h=Math.max(0, sek/3600)||0, hu=z.hunger, du=z.durst; zehrt(hund, sek, 'weg'); z.hunger=Math.max(hu, Math.min(0.7, z.hunger)); z.durst=Math.max(du, Math.min(0.7, z.durst));
-  z.energie=klemm(z.energie+h*0.6); z.laune+=(launeZiel(z)-z.laune)*Math.min(1,h/24);
+  if(!schlaeft(hund)) z.energie=klemm(z.energie+h*0.6); else if(Date.now()>hund.schlaf.bis+2*MIN) wachAuf(hund);      // längst ausgeschlafen
+  z.laune+=(launeZiel(z)-z.laune)*Math.min(1,h/24);
 }
+
+/* ---------- Leckerli: jedes füllt den Magen, er leert sich langsam. Ab `flau` merkt man es ihm an, ab `uebel` steht der Magen auf 1 und bleibt da, bis der Fleck weggewischt ist ---------- */
+export const MAGEN = {flau:0.6, uebel:0.95, ruhe:0.5, danach:0.5};      // ruhe: so viel beruhigt er sich je Stunde · danach: so voll ist er nach dem Wegwischen noch
+export function nascht(hund, id, freut){ const z=hund.zustand, w=LECKERLI[id], platz=1-z.magen; freut(w.laune*platz, 'leckerli', w.bindung*platz); z.magen+=w.magen; if(z.magen>=MAGEN.uebel) z.magen=1; }
+export const beruhigt = hund => { if(hund.zustand.magen>MAGEN.danach) hund.zustand.magen=MAGEN.danach; };
+
+/* ---------- Tiefschlaf in echter Zeit (Nisi, 28.12.: 10 bis 15 Minuten): je erschöpfter, desto länger. Gerechnet wird nach der Uhr, darum läuft er auch weiter, wenn die App zu ist ---------- */
+const MIN=60000;
+export const SCHLAF = {kurz:10, lang:15, muede:0.45, erschoepft:0.1, wach:4};      // Minuten · unter `muede` schläft er im Körbchen richtig, unter `erschoepft` geht er von selbst · wach: so lange bleibt er nach dem Wecken mindestens auf
+export const schlaeft = hund => hund.schlaf.bis>0;
+export function schlafEin(hund){ const e=hund.zustand.energie, t=Date.now(); hund.schlaf={seit:t, bis:t+(SCHLAF.kurz+(SCHLAF.lang-SCHLAF.kurz)*klemm(1-e/SCHLAF.muede))*MIN, von:e, wach:0}; }
+const anteil = hund => { const s=hund.schlaf, t=Date.now(); if(t<s.seit-MIN){ s.bis+=t-s.seit; s.seit=t; } return klemm((t-s.seit)/(s.bis-s.seit)); };      // Uhr zurückgestellt: er fängt von vorn an
+export function schlummert(hund){ const u=anteil(hund); hund.zustand.energie=klemm(hund.schlaf.von+(1-hund.schlaf.von)*u); return u>=1; }      // wahr: ausgeschlafen
+export const schlafRest = hund => Math.max(1, Math.ceil((hund.schlaf.bis-Date.now())/MIN));
+/* geweckt: Energie nur für die Zeit, die er wirklich geschlafen hat, und schlechtere Laune, je früher, desto mehr */
+export function wachAuf(hund, geweckt=false){ const s=hund.schlaf, u=anteil(hund), z=hund.zustand; schlummert(hund); s.bis=0; if(geweckt){ z.laune=klemm(z.laune-0.06-0.12*(1-u)); s.wach=Date.now()+SCHLAF.wach*MIN; } else if(u>=1) z.laune=klemm(z.laune+0.05); }
 
 /* ---------- Fressen und Trinken: gibt eine Funktion zurück, die Bild für Bild den Anteil k (0..1) erledigt. Wird er gestört, bleibt der Rest im Napf ----------
    Ein kleiner Rest liegt immer da, auch wenn der Napf leer ist: Davon wird er nicht satt und er mag es nicht, aber er verhungert nie. */

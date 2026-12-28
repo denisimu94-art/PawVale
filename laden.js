@@ -1,5 +1,5 @@
-// Der Katalog (Shop) und das kleine Menü am Futternapf. Was es gibt und was es kostet, steht in waren.js.
-import {FAECHER, FUTTER, HOECHSTENS, vorrat, kaufbar, kaufe, symbol} from './waren.js';
+// Der Katalog (Shop) und das kleine Menü am Futternapf und am Leckerli-Glas. Was es gibt und was es kostet, steht in waren.js.
+import {FAECHER, HOECHSTENS, vorrat, kaufbar, kaufe, symbol} from './waren.js';
 
 const $ = id => document.getElementById(id), MUENZE='<i class="muenze"></i>';
 
@@ -25,10 +25,10 @@ export function katalog({haus, gekauft, auf}){
   return {oeffne(f='futter',id){ auf?.(); zeige(f,id); huelle.hidden=false; seit=performance.now(); }, zu, get offen(){ return !huelle.hidden; }};
 }
 
-/* Am Futternapf: ein Kreis je Futter, das im Vorrat ist, dazu „+“ zum Nachkaufen. Sieht aus wie das Hund-Menü und schwebt über dem Napf */
+/* Am Futternapf und am Leckerli-Glas: ein Kreis je Sorte, die im Vorrat ist, dazu „+“ zum Nachkaufen. Sieht aus wie das Hund-Menü und schwebt darüber */
 export function napfMenue({haus, waehle, nachkaufen}){
-  const m=$('napfmenu'); let seit=0;
-  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; m.hidden=true; if(b.dataset.futter) waehle(b.dataset.futter); else nachkaufen(); });
-  return {oeffne(){ m.innerHTML=Object.keys(FUTTER).filter(id=>vorrat(haus,'futter',id)>0).map(id=>{ const n=vorrat(haus,'futter',id); return `<button type="button" data-futter="${id}" aria-label="${FUTTER[id].name}">${symbol(id)}${n===Infinity?'':`<b>${n}</b>`}</button>`; }).join('')+`<button type="button" data-mehr aria-label="Nachkaufen">${symbol('mehr')}</button>`; m.hidden=false; seit=performance.now(); },
-    zu(){ m.hidden=true; }, get offen(){ return !m.hidden; }, set ort([x,y]){ m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`; }, get breit(){ return m.offsetWidth; }};
+  const m=$('napfmenu'); let seit=0, fach='futter';
+  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; m.hidden=true; if(b.dataset.sorte) waehle(fach,b.dataset.sorte); else nachkaufen(fach); });
+  return {oeffne(f){ fach=f; const W=FAECHER[f].waren; m.innerHTML=Object.keys(W).filter(id=>vorrat(haus,f,id)>0).map(id=>{ const n=vorrat(haus,f,id); return `<button type="button" data-sorte="${id}" aria-label="${W[id].name}">${symbol(id)}${n===Infinity?'':`<b>${n}</b>`}</button>`; }).join('')+`<button type="button" data-mehr aria-label="Nachkaufen">${symbol('mehr')}</button>`; m.hidden=false; seit=performance.now(); },
+    zu(){ m.hidden=true; }, get offen(){ return !m.hidden; }, get fach(){ return fach; }, set ort([x,y]){ m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`; }, get breit(){ return m.offsetWidth; }};
 }

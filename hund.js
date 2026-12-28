@@ -120,6 +120,7 @@ export const HALTUNG={
   seite:{...STEHT, rolle:1, by:-0.110, rx:0.06,cx:0.06, nx:0.02,ny:0.10, kx:0.04,ky:0.06,kz:0.05, sx:-0.45,s2:-0.12},   // legt sich zum Bauchkraulen hin: wie schlafend, aber wach und der Kopf ist frei
   kuschelt:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.06, nx:1.16, kx:-0.90, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // liegt, Kinn auf ihrem Schoß
   kuschelbett:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.00, nx:0.58, kx:-0.28, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // im Bett: das Kinn etwas höher, auf ihrem Bauch
+  uebel:{...STEHT, by:-0.030,bz:-0.012,bp:-0.10, rx:0.30, cx:0.26, nx:0.62, kx:0.10, vz:0.010, sx:-0.62,s2:-0.15},   // ihm ist schlecht: Rücken rund, Kopf tief, Rute eingeklemmt
   streckt:{...STEHT, by:-0.006,bz:0.010,bp:0.40, rx:0.02, cx:-0.02, nx:-0.10, kx:-0.12, vz:0.100,vy:-0.006,vx:0.0,vw:-0.62, hz:-0.012, sx:-0.3},
 };
 
@@ -133,11 +134,11 @@ function bewegung(K,eu){
   const zwei=(sy,sz,ty,tz,a,b,knick)=>{ // zwei Glieder: Winkel von oben nach unten; knick -1: Gelenk nach hinten
     const dy=sy-ty, dz=tz-sz, d=klemm(Math.hypot(dy,dz),Math.abs(a-b)+1e-4,(a+b)*0.9995), r=Math.atan2(dz,dy), c=Math.acos(klemm((a*a+d*d-b*b)/(2*a*d),-1,1)), e=Math.acos(klemm((a*a+b*b-d*d)/(2*a*b),-1,1)); const w1=r+knick*c; return [w1, w1-knick*(Math.PI-e)]; };
 
-  let uhr=0, ph=0, geh=0, tempoW=0, froh=0, hech=0, wed=0, blinz=2, lid=0, offen=0, zeitS=0, schuettel=0, zunge=0, gaehn=0, pfo=0, luft=0, genuss=0, anl=0, lehn=0, stramp=0;
+  let uhr=0, ph=0, geh=0, tempoW=0, froh=0, hech=0, wed=0, blinz=2, lid=0, offen=0, zeitS=0, schuettel=0, zunge=0, gaehn=0, pfo=0, luft=0, genuss=0, wuerg=0, anl=0, lehn=0, stramp=0;
   const kopfZ={y:0,x:0,z:0}, ohr={a:0,va:0,x:0,vx:0}, letzte={y:0,p:0,yaw:0}, auge={x:0,y:0,tx:0,ty:0,t:1}, kur={w:0,alt:null};
   const ziel=(o,k,d=0)=>o[k]??d, zu=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-r*dt));
   /* o: tempo, haltung, froh 0..1, hecheln 0..1, blick [links/rechts, hoch], kipp, maul 0..1, schlaf, schuetteln 0..1, gaehnen 0..1, pfote 0..1, luft 0..1 (Sprung), kauen, trinken, schleck, drehung,
-     beim Streicheln: geniesst 0..1 (Augen zu), anlegen 0..1 (Ohren nach hinten, Rute runter), lehnt -1..1 (schmiegt sich nach links/rechts), strampeln 0..1 */
+     wuergt 0..1: der Bauch zieht sich zusammen, der Kopf geht vor · beim Streicheln: geniesst 0..1 (Augen zu), anlegen 0..1 (Ohren nach hinten, Rute runter), lehnt -1..1 (schmiegt sich nach links/rechts), strampeln 0..1 */
   function bewege(dt,o={}){
     uhr+=dt; const h=o.haltung||'steht', schlaf=!!o.schlaf, tempo=o.tempo||0;
     const rate=o.schnell?9:schlaf?2.2:4.2; let s=0; for(const k in gew){ gew[k]=zu(gew[k],k===h?1:0,rate,dt); s+=gew[k]; }
@@ -159,7 +160,7 @@ function bewegung(K,eu){
     /* Körper */
     const drehung=o.drehung||0; kur.w=zu(kur.w,klemm(drehung+lehn*0.9,-1,1),7,dt);
     const B=K.becken; B.position.set(R('becken').x+Z.bx+wackel*0.05, R('becken').y+Z.by+hops-0.016*geh, R('becken').z+Z.bz); B.rotation.set(Z.bp+galN-0.28*luft*(o.steigt??1), -wackel*0.35+kur.w*0.10, Z.br+wackel*0.55+schue*0.16-lehn*0.05,'YXZ');
-    K.ruecken.rotation.set(Z.rx-galN*0.7+0.004*atem, Z.ry+kur.w*0.17+wackel*0.4, -wackel*0.4+schue*0.12); K.brust.rotation.set(Z.cx-galN*0.6, Z.cy+kur.w*0.17+wackel*0.4, -wackel*0.4+schue*0.10);
+    const wue=wuerg=zu(wuerg,o.wuergt||0,16,dt); K.ruecken.rotation.set(Z.rx-galN*0.7+0.004*atem+0.16*wue, Z.ry+kur.w*0.17+wackel*0.4, -wackel*0.4+schue*0.12); K.brust.rotation.set(Z.cx-galN*0.6, Z.cy+kur.w*0.17+wackel*0.4, -wackel*0.4+schue*0.10);
     const at=1+0.013*atem*(schlaf?1.5:1); K.ruecken.scale.set(at,1+(at-1)*0.8,1); K.brust.scale.set(1/at,1/(1+(at-1)*0.8),1);
 
     /* auf der Seite: der ganze Körper rollt ab, Bauch zeigt nach o.seite */
@@ -194,7 +195,7 @@ function bewegung(K,eu){
     const nick=Math.sin(zwP*2+0.6)*0.045*geh*(1-gal), kau=(o.kauen||0)*Math.sin(uhr*13), tr=(o.trinken||0)*Math.sin(uhr*17), schn=gew.schnueffelt/s*Math.sin(uhr*9)*0.05;
     const gegen=-(galN*-0.3)-pC*0; 
     K.hals.position.set(R('hals').x,R('hals').y+Z.nt,R('hals').z);
-    K.hals.rotation.set(Z.nx-(steh>0.5?0:0)-kopfZ.x*0.35+nick-galN*0.2+0.05*tr-0.22*gaehn, Z.ny*(1-rs+rs*se)+kopfZ.y*0.45+kur.w*0.16-wackel*0.4, Z.nz+kopfZ.z*0.35+schue*0.25,'YXZ');
+    K.hals.rotation.set(Z.nx-(steh>0.5?0:0)-kopfZ.x*0.35+nick-galN*0.2+0.05*tr-0.22*gaehn+0.20*wue, Z.ny*(1-rs+rs*se)+kopfZ.y*0.45+kur.w*0.16-wackel*0.4, Z.nz+kopfZ.z*0.35+schue*0.25,'YXZ');
     K.kopf.rotation.set(Z.kx-kopfZ.x*0.65-nick*0.8+schn+0.03*kau-0.24*gaehn+gegen+0.03*hech*Math.sin(uhr*14.5), Z.ky*(1-rs+rs*se)+kopfZ.y*0.55+kur.w*0.10+(o.zerren||0)*Math.sin(uhr*21)*0.55, Z.kz*(1-rs+rs*se)+kopfZ.z*0.65+schue*0.75+(o.zerren||0)*Math.sin(uhr*21+0.7)*0.2,'YXZ');
 
     /* Maul und Zunge */

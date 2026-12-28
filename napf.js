@@ -25,10 +25,12 @@ export function napfInhalt(G){
       const {g,ab}=teile[da], s=0.90+0.10*f; g.position.y=-0.034*(1-f); g.scale.set(s,1,s); g.children[0].geometry.setDrawRange(0, ab[Math.max(6, Math.round((ab.length-1)*Math.min(1,0.12+f)))]);
       const y=-0.046*(1-w), r=(1-0.075*(1-w))*(0.52+0.48*Math.min(1,w*3.5)); see.position.y=y; see.scale.set(r,1,r); }}; }
 
+/* die erste freie Stelle aus der Liste (Koordinaten des Möbels l, vorne ist +z), Blick zum Ziel */
+export function davor(z, l, ziel, liste, luft){ const c=Math.cos(l.w), n=Math.sin(l.w); for(const [x,b] of liste){ const p=z.punkt(l.x+x*c+b*n, l.z-x*n+b*c, luft); if(p) return {...p, w:Math.atan2(ziel.x-p.x,ziel.z-p.z)}; } return null; }
 /* Wo sie zum Füllen steht und wohin sie danach zur Seite geht, damit er an den Napf kommt. In Koordinaten der Näpfe: vorne ist +z */
 /* sw: Blickrichtung der Kamera. Zur Seite geht sie lieber so, dass sie ihn beim Fressen nicht verdeckt */
 export function napfPlaetze(z, l, art, sw=0){ const a=art==='fressen'?-NAPF:NAPF, s=Math.sign(a), c=Math.cos(l.w), n=Math.sin(l.w), welt=(x,b)=>({x:l.x+x*c+b*n, z:l.z-x*n+b*c}), napf=welt(a,0);
-  const such=(liste,luft)=>{ for(const [x,b] of liste){ const o=welt(x,b), p=z.punkt(o.x,o.z,luft); if(p) return {...p, w:Math.atan2(napf.x-p.x,napf.z-p.z)}; } return null; };
+  const such=(liste,luft)=>davor(z,l,napf,liste,luft);
   const er=welt(a,0.62), verdeckt=([x,b])=>{ const o=welt(x,b), dx=er.x-o.x, dz=er.z-o.z; return -(dx*Math.sin(sw)+dz*Math.cos(sw))/Math.hypot(dx,dz)>0.7?1:0; }, seiten=[[a+s*0.72,0.78],[a+s*0.80,1.05],[a-s*0.90,0.80],[a-s*0.90,1.10],[a+s*0.7,1.4],[a-s*0.7,1.45]].map(q=>[verdeckt(q),q]).sort((p,q)=>p[0]-q[0]).map(q=>q[1]);
   return {napf, steh:such([[a,0.56],[a-s*0.2,0.58],[a+s*0.25,0.58],[a,0.70]],0.09), weg:such(seiten,0.13)}; }
 

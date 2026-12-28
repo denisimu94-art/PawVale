@@ -1,5 +1,6 @@
 # Prüft PawVale ohne Bildschirm.  python3 tools/pruefen.py          Türen, Knöpfe, Spielzeug, Eigenleben, Zufallslauf
 #                                 python3 tools/pruefen.py streicheln   nur Streicheln und Kuscheln
+#                                 python3 tools/pruefen.py leckerli nur Leckerli, Übelkeit, Wegwischen und Schlafen
 #                                 python3 tools/pruefen.py laden    nur Katalog, Näpfe und die Rechnung, wie lange Münzen und Futter reichen
 #                                 python3 tools/pruefen.py bilder   Übersichtsbild je Zimmer nach tools/bilder/
 import asyncio, json, pathlib, sys
@@ -7,7 +8,7 @@ from playwright.async_api import async_playwright
 from browser import starte, png, W
 
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
- const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND;
+ const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND, wach=()=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; };      // ausgeschlafen: sonst legt er sich irgendwann richtig hin und macht nichts anderes mehr
  for(const r of ['wohnen','kueche','schlaf','bad']) { s.baue(r); s.lichtFertig(s.zimmerAlle[r]); }
  const innen=(r,p,m=0)=>s.zimmerAlle[r].hindernisse.some(h=>{ const x=p.x-h.x, z=p.z-h.z; return h.r!==undefined?Math.hypot(x,z)<h.r+m:Math.abs(x*h.c-z*h.s)<h.hx+m&&Math.abs(x*h.s+z*h.c)<h.hz+m; });
  let wo='', lx=H.x, lz=H.z, lo=H.ort;
@@ -19,15 +20,15 @@ PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],
  for(const r of Object.keys(s.zimmerAlle)) for(const t of s.zimmerAlle[r].tueren){ s.betrete(r); const [nx,nz]=t.n; s.ich.x=t.x-nx*1.4; s.ich.z=t.z-nz*1.4; s.sicht.w=Math.atan2(-nx,-nz); k('KeyW','keydown'); let j=0; while(s.ort===r&&j<240){lauf(1);j++} lauf(60); k('KeyW','keyup'); lauf(8); aus.tueren.push(r+'->'+s.ort); if(s.ort!==t.nach) f('Tür '+r+'->'+t.nach+' geht nicht'); }
  wo='Verhalten'; // jedes Verhalten in jedem Zimmer
  for(const r of Object.keys(s.zimmerAlle)){ s.betrete(r); const sp=s.zimmerAlle[r].spawns?.kueche||s.zimmerAlle[r].spawn; s.ich.x=sp.x; s.ich.z=sp.z; lauf(5);
-   for(const v of ['umschauen','sitzen','schnueffeln','schuetteln','strecken','schwanzjagen','flitzen','ausruhen','schlafen','trinken','fressen','zuDir','folgen','fenster']){ if(['trinken','fressen'].includes(v)&&r!=='wohnen'&&r!=='bad') continue; s.hunde.mach(v); let n=0; lauf(1); while(s.hunde.name===v&&n<60*110){ lauf(20); n+=20; } (aus.verhalten[v]??=[]).push(Math.round(n/60)); if(n>=60*110) f(v+' hört nicht auf in '+r); } }
+   for(const v of ['umschauen','sitzen','schnueffeln','schuetteln','strecken','schwanzjagen','flitzen','ausruhen','schlafen','trinken','fressen','zuDir','folgen','fenster']){ if(['trinken','fressen'].includes(v)&&r!=='wohnen'&&r!=='bad') continue; wach(); s.hunde.mach(v); let n=0; lauf(1); while(s.hunde.name===v&&n<60*110){ lauf(20); n+=20; } (aus.verhalten[v]??=[]).push(Math.round(n/60)); if(n>=60*110) f(v+' hört nicht auf in '+r); } }
  wo='Knöpfe'; // keine Knopfspalte mehr: Rufen liegt im Pfoten-Menü, Sitz und Pfote im Hund-Menü
  if(document.getElementById('stick')) f('Joystick ist noch da'); if(document.getElementById('tun')) f('Knopfspalte ist noch da');
- for(const r of Object.keys(s.zimmerAlle)){ s.betrete(r); lauf(5); document.getElementById('pfotenknopf').click(); document.getElementById('rufen').click(); if(!document.getElementById('pfoten').hidden) f('Pfoten-Menü bleibt nach Rufen offen');
+ for(const r of Object.keys(s.zimmerAlle)){ wach(); s.betrete(r); lauf(5); document.getElementById('pfotenknopf').click(); document.getElementById('rufen').click(); if(!document.getElementById('pfoten').hidden) f('Pfoten-Menü bleibt nach Rufen offen');
    for(let n=0;n<900&&!(s.hunde.da&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<1.6);n+=20) lauf(20);      // nach ein paar Sekunden bei dir darf er wieder losziehen
    if(!s.hunde.da){ f('Rufen klappt nicht in '+r+' '+[s.hunde.name,H.ort,H.x.toFixed(2),H.z.toFixed(2),H.y.toFixed(2),!!H.platz,s.ich.x.toFixed(2),s.ich.z.toFixed(2)].join(' ')); continue }
    if(s.hunde.name!=='sitz') s.hunde.druck('sitz'); lauf(400); s.hunde.druck('pfote'); lauf(200); if(s.hunde.name!=='sitz'&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<3.3) f('Sitz klappt nicht in '+r); }
  wo='Spielzeug'; // herausholen, werfen, bringen, liegen lassen, aufheben, wegräumen
- for(const id in s.spielzeug.D){ const t=s.spielzeug.D[id]; s.betrete('wohnen'); s.ich.x=1.6; s.ich.z=1.3; s.ich.w=-1.2; s.hunde.mach('folgen'); let n=0; while((H.ort!=='wohnen'||Math.hypot(H.x-s.ich.x,H.z-s.ich.z)>1.6)&&n<60*40){ lauf(20); n+=20; }
+ for(const id in s.spielzeug.D){ const t=s.spielzeug.D[id]; wach(); s.betrete('wohnen'); s.ich.x=1.6; s.ich.z=1.3; s.ich.w=-1.2; s.hunde.mach('folgen'); let n=0; while((H.ort!=='wohnen'||Math.hypot(H.x-s.ich.x,H.z-s.ich.z)>1.6)&&n<60*40){ lauf(20); n+=20; }
    s.spielzeug.tippKiste(); document.querySelector(`#kiste [data-nimm=${id}]`).click(); if(t.wo!=='hand') f(id+' nicht in der Hand'); lauf(150); if(s.hunde.name!=='erwartung') f(id+': Hund freut sich nicht ('+s.hunde.name+')');
    { const w=s.spielzeug.wurf(); if(w) s.spielzeug.beimWurf?.(w); } lauf(30); let maul=false; n=0; while(n<60*40&&(s.hunde.name==='bringen'||n<60)){ lauf(5); n+=5; if(t.wo==='maul') maul=true; } lauf(60); if(!maul) f(id+' wurde nicht geholt'); if(t.wo!=='raum'&&s.hunde.name!=='spielen') f(id+' liegt nicht im Zimmer: '+t.wo); if(innen(t.ort,t,-0.02)) f(id+' liegt in Möbeln');
    aus.spielzeug.push(id+' '+Math.round(n/60)+'s, liegt '+Math.hypot(t.x-s.ich.x,t.z-s.ich.z).toFixed(1)+' m von dir'); s.hunde.mach('spielen'); lauf(60*25); s.hunde.mach('sitzen'); lauf(60); if(t.wo==='raum'){ s.betrete(t.ort); s.ich.x=t.x; s.ich.z=t.z; s.spielzeug.tippSpielzeug(id); if(t.wo!=='hand') f(id+' lässt sich nicht aufheben'); s.betrete('wohnen'); s.ich.x=2.9; s.ich.z=0.4; lauf(5); s.spielzeug.tippKiste(); lauf(90); if(t.wo!=='kiste') f(id+' nicht weggeräumt: '+t.wo); } }
@@ -52,7 +53,7 @@ async def beruehrung(pg):
     async def stell(ort, x, z, w=0.3, h=0.6, d=6.9):
         await js('([o,x,z,w,h,d])=>{const s=__spiel; s.betrete(o); s.ich.x=x; s.ich.z=z; s.sicht.w=w; s.sicht.h=h; s.sicht.d=d; s.ziel.set(x,0.8,z)}', [ort,x,z,w,h,d]); await lauf(60)
     async def hund(ort, x, z):
-        await js('([o,x,z])=>{const s=__spiel,H=s.HUND; H.ort=o; H.x=x; H.z=z; H.y=0.022; H.platz=null; s.hunde.mach("sitzen")}', [ort,x,z]); await lauf(90)
+        await js('([o,x,z])=>{const s=__spiel,H=s.HUND; Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; H.ort=o; H.x=x; H.z=z; H.y=0.022; H.platz=null; s.hunde.mach("sitzen")}', [ort,x,z]); await lauf(90)
     async def tippe(x, y, z):
         u,v = await js('([x,y,z])=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=new __THREE.Vector3(x,y,z).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}', [x,y,z])
         ok(0<u<390 and 0<v<780, f'Ziel nicht im Bild: {x} {y} {z} -> {u:.0f} {v:.0f}'); await pg.wait_for_timeout(380); await pg.touchscreen.tap(u, v); await lauf(2)
@@ -97,16 +98,24 @@ async def beruehrung(pg):
     # Hund antippen: Menü, noch nicht Gebautes, Sitz und Pfote (ohne Knopf), Ansehen, Zurück
     await stell('wohnen', 0.2, 1.4); await hund('wohnen', 1.2, 0.2); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30)
     H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1]); ok(await pg.is_visible('#hundmenu'), 'Hund-Menü geht nicht auf')
-    ok(await js('[...document.querySelectorAll("#hundmenu button")].map(b=>b.dataset.tun).join()')=='streicheln,trainieren,ansehen', 'falsche Knöpfe im Hund-Menü')
+    ok(await js('[...document.querySelectorAll("#hundmenu button")].map(b=>b.hidden?"":b.dataset.tun).filter(Boolean).join()')=='streicheln,trainieren,ansehen', 'falsche Knöpfe im Hund-Menü')
     for n in ['trainieren']:
         await knopf(n); ok(not await pg.is_visible('#hundmenu') and 'kommt bald' in await pg.inner_text('#meldung'), n+' sagt nicht „kommt bald“')
         H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1])
     await js('()=>__spiel.hunde.druck("sitz")'); await lauf(90); ok(await js('__spiel.hunde.name')=='sitz', 'Sitz klappt nicht mehr'); await js('()=>__spiel.hunde.druck("pfote")'); await lauf(60)
     await knopf('ansehen'); ok(await js('__spiel.nah') and await pg.is_visible('#hundknopf'), 'Ansehen geht nicht')
     await pg.tap('#hundknopf'); await lauf(30); ok(not await js('__spiel.nah'), 'Zurück geht nicht')
-    # Radio an und aus
-    await stell('wohnen', -0.5, 1.9); await hund('wohnen', 2.5, -1.5); await tippe(-2.34,0.56,1.76); await lauf(400); ok(await js('__spiel.radio.an'), 'Radio geht nicht an'); info['ton']=await js('__spiel.radio.ton'); ok(info['ton']=='running', 'kein Ton'); await pg.wait_for_timeout(1500); ok(await js('__spiel.radio.laeuft && __spiel.radio.zeit>0.5'), 'der Song läuft nicht')
-    await tippe(-2.34,0.56,1.76); await lauf(60); await pg.wait_for_timeout(700); ok(not await js('__spiel.radio.an||__spiel.radio.laeuft'), 'Radio geht nicht aus')
+    # Radio: antippen öffnet das Menü, Song aussuchen, sie geht hin und schaltet ein; wechseln und ausschalten
+    async def radio(): await tippe(-2.34,0.56,1.76)
+    async def song(id): await pg.wait_for_timeout(420); await pg.tap(f'#radiomenu [data-song={id}]')
+    await stell('wohnen', -0.5, 1.9); await hund('wohnen', 2.5, -1.5); await radio(); ok(await pg.is_visible('#radiomenu') and not await js('__spiel.radio.an||!!__spiel.gang'), 'Radio antippen öffnet kein Menü')
+    ok(await js('[...document.querySelectorAll("#radiomenu span")].map(b=>b.textContent).join()')=='Sunlight on the Rug,Sunlight on the Hearth,The View from the Window', 'falsche Songs im Radio'); b=await pg.locator('#radiomenu').bounding_box(); ok(b['x']>=0 and b['x']+b['width']<=390 and b['y']>=0 and b['y']+b['height']<=780, f'Radio-Menü ragt aus dem Bild: {b}')
+    await radio(); ok(not await pg.is_visible('#radiomenu'), 'nochmal antippen schließt das Radio-Menü nicht'); await radio(); await finger('touchStart', (0,300,700)); await finger('touchEnd'); ok(not await pg.is_visible('#radiomenu'), 'danebentippen schließt das Radio-Menü nicht')
+    zeiten={}
+    for id,datei in (('hearth','sunlight_on_the_hearth'),('window','the_view_from_the_window'),('rug','sunlight_on_the_rug')):
+        await radio(); await song(id); await lauf(400); ok(await js('__spiel.radio.an&&__spiel.radio.lied')==id and datei in await js('__spiel.radio.datei'), f'{id} wird nicht gespielt'); await pg.wait_for_timeout(1500); zeiten[id]=await js('__spiel.radio.laeuft&&__spiel.radio.zeit'); ok(zeiten[id]>0.5, f'{id} läuft nicht: {zeiten[id]}')
+    info['ton']=await js('__spiel.radio.ton'); ok(info['ton']=='running', 'kein Ton'); await radio(); ok(await js('[...document.querySelectorAll("#radiomenu [aria-pressed=true]")].map(b=>b.dataset.song).join()')=='rug', 'der laufende Song ist nicht markiert')
+    await song('rug'); await lauf(400); await pg.wait_for_timeout(700); ok(not await js('__spiel.radio.an||__spiel.radio.laeuft'), 'Radio geht nicht aus')
     # Sofa: Hund liegt drauf, sie setzt sich, er springt runter und bleibt unten
     await stell('wohnen', -1.4, 1.6, 1.4); await hund('wohnen', -2.6, -1.0); await js('()=>__spiel.hunde.mach("schlafen","sofa")'); await lauf(600)
     await tippe(-3.9,0.6,2.7); await lauf(660); z=await js('()=>({l:__spiel.lage?.art, p:__spiel.HUND.platz?.art||null, f:[__spiel.figur.objekt.position.x,__spiel.figur.objekt.position.z]})')
@@ -142,10 +151,10 @@ async def beruehrung(pg):
     return info, fehler
 
 ZIMMER = '()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtFertig(__spiel.baue(r))}'
-UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, ORTE=Object.keys(Z), aus={}, fehler=[], f=x=>{ if(fehler.length<30) fehler.push(x) }; window.__ohneBild=1; let zz=5; const zuf=()=>(zz=zz*16807%2147483647)/2147483647;
+UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, ORTE=Object.keys(Z), aus={}, fehler=[], f=x=>{ if(fehler.length<30) fehler.push(x) }; window.__ohneBild=1; let zz=1+(Math.random()*1e6|0); aus.saat=zz; const zuf=()=>(zz=zz*16807%2147483647)/2147483647;
  const lauf=n=>{ for(let i=0;i<n;i++) s.bildschritt(1/60); }, setz=(id,l)=>{ const q=m.alle[id], alt=m.ortVon(q); q.lage=l; m.setze(q); for(const o of new Set([alt,m.ortVon(q)])) if(o) m.ordne(Z[o]); };
  for(const q of m.liste){ const w=m.passt(q,q.lage); if(w) f('Anfangsplatz passt nicht: '+q.id+' '+w); }
- let gesessen=0, gezogen=0; const setzen=(o,q,abbruch=0)=>{ const n=q.id+' in '+o, z=Z[o], im=()=>z.hindernisse.some(h=>m.abstand(h,s.ich.x,s.ich.z)<0.2), F=()=>s.figur.objekt.position; s.betrete(o); H.ort=ORTE.find(k=>k!==o); H.platz=null; H.y=0.022; s.hunde.mach('sitzen'); s.HUND.w=0; const sp=z.punkt(z.spawn.x,z.spawn.z,2); s.ich.x=sp.x; s.ich.z=sp.z; s.setzHin(q);
+ let gesessen=0, gezogen=0; const setzen=(o,q,abbruch=0)=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; const n=q.id+' in '+o, z=Z[o], im=()=>z.hindernisse.some(h=>m.abstand(h,s.ich.x,s.ich.z)<0.2), F=()=>s.figur.objekt.position; s.betrete(o); H.ort=ORTE.find(k=>k!==o); H.platz=null; H.y=0.022; s.hunde.mach('sitzen'); s.HUND.w=0; const sp=z.punkt(z.spawn.x,z.spawn.z,2); s.ich.x=sp.x; s.ich.z=sp.z; s.setzHin(q);
    let i=0; while(!s.lage&&i++<60*25) lauf(1); if(!s.lage){ f('kommt nicht hin: '+n); return; } let lx=F().x, lz=F().z, sprung=0; const schau=k=>{ for(let j=0;j<k;j++){ lauf(1); sprung=Math.max(sprung,Math.hypot(F().x-lx,F().z-lz)); lx=F().x; lz=F().z; } };
    schau(abbruch?abbruch*60|0:60*7); if(!abbruch){ gesessen++; if(q.ziehen) gezogen++; if(Math.hypot(F().x-q.pose.x,F().z-q.pose.z)>0.03) f('sitzt daneben: '+n+' '+Math.hypot(F().x-q.pose.x,F().z-q.pose.z).toFixed(2)); }
    s.joy.y=-0.6; schau(3); s.joy.y=0; schau(60*3); if(s.stuhl||s.lage) f('steht nicht auf: '+n); if(im()) f('steht danach im Möbel: '+n); if(sprung>0.09) f('springt beim Setzen: '+n+' '+sprung.toFixed(2)); const g=q.s.g.position; if(Math.hypot(g.x-q.s.lage.x,g.z-q.s.lage.z)>0.001) f('Stuhl steht woanders: '+n); };
@@ -154,11 +163,11 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
  const start=Object.fromEntries(m.liste.map(q=>[q.id,{...q.lage}]));
  for(const w of [0,0.6,Math.PI,-2.2]){ const l=m.naechste(m.alle.sofa,{ort:'wohnen',x:1.6,z:0.2,w},1.5); if(!l){ f('Sofa passt nicht bei '+w); continue; } setz('sofa',l); s.betrete('wohnen'); s.ich.x=-1; s.ich.z=-1.2; const q=Z.wohnen.tipp.find(t=>t.id==='sofa'); if(!q.pose){ f('Sofa ohne Sitzplatz bei '+w); continue; }
    const dx=q.pose.x-l.x, dz=q.pose.z-l.z, a=dx*Math.cos(l.w)-dz*Math.sin(l.w), b=dx*Math.sin(l.w)+dz*Math.cos(l.w); if(Math.abs(b-0.33)>0.01||Math.abs(a)>0.7) f('Sitzstelle falsch '+a+' '+b);
-   H.ort='wohnen'; H.x=-0.5; H.z=-2; H.y=0.022; H.platz=null; s.hunde.mach('schlafen','sofa'); lauf(60*14); if(H.platz?.id!=='sofa'||m.abstand(m.formen(m.alle.sofa)[0],H.x,H.z)>-0.1) f('Hund kommt nicht aufs Sofa bei '+w+' '+s.hunde.name+' '+H.x.toFixed(2)+' '+H.z.toFixed(2)); }
+   H.ort='wohnen'; H.x=-0.5; H.z=-2; H.y=0.022; H.platz=null; Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; s.hunde.mach('schlafen','sofa'); lauf(60*14); if(H.platz?.id!=='sofa'||m.abstand(m.formen(m.alle.sofa)[0],H.x,H.z)>-0.1) f('Hund kommt nicht aufs Sofa bei '+w+' '+s.hunde.name+' '+H.x.toFixed(2)+' '+H.z.toFixed(2)); }
  // Bett mit der linken Seite an der Wand: sie steigt rechts ein
  setz('nachttisch2',{lager:true}); setz('hundebett',{lager:true}); setz('pokalregal',{lager:true}); setz('bett',m.klemme(m.alle.bett,{ort:'schlaf',x:-3,z:-1.77,w:0})); { const q=Z.schlaf.tipp.find(t=>t.id==='bett'); if(!q.kante||q.kante.x<m.alle.bett.lage.x) f('Bett: nimmt nicht die freie Seite '+JSON.stringify(q.kante)); }
  // Näpfe ins Wohnzimmer: er findet sie, und sie dürfen nicht ins Lager
- const n=m.naechste(m.alle.naepfe,{ort:'wohnen',x:3.9,z:-3.2,w:-Math.PI/2},2); setz('naepfe',n); H.ort='schlaf'; H.x=1; H.z=0.5; H.platz=null; H.y=0.022; s.stand.hund.zustand.durst=0.9; s.hunde.mach('trinken'); lauf(1); let am=9; for(let i=0;i<60*40&&s.hunde.name==='trinken';i++){ lauf(1); if(H.ort==='wohnen') am=Math.min(am,Math.hypot(H.x-n.x,H.z-n.z)); } if(s.stand.hund.zustand.durst>0.3||am>0.6) f('findet die Näpfe im Wohnzimmer nicht '+am.toFixed(2)); if(!m.alle.naepfe.d.bleibt) f('Näpfe dürfen ins Lager');
+ const n=m.naechste(m.alle.naepfe,{ort:'wohnen',x:3.9,z:-3.2,w:-Math.PI/2},2); setz('naepfe',n); H.ort='schlaf'; H.x=1; H.z=0.5; H.platz=null; H.y=0.022; s.stand.hund.zustand.durst=0.9; Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; s.hunde.mach('trinken'); lauf(1); let am=9; for(let i=0;i<60*40&&s.hunde.name==='trinken';i++){ lauf(1); if(H.ort==='wohnen') am=Math.min(am,Math.hypot(H.x-n.x,H.z-n.z)); } if(s.stand.hund.zustand.durst>0.3||am>0.6) f('findet die Näpfe im Wohnzimmer nicht '+am.toFixed(2)); if(!m.alle.naepfe.d.bleibt) f('Näpfe dürfen ins Lager');
  // Türen und Wege bleiben frei
  for(const [o,x,z] of [['wohnen',4.2,-1.72],['wohnen',0,-3.5],['kueche',-2.8,1.55],['schlaf',2.8,1.35]]) if(!m.passt(m.alle.kleiderschrank,{ort:o,x,z,w:0})) f('Schrank darf vor die Tür in '+o);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>m.ordne(Z[o]));
@@ -230,7 +239,7 @@ async def pinseln(pg):      # der Pinsel-Modus mit echten Fingern
 
 async def gegenlaufen(pg):      # der Hund lässt sich nicht schieben: sie läuft um ihn herum, und wenn das nicht geht, macht er Platz
     return await pg.evaluate('''()=>{ window.__ohneBild=1; const s=__spiel, H=s.HUND, m=s.moebel, fehler=[], info={}, f=x=>{ if(fehler.length<12) fehler.push('Gegenlaufen: '+x) }; for(const r of ["wohnen","kueche","schlaf","bad"]){ s.baue(r); s.lichtFertig(s.zimmerAlle[r]); }
-      const nah=()=>{ const S=Math.sin(H.w), C=Math.cos(H.w), t=Math.max(-0.24,Math.min(0.24,(s.ich.x-H.x)*S+(s.ich.z-H.z)*C)); return Math.hypot(s.ich.x-H.x-S*t,s.ich.z-H.z-C*t); }, still=()=>{ s.hunde.mach('sitzen'); s.bildschritt(0.001); s.hunde.gen=(function*(){ while(true) yield; })(); };
+      const nah=()=>{ const S=Math.sin(H.w), C=Math.cos(H.w), t=Math.max(-0.24,Math.min(0.24,(s.ich.x-H.x)*S+(s.ich.z-H.z)*C)); return Math.hypot(s.ich.x-H.x-S*t,s.ich.z-H.z-C*t); }, still=()=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; s.hunde.mach('sitzen'); s.bildschritt(0.001); s.hunde.gen=(function*(){ while(true) yield; })(); };
       const z=s.zimmerAlle.wohnen, luft=(x,y,r)=>!z.hindernisse.some(h=>m.abstand(h,x,y)<r)&&Math.abs(x)<z.B-r&&Math.abs(y)<z.T-r; let platz=null; for(let x=-2;x<=2.5&&!platz;x+=0.25) for(let y=-2;y<=2;y+=0.25) if(luft(x,y,1.25)){ platz=[x,y]; break; } if(!platz){ f('kein freier Platz im Wohnzimmer'); return [info,fehler]; }
       let zahl=0, vorbei=0; s.betrete('wohnen'); for(const w of [0,0.8,2.1,-1.3]) for(let i=0;i<8;i++) for(const druck of [0.35,1]) for(const quer of [0,0.12]){ const a=i/8*Math.PI*2, dx=Math.sin(a), dy=Math.cos(a); if(![-1.5,-1,1,1.5].every(k=>luft(platz[0]+dx*k,platz[1]+dy*k,0.32))) continue; zahl++;
         Object.assign(H,{ort:'wohnen',x:platz[0],z:platz[1],y:0.022,w,platz:null}); s.ich.x=platz[0]-dx*1.5+dy*quer; s.ich.z=platz[1]-dy*1.5-dx*quer; s.ich.w=a; still(); const x0=H.x, z0=H.z; s.sicht.w=a+Math.PI; s.joy.x=0; s.joy.y=-druck; let eng=9, sprung=0, weit=0, lx=s.ich.x, lz=s.ich.z;
@@ -255,7 +264,7 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
         await finger('touchStart', p)
         for i in range(int(sek*20)): await finger('touchMove', (p[0]+(9 if i%2 else -9), p[1]+(4 if i%4<2 else -4))); await lauf(3)
         await finger('touchEnd'); return True
-    async def stell(ort, ich, hund, was='sitzen'): await js('([o,[x,z],[a,b],w])=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.betrete(o); s.ich.x=x; s.ich.z=z; s.ziel.set(x,0.8,z); Object.assign(s.sicht,{w:0.3,h:0.6,d:6}); Object.assign(H,{ort:o,x:a,z:b,y:0.022,platz:null}); Object.assign(s.stand.hund.zustand,{durst:0.1,hunger:0.1,energie:0.9}); s.stand.hund.schmuse.satt=0; s.hunde.mach(w)}', [ort,ich,hund,was]); await lauf(30)
+    async def stell(ort, ich, hund, was='sitzen'): await js('([o,[x,z],[a,b],w])=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.betrete(o); s.ich.x=x; s.ich.z=z; s.ziel.set(x,0.8,z); Object.assign(s.sicht,{w:0.3,h:0.6,d:6}); Object.assign(H,{ort:o,x:a,z:b,y:0.022,platz:null}); Object.assign(s.stand.hund.zustand,{durst:0.1,hunger:0.1}); Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; s.stand.hund.schmuse.satt=0; s.hunde.mach(w)}', [ort,ich,hund,was]); await lauf(30)
     async def beginne(wo, viaMenue=False):
         if viaMenue:
             u=await js('()=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=new __THREE.Vector3(s.HUND.x,0.3,s.HUND.z).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}'); await pg.touchscreen.tap(*u); await lauf(2); await pg.wait_for_timeout(420); await pg.tap('#hundmenu [data-tun=streicheln]')
@@ -368,7 +377,7 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
             if await js('__spiel.hunde.text')=='kuschelt mit dir': break
         await lauf(200); return await js('id=>{const s=__spiel,H=s.HUND,F=s.figur.objekt.position,k=s.welpe.K.kopf.getWorldPosition(new __THREE.Vector3()), r=s.moebel.formen(s.moebel.alle[id])[0]; return {n:s.hunde.name, platz:H.platz?.id, lage:s.lage?.id, y:H.y, kopf:Math.hypot(k.x-F.x,k.z-F.z), d:Math.hypot(H.x-F.x,H.z-F.z), drauf:s.moebel.abstand(r,H.x,H.z), hand:Math.min(...["L","R"].map(q=>s.figur.K["hand"+q].getWorldPosition(new __THREE.Vector3()).distanceTo(k)))}}', id)
     for id,zi,hu in (('sofa','wohnen','wohnen'),('sofa','wohnen','bad'),('bett','schlaf','schlaf'),('bett','schlaf','kueche')):
-        await js('()=>__spiel.nahAn(false)'); await js('([id,zi,hu])=>{const s=__spiel,H=s.HUND,p=s.zimmerAlle[zi].punkt(0.6,1.2,3),q=s.zimmerAlle[hu].punkt(1.5,1.0,4); s.betrete(zi); s.ich.x=p.x; s.ich.z=p.z; Object.assign(H,{ort:hu,x:q.x,z:q.z,platz:null,y:0.022}); Object.assign(s.stand.hund.zustand,{durst:0.1,hunger:0.1,energie:0.9}); s.hunde.mach("sitzen"); s.setzHin(s.zimmerAlle[zi].tipp.find(t=>t.id===id))}', [id,zi,hu])
+        await js('()=>__spiel.nahAn(false)'); await js('([id,zi,hu])=>{const s=__spiel,H=s.HUND,p=s.zimmerAlle[zi].punkt(0.6,1.2,3),q=s.zimmerAlle[hu].punkt(1.5,1.0,4); s.betrete(zi); s.ich.x=p.x; s.ich.z=p.z; Object.assign(H,{ort:hu,x:q.x,z:q.z,platz:null,y:0.022}); Object.assign(s.stand.hund.zustand,{durst:0.1,hunger:0.1}); Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; s.hunde.mach("sitzen"); s.setzHin(s.zimmerAlle[zi].tipp.find(t=>t.id===id))}', [id,zi,hu])
         for i in range(150):
             await lauf(10)
             if await js('__spiel.lage?.id')==id: break
@@ -402,7 +411,7 @@ async def laden(pg):      # Katalog und Näpfe mit echten Fingern
         if not b: fehler.append('Laden: '+t)
     async def tipp(id, x, y, z=0):      # Stelle auf einem Möbel, in dessen Koordinaten
         q=await js('([id,x,y,z])=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=s.moebel.alle[id].g.localToWorld(new __THREE.Vector3(x,y,z)).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}', [id,x,y,z]); ok(0<q[0]<390 and 0<q[1]<780, f'{id} nicht im Bild'); await pg.wait_for_timeout(380); await pg.touchscreen.tap(*q); await lauf(2)
-    async def stell(ort, ich, sicht, hort, hund, was='sitzen'): await js('([o,i,v,h,p,w])=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.betrete(o); const a=s.zimmerAlle[o].punkt(...i,3), b=s.zimmerAlle[h].punkt(...p,3); s.ich.x=a.x; s.ich.z=a.z; s.ziel.set(a.x,0.8,a.z); Object.assign(s.sicht,v); Object.assign(H,{ort:h,x:b.x,z:b.z,y:0.022,platz:null}); s.hunde.mach(w)}', [ort,ich,sicht,hort,hund,was]); await lauf(20)
+    async def stell(ort, ich, sicht, hort, hund, was='sitzen'): await js('([o,i,v,h,p,w])=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.betrete(o); const a=s.zimmerAlle[o].punkt(...i,3), b=s.zimmerAlle[h].punkt(...p,3); s.ich.x=a.x; s.ich.z=a.z; s.ziel.set(a.x,0.8,a.z); Object.assign(s.sicht,v); Object.assign(H,{ort:h,x:b.x,z:b.z,y:0.022,platz:null}); Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; s.hunde.mach(w)}', [ort,ich,sicht,hort,hund,was]); await lauf(20)
     async def bis(f, sek):
         for i in range(int(sek*6)):
             if await js(f): return True
@@ -428,14 +437,14 @@ async def laden(pg):      # Katalog und Näpfe mit echten Fingern
 
     # Futternapf: Kreise für das, was da ist, dann füttern. Der Hund kommt aus einem anderen Zimmer
     await setz({'z':{'hunger':0.6,'durst':0.1,'laune':0.5,'energie':0.9},'n':{'futter':'basis','menge':0,'wasser':1}}); await stell('kueche', (-1.0,0.9), KUECHE, 'schlaf', (1,1)); await tipp('naepfe',-0.26,0.15); ok(await js('[...document.querySelectorAll("#napfmenu button")].map(b=>b.getAttribute("aria-label")+(b.querySelector("b")?.textContent||"")).join()')=='Trockenfutter,Dosenfutter2,Festmahl1,Nachkaufen', 'falsche Auswahl am Napf: '+await js('document.getElementById("napfmenu").innerHTML.length+""')); b=await pg.locator('#napfmenu').bounding_box(); ok(b['x']>=0 and b['x']+b['width']<=390, 'Napf-Menü ragt aus dem Bild')
-    await tipp('naepfe',-0.26,0.15); ok(not await pg.is_visible('#napfmenu'), 'nochmal antippen schließt das Napf-Menü nicht'); await tipp('naepfe',-0.26,0.15); await pg.wait_for_timeout(420); v=await zust(); await pg.tap('#napfmenu [data-futter=dose]')
+    await tipp('naepfe',-0.26,0.15); ok(not await pg.is_visible('#napfmenu'), 'nochmal antippen schließt das Napf-Menü nicht'); await tipp('naepfe',-0.26,0.15); await pg.wait_for_timeout(420); v=await zust(); await pg.tap('#napfmenu [data-sorte=dose]')
     ok(await bis('!!__spiel.schenk.an',12), 'sie geht nicht zum Napf'); ok(await bis('__spiel.stand.haus.napf.menge===1',4) and (await napf())['futter']=='dose' and await hat('dose')==1, f'Napf wird nicht voll: {await napf()}'); ok(await bis('__spiel.hunde.name==="fressen"',4), 'er kommt nicht zum Fressen'); await lauf(60)
     ok(await bis('__spiel.hunde.text==="frisst"',40), 'er findet den Napf nicht'); d=await js('()=>{const s=__spiel,q=s.moebel.alle.naepfe.g.localToWorld(new __THREE.Vector3(-0.26,0,0)); return [Math.hypot(s.HUND.x-q.x,s.HUND.z-q.z), s.HUND.ort]}'); ok(d[1]=='kueche' and d[0]<0.7, f'frisst nicht am Napf: {d}')
     v2=await js('()=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=s.moebel.alle.naepfe.g.localToWorld(new __THREE.Vector3(-0.26,0.15,0)).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}'); ok(0<v2[0]<390 and 0<v2[1]<780, f'der Napf ist nicht im Bild, während er frisst: {v2}')
     await lauf(150); m=await napf(); ok(0.1<m['menge']<0.95, f'Napf wird beim Fressen nicht leerer: {m}'); ok(await js('__spiel.moebel.alle.naepfe.g.userData.napf.fuell')<0.97, 'man sieht nicht, dass es weniger wird')
     ok(await bis('__spiel.stand.haus.napf.menge===0',12), 'frisst nicht auf'); z=await zust(); ok(z['hunger']<0.02 and v['laune']+0.02<z['laune']<v['laune']+0.1 and await js('__spiel.stand.hund.mahl')=='dose', f'Dosenfutter wirkt falsch: {v} {z}')
     # gestört beim Fressen: der Rest bleibt, er holt ihn sich später
-    await setz({'z':{'hunger':0.7},'n':{'futter':'basis','menge':0}}); await lauf(60*5); await js('()=>__spiel.fuelle("fressen","basis")'); ok(await bis('__spiel.hunde.text==="frisst"&&__spiel.stand.haus.napf.menge<0.8',30), 'zweites Füttern geht nicht'); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30); m=await napf(); z=await zust(); ok(m['menge']>0.3 and z['hunger']>0.2, f'gestört, aber trotzdem satt: {m} {z}'); ok(await bis('__spiel.stand.haus.napf.menge===0',60) and (await zust())['hunger']<0.03, 'holt sich den Rest nicht')
+    await bis('__spiel.hunde.text!=="frisst"',5); await setz({'z':{'hunger':0.7},'n':{'futter':'basis','menge':0}}); await lauf(60*5); await js('()=>__spiel.fuelle("fressen","basis")'); ok(await bis('__spiel.hunde.text==="frisst"&&__spiel.stand.haus.napf.menge<0.8',30), 'zweites Füttern geht nicht'); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30); m=await napf(); z=await zust(); ok(m['menge']>0.3 and z['hunger']>0.2, f'gestört, aber trotzdem satt: {m} {z}'); ok(await bis('__spiel.stand.haus.napf.menge===0',60) and (await zust())['hunger']<0.03, 'holt sich den Rest nicht')
     # satt: er lässt es stehen und frisst später von selbst
     await setz({'z':{'hunger':0.05}}); await lauf(60*4); await js('()=>__spiel.fuelle("fressen","festmahl")'); ok(await bis('__spiel.stand.haus.napf.menge===1',12), 'Napf füllen, wenn er satt ist, geht nicht'); await lauf(90); ok('satt' in await pg.inner_text('#meldung') and await js('__spiel.hunde.name')!='fressen', 'frisst, obwohl er satt ist'); await lauf(60*20); ok((await napf())['menge']==1, 'frisst satt weiter')
     await js('()=>__spiel.fuelle("fressen","dose")'); ok(await bis('__spiel.stand.haus.napf.futter==="dose"',14) and await hat('festmahl')==1 and await hat('dose')==0, 'unberührtes Futter kommt nicht zurück in den Vorrat'); await lauf(120); await setz({'z':{'hunger':0.35}}); ok(await bis('__spiel.stand.haus.napf.menge===0',150), 'frisst später nicht von selbst')
@@ -473,6 +482,110 @@ async def laden(pg):      # Katalog und Näpfe mit echten Fingern
     await js('a=>{const h=__spiel.stand.haus,[m,i]=JSON.parse(a); h.muenzen=m; h.inventar=i; Object.assign(h.napf,{futter:"basis",menge:1,wasser:1}); Object.assign(__spiel.stand.hund.zustand,{hunger:0.1,durst:0.1,bindung:0.1,laune:0.6}); __spiel.stand.hund.heute.tag=""; __spiel.stand.hund.mahl="basis"; __spiel.betrete("wohnen"); __spiel.ich.x=0.2; __spiel.ich.z=0.5; __spiel.merke()}', alt)
     return r, fehler
 
+async def leckerli(pg):      # Leckerli geben, Übelkeit, Wegwischen, Nickerchen und Tiefschlaf
+    fehler=[]; info={}; js=pg.evaluate; ZI=['wohnen','kueche','schlaf','bad']
+    async def lauf(n): await js('n=>{window.__ohneBild=1; const s=__spiel,H=s.HUND,m=s.moebel; for(let i=0;i<n;i++){ s.bildschritt(1/60); const z=s.stand.hund.zustand; if(!isFinite(H.x+H.y+H.z+H.w+z.magen+z.energie+z.laune+s.welpe.K.hals.rotation.x)) throw Error("NaN bei "+s.hunde.name); }}', n)
+    def ok(b, t):
+        if not b: fehler.append('Leckerli: '+t)
+    async def bis(f, sek):
+        for i in range(int(sek*6)):
+            if await js(f): return True
+            await lauf(10)
+        return await js(f)
+    async def tipp(x, y, z):
+        q=await js('([x,y,z])=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=new __THREE.Vector3(x,y,z).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}', [x,y,z]); ok(0<q[0]<390 and 0<q[1]<780, f'Ziel nicht im Bild {x} {y} {z}'); await pg.wait_for_timeout(380); await pg.touchscreen.tap(*q); await lauf(2)
+    async def glas(): await tipp(*await js('()=>{const s=__spiel; s.szene.updateMatrixWorld(); return s.moebel.alle.futterschrank.g.localToWorld(new __THREE.Vector3(0.22,0.9,0)).toArray()}'))
+    async def hundTipp(): await tipp(*await js('()=>{const p=__spiel.welpe.objekt.position; return [p.x,p.y+0.2,p.z]}'))
+    async def stell(ort, ich, hort, hund, was='sitzen', sicht={'w':0.75,'h':0.5,'d':5}): await js('([o,i,h,p,w,v])=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.betrete(o); const a=s.zimmerAlle[o].punkt(...i,3), b=s.zimmerAlle[h].punkt(...p,3); s.ich.x=a.x; s.ich.z=a.z; s.ziel.set(a.x,0.8,a.z); Object.assign(s.sicht,v); Object.assign(H,{ort:h,x:b.x,z:b.z,y:0.022,platz:null}); s.hunde.mach(w)}', [ort,ich,hort,hund,was,sicht]); await lauf(20)
+    zust=lambda: js('({...__spiel.stand.hund.zustand})'); setz=lambda d: js('d=>Object.assign(__spiel.stand.hund.zustand,d)', d); vorrat=lambda: js('({...__spiel.stand.haus.inventar.leckerli})'); fleck=lambda: js('__spiel.stand.haus.fleck'); text=lambda: pg.inner_text('#meldung')
+    async def uhr(min): await js('m=>{window.__plus=(window.__plus||0)+m*60000}', min)
+    UHR='()=>{ if(!window.__uhrAlt){ window.__uhrAlt=Date.now.bind(Date); window.__plus=window.__plus||0; Date.now=()=>__uhrAlt()+__plus; } }'
+    async def frisch(): await js(ZIMMER); await js(UHR)
+    await frisch(); alt=await js('JSON.stringify([__spiel.stand.haus.inventar,__spiel.stand.hund.zustand])'); await js('()=>{const h=__spiel.stand.haus; h.inventar.leckerli={}; h.fleck=null; __spiel.stand.hund.schlaf.bis=0}'); GUT={'hunger':0.1,'durst':0.1,'energie':0.9,'laune':0.5,'magen':0}; await setz(GUT)
+
+    # Glas antippen: leer geht es gleich in den Katalog, sonst Kreise wie am Napf
+    await stell('kueche', (-1.4,0.3), 'kueche', (0.6,0.4)); await glas(); ok(await js('__spiel.laden.offen&&document.querySelector("#faecher [aria-pressed=true]").dataset.fach==="leckerli"'), 'leeres Glas öffnet nicht die Leckerli im Katalog'); await js('()=>__spiel.laden.zu()')
+    await js('()=>{__spiel.stand.haus.inventar.leckerli={keks:30,kaese:9,lachs:9}; __spiel.stand.hund.heute.tag=""}'); await glas(); ok(await js('[...document.querySelectorAll("#napfmenu button")].map(b=>b.getAttribute("aria-label")+(b.querySelector("b")?.textContent||"")).join()')=='Hundekeks30,Käsewürfel9,Lachshappen9,Nachkaufen', 'falsche Auswahl am Glas'); v=await zust()
+    await pg.wait_for_timeout(420); await pg.tap('#napfmenu [data-sorte=keks]'); ok(await bis('__spiel.gebe.an',10), 'sie geht nicht zum Glas'); ok(await bis('__spiel.gebe.gegessen',20), 'er bekommt das Leckerli nicht'); z=await zust(); ok((await vorrat())['keks']==29 and abs(z['magen']-0.22)<0.01 and z['laune']>v['laune']+0.02 and 0<z['bindung']-v['bindung']<0.0011, f'Hundekeks wirkt falsch: {v} {z}')
+    # aus einem anderen Zimmer, mit Spielzeug in der Hand
+    await lauf(200); await stell('kueche', (-1.4,0.3), 'schlaf', (1,1)); await js('()=>{__spiel.spielzeug.nimm(__spiel.spielzeug.D.ball); __spiel.leckerli("lachs")}'); ok(await bis('__spiel.gebe.gegessen',35), 'kommt aus dem Schlafzimmer nicht zum Leckerli'); await lauf(30); await js('()=>__spiel.spielzeug.leg()'); await lauf(200)
+    # weggehen: es liegt wieder im Glas
+    n=await vorrat(); await js('()=>__spiel.leckerli("kaese")'); await bis('__spiel.gebe.an&&!__spiel.gebe.holt',10); await js('()=>{__spiel.joy.y=-0.6}'); await lauf(20); await js('()=>{__spiel.joy.y=0}'); await lauf(60); ok(await vorrat()==n and not await js('__spiel.gebe.an'), f'Weggehen kostet ein Leckerli: {n} {await vorrat()}')
+    # Grenzen: auch mit fünfzig Stück am Tag kaum Bindung, und die Laune wird immer zäher
+    r=await js('async()=>{const m=await import("./stand.js"), h=JSON.parse(JSON.stringify(__spiel.stand.hund)); h.heute={tag:"",bindung:{}}; h.zustand.bindung=0.3; h.zustand.laune=0.6; const f=(l,w,b)=>{ h.zustand.laune=Math.min(1,h.zustand.laune+l*Math.min(1,1.3-h.zustand.laune)); m.binde(h,w,b); }; for(let i=0;i<50;i++){ h.zustand.magen=0; m.nascht(h,"lachs",f); } return h.zustand.bindung-0.3}'); ok(0.002<r<0.0041, f'Leckerli bringen zu viel Bindung: {r}')
+    r=await js('async()=>{const m=await import("./stand.js"), w=await import("./waren.js"), aus={}; for(const id in w.LECKERLI){ const h=JSON.parse(JSON.stringify(__spiel.stand.hund)); h.zustand.magen=0; let n=0; while(h.zustand.magen<1&&n<20){ m.nascht(h,id,()=>{}); m.zehrt(h,15); n++; } aus[w.LECKERLI[id].name]=n; } return aus}'); info['übel nach']=r; ok(r=={'Hundekeks':5,'Käsewürfel':4,'Lachshappen':7}, f'übel nach falscher Anzahl: {r}')
+
+    # zu viele: erst flau, dann übel. Der Fleck bleibt, bis er weggewischt ist
+    await setz(GUT); await stell('kueche', (-1.4,0.3), 'kueche', (0.4,0.4)); flau=False
+    for i in range(5):
+        ok(await fleck() is None and (await zust())['magen']<1, f'ihm ist schon nach {i} schlecht'); await bis('!__spiel.gebe.an',5); await js('()=>__spiel.leckerli("keks")'); ok(await bis('__spiel.gebe.gegessen',25), f'Keks {i+1} kommt nicht an'); await lauf(120); flau=flau or 'flaues' in await js('__spiel.hunde.text')
+        if i<4: await lauf(150)
+    ok(flau, 'keine Warnung vor der Übelkeit'); v=await zust(); ok(await bis('!!__spiel.stand.haus.fleck',15), 'er übergibt sich nicht'); z=await zust(); ok(z['magen']==1 and z['laune']<v['laune']-0.15, f'Übelkeit kostet keine Laune: {v} {z}'); ok('schlecht' in await text(), 'keine Meldung')
+    await lauf(60*12); await js('()=>__spiel.leckerli("keks")'); await lauf(5); ok('schlecht' in await text() and not await js('!!__spiel.gang||__spiel.gebe.an'), 'gibt ihm trotz Bauchweh noch eins')
+    await setz({'hunger':0.5}); await js('()=>{__spiel.stand.haus.napf.menge=0; __spiel.fuelle("fressen","basis")}'); await bis('__spiel.stand.haus.napf.menge===1',12); await lauf(150); ok(await js('__spiel.hunde.name')!='fressen', 'frisst mit Bauchweh'); await js('()=>{const s=__spiel; s.spielzeug.nimm(s.spielzeug.D.ball); s.spielzeug.beimWurf(s.spielzeug.wurf())}'); await lauf(30); ok(await js('__spiel.hunde.name')!='bringen', 'spielt mit Bauchweh')
+    # Neustart: Fleck und Bauchweh sind noch da, auch nach einem Tag
+    await js('()=>{const s=__spiel; s.merke(); const h=JSON.parse(localStorage.pawvale_haushalt); h.stand-=864e5; localStorage.pawvale_haushalt=JSON.stringify(h); s.stand.speichere=()=>true}'); await pg.reload(); await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await frisch(); await lauf(30); f=await fleck(); ok(f and (await zust())['magen']==1 and await js('!!__spiel.szene.getObjectByName("fleck")'), f'Fleck ist nach dem Neustart weg: {f}')
+    await js('f=>{const s=__spiel; s.betrete(f.ort); const p=s.zimmerAlle[f.ort].punkt(f.x+1.3,f.z+0.9,2); s.ich.x=p.x; s.ich.z=p.z; const b=s.zimmerAlle.wohnen.punkt(1,1,3); Object.assign(s.HUND,{ort:"wohnen",x:b.x,z:b.z,platz:null,y:0.022}); s.hunde.mach("sitzen"); Object.assign(s.sicht,{w:Math.atan2(p.x-f.x,p.z-f.z),h:0.9,d:4}); s.ziel.set(p.x,0.8,p.z)}', f); await lauf(20); q=await js('f=>[f.x+0.1,0.01,f.z]', f); await tipp(*q); ok(await bis('__spiel.wisch.an',12), 'Fleck antippen: sie kommt nicht'); ok(await bis('!__spiel.stand.haus.fleck',6), 'der Fleck geht nicht weg'); z=await zust(); ok(0.45<z['magen']<=0.5, f'Magen beruhigt sich nicht: {z["magen"]}'); await lauf(20); ok(not await js('!!__spiel.szene.getObjectByName("fleck")'), 'Fleck ist noch zu sehen')
+    # App ging zu, bevor es passiert ist: dann eben danach
+    await setz({**GUT,'magen':1}); await js('()=>__spiel.hunde.mach("umschauen")'); ok(await bis('!!__spiel.stand.haus.fleck',30), 'Übelkeit geht verloren')
+    # in jedem Zimmer, überall: der Fleck liegt frei und sie kommt zum Wischen hin; mittendrin weggehen wischt nichts weg
+    wo=0
+    for r in ZI:
+        for (a,b) in ((-0.7,-0.6),(0.7,-0.5),(0.6,0.7),(-0.6,0.6),(0,0)):
+            await setz({**GUT,'magen':1}); await js('([r,a,b])=>{const s=__spiel,z=s.zimmerAlle[r]; s.stand.haus.fleck=null; s.betrete(r); const p=z.punkt(a*z.B,b*z.T,4), q=z.punkt(z.spawn.x,z.spawn.z,2); s.ich.x=q.x; s.ich.z=q.z; Object.assign(s.HUND,{ort:r,x:p.x,z:p.z,w:a*9+b*4,platz:null,y:0.022}); s.hunde.mach("uebel")}', [r,a,b]); ok(await bis('!!__spiel.stand.haus.fleck',14), f'kein Fleck in {r}')
+            ok(await js('()=>{const s=__spiel,f=s.stand.haus.fleck,z=s.zimmerAlle[f.ort]; return !z.hindernisse.some(h=>s.moebel.abstand(h,f.x,f.z)<0.12)&&Math.abs(f.x)<z.B-0.15&&Math.abs(f.z)<z.T-0.15}'), f'Fleck liegt unter Möbeln oder in der Wand: {await fleck()}'); await lauf(60)
+            if not wo: await js('()=>__spiel.putzen()'); await bis('__spiel.wisch.an',14); await lauf(60); await js('()=>{__spiel.joy.y=-0.6}'); await lauf(20); await js('()=>{__spiel.joy.y=0}'); await lauf(240); ok(await fleck(), 'Weggehen beim Wischen putzt trotzdem')
+            await js('()=>__spiel.putzen()'); da=await bis('!__spiel.stand.haus.fleck',22); ok(da, f'kommt nicht zum Wischen: {await fleck()}'); wo+=da
+    info['Flecken gewischt']=wo
+    # beim Wischen stecken ihre Ärmel nicht im Hoodie, und beide Hände sind am Stiel
+    r=await js("""()=>{const s=__spiel,T=__THREE,F=s.figur,n=F.netz,g=n.geometry,p=g.attributes.position,no=g.attributes.normal,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,B=n.skeleton.bones,V=()=>new T.Vector3(), R=[],A=[],da=new Set(), h=g.groups.find(q=>q.materialIndex===0);
+      for(let i=h.start;i<h.start+h.count;i++){ const v=g.index?g.index.getX(i):i; if(da.has(v)) continue; da.add(v); let m=0; for(let j=1;j<4;j++) if(sw.getComponent(v,j)>sw.getComponent(v,m)) m=j; const b=B[si.getComponent(v,m)].name; if(/^(brust|bauch|becken)$/.test(b)){ if(v%4===0) R.push({v,p:V(),n:V()}); } else if(/^unterarm/.test(b)) A.push({v,p:V()}); }
+      const hole=q=>{ n.applyBoneTransform(q.v,q.p.fromBufferAttribute(p,q.v)); q.p.applyMatrix4(n.matrixWorld); if(q.n){ const e=V().fromBufferAttribute(p,q.v).addScaledVector(V().fromBufferAttribute(no,q.v),5); n.applyBoneTransform(q.v,e); q.n.copy(e.applyMatrix4(n.matrixWorld).sub(q.p)).normalize(); } };
+      s.betrete('wohnen'); s.ich.x=1.2; s.ich.z=0.2; s.stand.haus.fleck={ort:'wohnen',x:1.2,z:1.1}; s.putzen(); let i=0; while(!s.wisch.an&&i++<900) s.bildschritt(1/60); let tief=0, weg=0, mopp=null; s.szene.traverse(o=>{ if(o.name==='mopp') mopp=o; });
+      for(let k=0;k<12;k++){ for(let j=0;j<(k?11:40);j++) s.bildschritt(1/60); s.szene.updateMatrixWorld(true); n.skeleton.update(); R.forEach(hole); A.forEach(hole); let z=0; for(const a of A){ let bd=1e9,b=null; for(const r of R){ const d=a.p.distanceToSquared(r.p); if(d<bd){ bd=d; b=r; } } if(V().subVectors(b.p,a.p).dot(b.n)>0.006&&bd<0.02) z++; } tief=Math.max(tief,z/A.length);
+        const L=new T.Line3(V().set(0,0,0).applyMatrix4(mopp.matrixWorld),V().set(0,1,0).applyMatrix4(mopp.matrixWorld)); for(const S of ['L','R']){ const q=F.K['hand'+S].localToWorld(V().set(S==='R'?-8:8,-52,0)); weg=Math.max(weg,q.distanceTo(L.closestPointToPoint(q,true,V()))); } }
+      s.wisch.ab(); s.stand.haus.fleck=null; return [tief,weg,R.length,A.length]}"""); info['Ärmel im Hoodie']=f'{r[0]*100:.1f} %'; ok(r[0]<0.02 and r[1]<0.02 and r[2]>200 and r[3]>100, f'Arme stecken beim Wischen im Körper oder Hände neben dem Stiel: {r}')
+
+    # Nickerchen: bleiben, bringen aber fast nichts, und nie über die Hälfte
+    for e,mehr in ((0.3,True),(0.7,False)):
+        await setz({**GUT,'energie':e}); await stell('wohnen', (0.5,1.2), 'wohnen', (-0.5,-0.5)); await js('()=>__spiel.hunde.mach("schlafen","koerbchen")'); await bis('__spiel.hunde.text.startsWith("schläft")',20); a=(await zust())['energie']; ok(not await js('__spiel.traum.an'), 'Nickerchen zählt als Tiefschlaf'); await bis('__spiel.hunde.name!=="schlafen"',70); b=(await zust())['energie']; ok((-0.03<b-a<0.03) and (b>a-0.002)==mehr, f'Nickerchen gibt falsch Energie: {a:.3f} {b:.3f}')
+    # Körbchen antippen: nur wenn er müde ist, schläft er richtig
+    for e,soll in ((0.7,'schlafen'),(0.3,'tief')):
+        await setz({**GUT,'energie':e}); await stell('wohnen', (-1.7,0.4), 'wohnen', (1.6,-1.5), sicht={'w':0.8,'h':0.9,'d':6.5}); await tipp(-3.62,0.15,-0.36); await lauf(30); ok(await js('__spiel.hunde.name')==soll, f'Körbchen antippen bei Energie {e}: {await js("__spiel.hunde.name")}')
+    ok(await bis('__spiel.traum.an',30), 'schläft im Körbchen nicht ein'); d=await js('(__spiel.stand.hund.schlaf.bis-__spiel.stand.hund.schlaf.seit)/60000'); ok(11<d<12.5, f'müde schläft er {d:.1f} Minuten'); await js('()=>{__spiel.stand.hund.schlaf.bis=0}')
+
+    # erschöpft: aus jedem Zimmer ins nächste Hundebett, auch wenn sie Spielzeug in der Hand hat
+    for r in ZI:
+        await setz({**GUT,'energie':0.04}); await js('()=>{__spiel.stand.hund.schlaf={seit:0,bis:0,von:0,wach:0}}'); await stell(r, (0.3,0.6), r, (0.9,-0.4), 'umschauen'); await js('()=>__spiel.spielzeug.nimm(__spiel.spielzeug.D.ball)'); ok(await bis('__spiel.traum.an',75), f'erschöpft, geht aber nicht schlafen in {r}: {await js("__spiel.hunde.name")}'); w=await js('[__spiel.HUND.platz?.art,(__spiel.stand.hund.schlaf.bis-__spiel.stand.hund.schlaf.seit)/60000]'); ok(w[0]=='koerbchen' and 14<w[1]<=15.01, f'schläft falsch: {w}'); await js('()=>__spiel.spielzeug.leg()'); await lauf(30)
+    # beim Schlafen: kein Rufen, Streicheln, Werfen, Füttern, Leckerli; Antippen zeigt nur Wecken und Ansehen
+    h=await js('__spiel.HUND.ort'); await js('h=>{const s=__spiel; s.betrete(h); const v=s.HUND.platz.vor, p=s.zimmerAlle[h].punkt(v.x+1.6,v.z+0.4,3); s.ich.x=p.x; s.ich.z=p.z; s.ziel.set(p.x,0.8,p.z); Object.assign(s.sicht,{w:Math.atan2(p.x-s.HUND.x,p.z-s.HUND.z),h:0.75,d:4.5})}', h); await lauf(30)
+    for t in ('s.hunde.mach("folgen")','s.hunde.druck("rufen")','s.hunde.mach("streicheln",s.streichel)','s.leckerli("keks")','s.hunde.napfVoll("fressen")','s.spielzeug.nimm(s.spielzeug.D.ball); s.spielzeug.beimWurf(s.spielzeug.wurf())'): await js('()=>{const s=__spiel; '+t+'}'); await lauf(20); ok(await js('__spiel.traum.an&&__spiel.hunde.name==="tief"'), 'wacht auf bei '+t)
+    await js('()=>document.getElementById("pfotenknopf").click()'); await pg.wait_for_timeout(450); ok('Schläft' in await pg.inner_text('#zustaende') and 'Magen' in await pg.inner_text('#zustaende'), 'Pfoten-Menü zeigt Schlaf oder Magen nicht'); await pg.tap('#rufen'); await lauf(5); ok('schläft' in await text() and await js('__spiel.traum.an'), 'Rufen weckt ihn')
+    ok('noch 15 Min' in await js('__spiel.hunde.text'), 'Restzeit fehlt: '+await js('__spiel.hunde.text')); await uhr(5); await lauf(20); e=(await zust())['energie']; ok(0.33<e<0.40, f'Energie nach 5 von 15 Minuten: {e:.2f}'); ok(await js('()=>{let n=0; __spiel.szene.traverse(o=>{ if(o.isSprite&&o.visible&&o.parent===__spiel.szene) n++; }); return n}')==3, 'keine Zzz')
+    await hundTipp(); ok(await js('[...document.querySelectorAll("#hundmenu button")].filter(b=>!b.hidden).map(b=>b.dataset.tun).join()')=='wecken,ansehen' and await pg.is_visible('#hundmenu'), 'falsche Knöpfe beim Schlafen')
+    # wecken: Energie nur anteilig, Laune sinkt, danach bleibt er ein paar Minuten auf und legt sich dann wieder hin
+    v=await zust(); await pg.wait_for_timeout(420); await pg.tap('#hundmenu [data-tun=wecken]'); ok(await bis('!__spiel.traum.an',12), 'lässt sich nicht wecken'); z=await zust(); ok(abs(z['energie']-e)<0.02 and 0.10<v['laune']-z['laune']<0.18, f'Wecken falsch: {v} {z}'); await lauf(60*9); ok(await js('!__spiel.HUND.platz&&!__spiel.traum.an'), 'steht nach dem Wecken nicht auf')
+    await setz({'energie':0.05}); await lauf(60*25); ok(not await js('__spiel.traum.an'), 'legt sich sofort wieder hin'); await uhr(5); ok(await bis('__spiel.traum.an',130), 'legt sich später nicht wieder hin')      # erst macht er fertig, was er gerade tut
+    # ausschlafen: von selbst wach und fit
+    v=await zust(); await uhr(16); await lauf(10); ok(await bis('!__spiel.traum.an',3) and (await zust())['energie']>0.99, f'nicht ausgeschlafen: {await zust()}'); await lauf(60*12); z=await zust(); ok(await js('!__spiel.HUND.platz||__spiel.hunde.name!=="tief"') and z['energie']>0.95 and z['laune']>=v['laune'], 'steht nicht auf')
+    # App zu: der Schlaf läuft weiter. Mittendrin wieder auf: er liegt sofort da. Danach auf: er ist wach und fit
+    for weg,wach in ((6,False),(40,True)):
+        await setz({**GUT,'energie':0.03}); await js('()=>{__spiel.stand.hund.schlaf={seit:0,bis:0,von:0,wach:0}}'); await stell('wohnen', (0.5,1.2), 'wohnen', (-1.5,0.2), 'umschauen'); ok(await bis('__spiel.traum.an',60), 'schläft vor dem Neustart nicht'); await lauf(120)
+        await js('m=>{const s=__spiel; s.merke(); const p=__plus+m*60000, h=JSON.parse(localStorage.pawvale_haushalt), d=JSON.parse(localStorage.pawvale_hunde), S=d.liste[0].schlaf; h.stand-=p; S.seit-=p; S.bis-=p; localStorage.pawvale_haushalt=JSON.stringify(h); localStorage.pawvale_hunde=JSON.stringify(d); s.stand.speichere=()=>true}', weg)
+        await pg.reload(); await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await js('()=>{window.__plus=0}'); await frisch(); await lauf(3); z=await js('()=>({an:__spiel.traum.an, n:__spiel.hunde.name, y:__spiel.HUND.y, p:__spiel.HUND.platz?.art, e:__spiel.stand.hund.zustand.energie})')
+        ok((not z['an'] and z['e']>0.99) if wach else (z['an'] and z['n']=='tief' and z['p']=='koerbchen' and z['y']>0.08 and 0.38<z['e']<0.48), f'nach {weg} Minuten App zu: {z}')
+    # großer Hunger weckt ihn auch aus dem Tiefschlaf
+    await setz({**GUT,'energie':0.04}); await stell('wohnen', (0.5,1.2), 'wohnen', (-1.5,0.2), 'umschauen'); await js('()=>{__spiel.stand.haus.napf.menge=1; __spiel.stand.hund.schlaf.wach=0}'); await bis('__spiel.traum.an',60); await uhr(3); await lauf(20); await setz({'hunger':0.93}); ok(await bis('__spiel.hunde.name==="fressen"',20), 'verschläft den Notfall'); ok(await bis('__spiel.stand.hund.zustand.hunger<0.1',50), 'frisst nach dem Aufwachen nicht')
+    # kein Hundebett mehr da: Sofa oder Bett; Möbel wegräumen, während er schläft; Uhr zurückgestellt
+    await js('()=>{const s=__spiel,m=s.moebel; s.stand.hund.schlaf.bis=0; for(const id of ["koerbchen","hundebett"]){ m.alle[id].lage={lager:true}; m.setze(m.alle[id]); } for(const n in s.zimmerAlle) m.ordne(s.zimmerAlle[n])}'); await setz({**GUT,'energie':0.04}); await stell('wohnen', (0.5,1.2), 'wohnen', (-0.5,0.2), 'umschauen'); ok(await bis('__spiel.traum.an',60) and await js('__spiel.HUND.platz?.id')=='sofa', 'ohne Hundebett schläft er nicht auf dem Sofa')
+    await js('()=>{const s=__spiel; s.hunde.pause(); s.moebel.alle.sofa.lage={lager:true}; s.moebel.setze(s.moebel.alle.sofa); s.moebel.ordne(s.zimmerAlle.wohnen)}'); ok(await bis('__spiel.HUND.platz?.id==="bett"&&__spiel.hunde.text.startsWith("schläft tief")',60) and await js('__spiel.traum.an'), f'schläft nach dem Umstellen nicht weiter: {await js("[__spiel.hunde.name,__spiel.HUND.platz?.id]")}')
+    await uhr(-600); await lauf(10); r=await js('__spiel.traum.rest'); ok(1<=r<=15 and await js('__spiel.traum.an'), f'Uhr zurückgestellt: noch {r} Minuten'); await uhr(600)
+    await js('()=>{const s=__spiel,m=s.moebel; for(const id of ["koerbchen","hundebett","sofa"]){ m.alle[id].lage={...m.alle[id].d.start}; m.setze(m.alle[id]); } for(const n in s.zimmerAlle) m.ordne(s.zimmerAlle[n]); s.stand.hund.schlaf={seit:0,bis:0,von:0,wach:0}}')
+    # alte oder kaputte Stände
+    r=await js('async()=>{const m=await import("./stand.js"), s=__spiel.stand, h=JSON.parse(JSON.stringify(s.haus)), d=JSON.parse(JSON.stringify(s.hunde)), lies=()=>{ const o=m.pruefe(JSON.stringify({spiel:"PawVale",v:1,haushalt:h,hunde:d})); return [o.haushalt.fleck,o.hunde.liste[0].schlaf.bis]; }; delete h.fleck; delete d.liste[0].schlaf; const a=lies(); h.fleck={ort:"mond",x:1,z:1}; d.liste[0].schlaf={seit:5,bis:9e15,von:0,wach:0}; return [...a,...lies()]}'); ok(r==[None,0,None,0], f'alter Stand: {r}')
+    await js('a=>{const s=__spiel,[i,z]=JSON.parse(a); s.stand.haus.inventar=i; Object.assign(s.stand.hund.zustand,z); s.stand.hund.heute.tag=""; s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; Object.assign(s.HUND,{ort:"wohnen",x:1,z:-1,platz:null,y:0.022}); s.hunde.mach("umschauen"); if(window.__uhrAlt){ Date.now=__uhrAlt; delete window.__uhrAlt; } s.merke()}', alt); await lauf(20)
+    return info, fehler
+
 async def taufen(pg, name):      # beim ersten Start wird nach dem Namen gefragt
     await pg.wait_for_selector('#taufe', state='visible', timeout=5000); await pg.fill('#taufname', name); await pg.tap('#taufe button'); await pg.wait_for_selector('#taufe', state='hidden', timeout=5000)
 
@@ -498,8 +611,8 @@ async def speichern(pg):
         await js('f=>{const z=__spiel.stand.hund.zustand; z.durst=0; z.hunger=0; z.energie=1; z[f]=0.96; __spiel.hunde.mach("umschauen")}', feld); await lauf(60*12)
         ok(await js('__spiel.hunde.name')==was, f'kurz vorm Verhungern/Verdursten: kein {was}')
         await lauf(60*40); ok(await js('f=>__spiel.stand.hund.zustand[f]', feld)<0.5, f'nach {was} immer noch {feld}')
-    await js('()=>{const z=__spiel.stand.hund.zustand; z.energie=0.05; __spiel.hunde.mach("umschauen")}'); await lauf(60*14); ok(await js('__spiel.hunde.name')=='schlafen', 'völlig erschöpft legt er sich nicht hin: '+await js('__spiel.hunde.name'))
-    await lauf(60*75); ok(await js('__spiel.stand.hund.zustand.energie')>0.6, 'Schlafen gibt keine Energie')
+    await js('()=>{const z=__spiel.stand.hund.zustand; z.energie=0.05; __spiel.hunde.mach("umschauen")}'); await lauf(60*14); ok(await js('__spiel.hunde.name')=='tief', 'völlig erschöpft legt er sich nicht hin: '+await js('__spiel.hunde.name'))
+    await js('()=>{const s=__spiel; s.stand.hund.schlaf.bis=0; Object.assign(s.stand.hund.zustand,{energie:0.8}); s.hunde.mach("umschauen")}'); await lauf(60*8)
 
     # App zu und wieder auf
     await js('()=>{const s=__spiel; s.stand.haus.muenzen=137; s.stand.hund.zustand.bindung=0.42; s.betrete("kueche"); s.ich.x=0.4; s.ich.z=0.6; s.spielzeug.nimm(s.spielzeug.D.tau); s.spielzeug.leg()}'); await lauf(120)
@@ -549,10 +662,11 @@ async def main():
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
         elif 'umstellen' in sys.argv: await pg.evaluate(ZIMMER); info, f2 = await pg.evaluate(UMSTELLEN); aus = {'umstellen':info, 'fehler':f2+await pinseln(pg)+fehler}
         elif 'streicheln' in sys.argv: info, f2 = await streicheln(pg); aus = {'streicheln':info, 'fehler':f2+fehler}
+        elif 'leckerli' in sys.argv: info, f2 = await leckerli(pg); aus = {'leckerli':info, 'fehler':f2+fehler}
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f6 + f5 + f7 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f6 + f5 + f7 + f8 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())

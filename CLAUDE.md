@@ -2,7 +2,7 @@
 
 Hunde-Spiel im Browser (three.js r160), die kleine Schwester von DreamVale (Repo Eierklau). Besitzerin: Nisi. Sprache: Deutsch, locker, kurz, ehrlich.
 Live (sobald GitHub Pages an ist): https://denisimu94-art.github.io/PawVale/
-Ab hier ist das Repo die Quelle. Die Seite „Hunde-Wohnzimmer“ auf claude.ai ist der Stand vom 27.12.
+Das Repo ist die Quelle, die Seite „Hunde-Wohnzimmer“ auf claude.ai ist alt.
 
 Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20.000 Zeichen).
 
@@ -20,15 +20,15 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20
 - Der Avatar aus DreamVale muss rein. Anfangs langweilige Haare und Klamotten, schöne muss man sich verdienen.
 - Pokale muss man sich verdienen (Regal im Schlafzimmer startet leer).
 - **Nichts zu leicht** (Nisi, 28.12.): Das Spiel soll eine Herausforderung sein und lange Spaß machen. Bei allem, was etwas einbringt (Bindung, Laune, Münzen, Tricks, Pokale), gleich Grenzen einbauen, damit man es nicht durch Wiederholen oder Danebensitzen voll bekommt, und ausrechnen, wie viele Tage es dauert.
-- Mechaniken: `docs/plan.md` (Pakete, zuerst lesen) und `docs/spezifikation.md` (Nisis Gemini-Prompt, nur die Abschnitte des Pakets).
+- Mechaniken: `docs/plan.md` (zuerst lesen) und `docs/spezifikation.md` (Nisis Gemini-Prompt, nur die Abschnitte des Pakets).
 
 ## Stil
-Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei, Leinen. Vorbild ist Nisis Wohnzimmerbild (27.12.). Stoff muss wie Stoff aussehen, Holz wie Holz. Räume nicht vollstellen: Deko und mehr Spielzeug soll man später kaufen.
+Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei, Leinen, wie Nisis Wohnzimmerbild (27.12.). Stoff muss wie Stoff aussehen, Holz wie Holz. Räume nicht vollstellen: Deko und mehr Spielzeug soll man später kaufen.
 Hund: Labrador-Welpe, gebaut aus Nisis Zielbildern (27.12.). Aussehen nicht ohne Wunsch ändern.
 Avatar: Mädchen mit braunem Bob, Hoodie, Jeans, gebaut aus Nisis Zielbildern (27. und 28.12.). Hände sind Knubbel mit Daumen, Haare matt mit runden Spitzen, die Augen liegen auf einer flachen Partie. Sie winkt nicht (Nisi will es nicht). Aussehen nicht ohne Wunsch ändern.
 App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
-Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-Symbol (`--tinte`, 32er Raster), keine Emojis, Name nur als `aria-label`. Was noch nicht geht, ist blass (`bald`).
+Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-Symbol (`--tinte`, 32er Raster), keine Emojis, Name nur als `aria-label`. Was noch nicht geht, ist blass (`bald`).
 
 ## Dateien
 | Datei | Inhalt |
@@ -38,6 +38,7 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 | `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
 | `waren.js`, `laden.js` | Waren mit Preis, Wirkung und Symbol, Vorrat, Kaufen · Katalog (Shop) und Napf-Menü |
 | `napf.js` | was in den Näpfen liegt, Füllen mit Schaufel, Dose, Topf, Krug |
+| `leckerli.js` | Leckerli geben, Fleck, Wischmopp, Zzz |
 | `spiel.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel; baut Wohnzimmer sofort, andere Zimmer im Hintergrund |
 | `bau.js` | Formen und Oberflächen (`MAT`: holz, stoff, korb, putz, paneel, blatt, vorhang), Relief, `weben()` für eigene Muster, `zeit` |
 | `stoffe/` | Bilder für Holz, Leinen, Teppichflor, Korb, Putz, Paneel; gemalt von `tools/stoffe.py` |
@@ -52,8 +53,8 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 | `streicheln.js` | Streicheln in der Ego-Ansicht: Zonen, Abneigungen, Finger, Fortschritt, Herzen, was der Hund dabei macht (`haltung()`) |
 | `wanne.js` | Badewanne: Wasser, Strahl, Schaum, Ente, Stöpsel |
 | `stuhl.js` | Stuhl am Tisch: zurückziehen, herumgehen, setzen, heranrutschen, aufstehen, wieder heranschieben |
-| `radio.js` | Radio: spielt den Song in Schleife, Lautstärke je Zimmer, aufsteigende Noten |
-| `sounds/` | alle Töne. Radio: `sunlight_on_the_rug.mp3` (Nisis, mit Gemini erstellt). Hunde-Laute kommen hier rein (`hund_….mp3`) |
+| `radio.js` | Radio: Songs (`SONGS`), kleines Menü zum Aussuchen, Lautstärke je Zimmer, Noten |
+| `sounds/` | alle Töne: drei Radio-Songs von Nisi, später Hunde-Laute (`hund_….mp3`) |
 | `spielzeug.js` | Spielzeug, Kiste, Hand, Werfen, Wegräumen |
 | `figur.js`, `figur/` | Avatar (Mädchen): Netz, Bilder, Knochen, Laufen, Halten, Sitzen, Liegen, Augen |
 | `manifest.webmanifest`, `icon/` | App auf dem Home-Bildschirm |
@@ -70,7 +71,7 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 - `plaetze` sagt dem Hund, was es im Zimmer gibt (`sofa`, `bett`, `koerbchen`, `teppich`, `sonne`, `fenster`, `fressen`, `trinken`). `seite` 1/-1: wohin beim Schlafen der Bauch zeigt. Im Stück stehen sie in dessen eigenen Koordinaten, `moebel.js` rechnet sie um und sucht ein freies `vor`.
 - Fressen/Trinken: Haltung `frisst` (`hund.js`), `nah` und Napfgröße (`kueche.js`) gehören zusammen, sonst steckt die Schnauze in der Napfwand.
 - Holzboden ist y=0, Teppiche liegen höher (`z.hoeheBei(x,z)`, kleine auf großen), `untergrund()` (`aktion.js`) stellt jede Pfote einzeln auf die richtige Höhe. `HUND.y` bleibt 0.022 = „unten“. Der Hund ist im Spiel 1,5-fach (`GR`).
-- Laufen/Anstoßen geht nur über `koerper` (gedrehte Kästen und Kreise): bei neuen Möbeln nicht vergessen.
+- Laufen/Anstoßen geht nur über `koerper` (gedrehte Kästen und Kreise): bei neuen Möbeln nicht vergessen. Der Hund läuft nur, wo die Wegekarte frei ist (`weg()`), sonst klemmt er in Ecken fest.
 - `teil()` wird gesammelt und erst bei `fertig()` verschmolzen; jedes eigene `Mesh` kostet einen Draw Call. Eigene Netze mit `netz()` anlegen, sonst bekommen sie kein weiches Licht.
 - Der Blick durch die Tür (`durchblick`) ist gemalt, der Hund darin ist echt: `zeige()` in `aktion.js` legt die Zimmer Tür an Tür. Reihenfolge beim Malen: Zimmer 0, Garten 0.5, Türblick 1, Hund und Spielzeug im Maul 2 (`renderOrder`).
 - Farben aus `HOLZ…` bekommen automatisch Maserung.
@@ -80,7 +81,9 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 - **Schlafzimmer am Anfang** (Nisi, 28.12.): Kleiderschrank hinten rechts, Pokalregal niedrig unterm linken Fenster, zweiter Nachttisch (Wecker, Bild, Tasse) links vom Bett, zweites Hundebett (Holzbett mit Pfote, Platz `koerbchen`) in der vorderen linken Ecke statt Sitzsack.
 - **Sie schaut den Hund an**, wenn er näher als 2 m ist und nicht hinter ihr: `schau` in `spiel.js` ist der Punkt zwischen seinen Augen. In `figur.animiere` dreht der Kopf den größten Teil, die Pupillen zielen den Rest (Nisi, 28.12.: direkt anschauen, nicht drüber weg).
 - **Notfall:** ab Durst oder Hunger 0.9 geht der Hund sicher selbst zum Napf (`wahl()` in `aktion.js`). Das gilt immer: auch bei leeren Näpfen, beim Kuscheln und solange sie Spielzeug in der Hand hält (`inNot`).
-- **Füttern** (Paket 5): `fuelle()` in `spiel.js`: sie geht hin, schüttet ein, macht Platz, dann ruft `hunde.napfVoll()` ihn. Ist er satt (Hunger unter 0.25), frisst er später von selbst. `frisst`/`trinkt` in `stand.js` rechnen Bild für Bild, wird er gestört, bleibt der Rest in `haus.napf`. Ganz leer gibt es nicht: Der kleine Rest hilft nur im Notfall (bis 0.5, kostet Laune). Tempo von Hunger und Durst nur in `ZEHRT`, Preise und Wirkung nur in `waren.js`. Danach `pruefen.py laden` rechnen lassen: 100 Münzen reichen 25 Tage bei einer Dose am Tag, 12 nur mit Dosen, 5 nur mit Festmahl; Trockenfutter ist immer gratis.
+- **Füttern** (Paket 5): `fuelle()` in `spiel.js`: sie geht hin, schüttet ein, macht Platz, dann ruft `hunde.napfVoll()` ihn. Ist er satt (Hunger unter 0.25), frisst er später von selbst. `frisst`/`trinkt` in `stand.js` rechnen Bild für Bild, wird er gestört, bleibt der Rest in `haus.napf`. Ganz leer gibt es nicht: Der kleine Rest hilft nur im Notfall (bis 0.5, kostet Laune). Tempo von Hunger und Durst nur in `ZEHRT`, Preise und Wirkung nur in `waren.js`. Danach `pruefen.py laden` rechnen lassen (100 Münzen: eine Dose am Tag 25 Tage, nur Dosen 12, nur Festmahl 5).
+- **Leckerli** (Paket 5): Glas auf dem Futterschränkchen antippen (Nisi, 28.12.: kein zweites dazustellen). `zustand.magen`: ab 0.6 flau, ab 0.95 wird er 1 = übel (5 Kekse, 4 Käsewürfel, 7 Lachshappen kurz hintereinander), leert sich 0.5 je Stunde. Bei 1 übergibt er sich (`T.uebel`) und bleibt krank, bis Nisi den Fleck (`haus.fleck`) wegwischt. Mopp: `GRIFF` in `leckerli.js` ist ausgemessen, sonst stecken die Ärmel im Hoodie (Nisi, 28.12.).
+- **Schlaf** (Nisi, 28.12.: 10 bis 15 Minuten echte Zeit, 45 sind ihr zu lang): `hund.schlaf` läuft nach der Uhr (`SCHLAF` in `stand.js`), auch wenn die App zu ist; `T.tief` zeigt ihn nur. Unter Energie 0.1 geht er von selbst, unter 0.45 übers Körbchen. Wecken über das Hund-Menü kostet Laune. Solange `traum.an`, lässt `mach()` fast nichts durch. Nickerchen (`T.schlafen`) hängen an `lust.nick`, nicht an der Energie. Müde nach etwa 13 Minuten Dauerwerfen, 30 mit Spielzeug im Zimmer, 65 ohne.
 - **Badewanne** (Nisi, 28.12.): leer, solange nicht gebadet wird. Beim Baden (Paket 6) `wanne().fuelle()`, dann `schaum(0..1)`; danach muss Nisi das Wasser selbst ablassen (Wanne antippen, `ab()`), es verschwindet nie von allein. Zustand: `haus.wanne`. Leere Wanne antippen sagt noch „Baden kommt bald“.
 - **Katalog:** steht auf dem Bücherregal, antippen öffnet den Shop. Neues Fach oder neue Ware = Eintrag in `waren.js`; `bald` macht das Fach blass.
 - **Avatar-Gang:** `gangart(v)` und `schritt(p,g)` in `figur.js` geben jedem Fuß seinen Weg (Ferse, Abrollen, Zehen, Schwung), Hüfte und Knie werden daraus gerechnet. Der stehende Fuß wandert genau mit dem Tempo, darum rutscht nichts: Lauftempo ändern geht nur über `tempo`, nicht über die Schrittfrequenz. Bis 1,35 m/s geht sie, ab 1,75 läuft sie. **Hüfthöhe** (`g.H`): so hoch, dass das Standbein in der Mitte fast gestreckt ist (4° beim Gehen, 9° beim Laufen); tiefer geht es nur, soweit es die Schrittlänge braucht (`wippt`). Nie fest nach unten setzen, dauerhaft gebeugte Knie mag Nisi nicht: schon 6 Einheiten tiefer sind 20° im Knie. In Kurven bleibt das Becken gerade, nur der Oberkörper lehnt sich, sonst knickt ein Bein ein. Knie zeigen immer nach vorne (`VZ`). Tempo in `spiel.js`: leicht gedrückt geht sie, ab 85 % Druck läuft sie 3,5 m/s (langsamer mag Nisi nicht); `folgen` in `aktion.js` muss mithalten. Die Beine sind 38 Einheiten länger als im Zielbild, das macht `strecke()` erst beim Export.
@@ -99,13 +102,13 @@ Knöpfe im Bild (Pfote, Pinsel, Hund-Menü; Nisi, 28.12.): cremefarbener Kreis, 
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung, Antippen mit echten Touch-Ereignissen und das Laufen gegen den Hund, `… streicheln` nur Streicheln und Kuscheln, `… laden` nur Shop, Näpfe und die Münz-Rechnung, `… umstellen` nur den Pinsel-Modus (dabei wird alles zufällig durcheinandergestellt und der Hund lebt darin).
+- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung, Antippen und das Laufen gegen den Hund, `… streicheln` nur Streicheln und Kuscheln, `… laden` nur Shop, Näpfe und die Münz-Rechnung, `… leckerli` nur Leckerli, Übelkeit und Schlaf, `… umstellen` nur den Pinsel-Modus (alles zufällig durcheinander, jedes Mal anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
 - Haustür öffnen: draußen kommt noch.
 - Trainieren (Paket 7): Der Knopf im Hund-Menü sagt noch „kommt bald“. Sitz und Pfötchen (`sitz`, `druck('pfote')` in `aktion.js`) behalten und dann anschließen.
-- Shop: Spielzeug, Pflege und Deko sind noch blass.
+- Shop: Spielzeug, Pflege und Deko sind noch blass, siehe „Kaufbare Sachen“ in `docs/plan.md`.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
-- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 4 und Paket 5 Teil 1 (Shop, Füttern) sind fertig, als Nächstes Teil 2 (Leckerli-Glas, Übelkeit, Schlaf).
+- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 5 sind fertig, als Nächstes die kaufbaren Sachen (Vorschlag) oder Paket 6.

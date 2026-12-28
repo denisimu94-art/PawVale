@@ -4,7 +4,7 @@ Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist l
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
 ## Schon da (Stand 28.12.)
-Paket 5, Teil 1: Shop über den Katalog auf dem Bücherregal (Futter und Leckerli, Rest noch blass), Futternapf antippen und Futter aussuchen, Wassernapf auffüllen, Hunger und Durst wachsen jetzt über Stunden statt Minuten. Leckerli lassen sich schon kaufen, geben kann man sie erst mit Teil 2 (Leckerli-Glas, Übelkeit und Wegputzen, Schlaf in Echtzeit).
+Paket 5: Shop über den Katalog auf dem Bücherregal (Futter und Leckerli, Rest noch blass), Futternapf antippen und Futter aussuchen, Wassernapf auffüllen, Hunger und Durst wachsen jetzt über Stunden statt Minuten. Leckerli aus dem Glas auf dem Futterschränkchen geben, bei zu vielen wird ihm schlecht und Nisi wischt den Fleck weg. Tiefschlaf 10 bis 15 Minuten in echter Zeit (Nisi, 28.12., kürzer als in der Spezifikation), auch wenn die App zu ist, früher wecken kostet Laune. Der Leckerli-Beutel für unterwegs kommt mit dem Training (Paket 7).
 Paket 4: Streicheln in der Ego-Ansicht (9 Zonen, 1 bis 3 Abneigungen pro Hund, nur an seiner Reaktion zu erkennen, Hecheln, Bauch zeigen, Freudensprung) und Kuscheln auf dem Sofa und im Bett (auch über Rufen). Beides hebt Laune und Bindung, aber begrenzt (höchstens 5 Punkte Bindung am Tag, nach zweimal Streicheln hat er drei Stunden genug). Der Hund lässt sich nicht mehr wegschieben. Abneigungen werden noch rein zufällig verteilt, die Persönlichkeit kommt mit Paket 9 dazu.
 Paket 3: Pinsel-Knopf oben neben der Pfote. Jedes Möbel, jeder Teppich und alles an der Wand lässt sich verschieben und drehen, Kleinigkeiten auch auf Tische, Regale und Fensterbänke stellen. In andere Zimmer geht es übers Lager. Für den Shop (Paket 5): neue Möbel sind Einträge in `STUECKE`, gekauft heißt „liegt im Lager“ (`lage={lager:true}`). Noch offen: mehrere Stücke derselben Sorte, Tapeten und Böden tauschen (Abschnitt 7).
 Hund-Menü (Nisi, 28.12.): nur **Streicheln, Trainieren, Ansehen**. Sitz- und Pfötchen-Animation bleiben fürs Trainieren.
@@ -20,7 +20,7 @@ Fehlt komplett: Ego-Ansichten fürs Baden, Bürsten und Trainieren, Spaziergang,
 | 2 ✓ | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
 | 3 ✓ | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
 | 4 ✓ | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
-| 5 (Teil 1 ✓) | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
+| 5 ✓ | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 | Baden und Bürsten (Ego). Wanne füllen, Schaum und Ablassen sind fertig (`wanne.js`), Schaum kommt erst beim Einseifen | 1, 3 |
 | 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
 | 8 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke | 3, 8 |
@@ -29,6 +29,9 @@ Fehlt komplett: Ego-Ansichten fürs Baden, Bürsten und Trainieren, Spaziergang,
 | 11 | Agility-Park und Mini-Hindernis im Wohnzimmer | 3, 9 |
 
 Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht: nichts hat einen festen Platz (Nisi, 27.12.).
+
+## Kaufbare Sachen (Nisi, 28.12.)
+Neues Spielzeug und neue Deko werden gemeinsam mit Nisi designt. Vorschlag: als eigener Schritt direkt nach Paket 5. **Jedes Stück steht einzeln im Katalog** (eigenes Bild, eigener Preis), keine Sets. Kaufen lohnt sich ab Paket 7, wenn es Münzen gibt. Pflege-Sachen kommen mit Paket 6.
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:

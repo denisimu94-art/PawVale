@@ -36,7 +36,7 @@ export function frei(z,p,R){           // schiebt Figur, Hund oder Spielzeug aus
   const X=z.B-R-0.06, Zz=z.T-R-0.06, rand=()=>{ p.x=klemm(p.x,-X,X); p.z=klemm(p.z,-Zz,Zz); }; rand();
   for(let runde=0;runde<3;runde++){ let ruhig=true; for(const h of z.hindernisse){ const dx=p.x-h.x, dz=p.z-h.z;
       if(h.r!==undefined){ const d=Math.hypot(dx,dz), m=h.r+R; if(d>=m||d<1e-4) continue; p.x=h.x+dx/d*m; p.z=h.z+dz/d*m; }
-      else { let a=dx*h.c-dz*h.s, b=dx*h.s+dz*h.c; const na=klemm(a,-h.hx,h.hx), nb=klemm(b,-h.hz,h.hz), ea=a-na, eb=b-nb, d=Math.hypot(ea,eb); if(d>=R) continue;
+      else { let a=dx*h.c-dz*h.s, b=dx*h.s+dz*h.c; const na=klemm(a,-h.hx,h.hx), nb=klemm(b,-h.hz,h.hz), ea=a-na, eb=b-nb, d=Math.hypot(ea,eb); if(d>=R&&d>1e-6) continue;      // d = 0: mittendrin, das zählt auch bei R = 0
         if(d>1e-4){ a=na+ea/d*R; b=nb+eb/d*R; }
         else { const raus=[[h.hx-a,h.hx+R,b],[h.hx+a,-h.hx-R,b],[h.hz-b,a,h.hz+R],[h.hz+b,a,-h.hz-R]].sort((p,q)=>p[0]-q[0]);      // mittendrin: der kürzeste Ausgang, der nicht in der Wand liegt
           [,a,b]=raus.find(([,i,j])=>Math.abs(h.x+i*h.c+j*h.s)<=X+0.001&&Math.abs(h.z-i*h.s+j*h.c)<=Zz+0.001)??raus[0]; }

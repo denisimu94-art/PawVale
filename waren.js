@@ -6,10 +6,11 @@ export const FUTTER = {
   dose:    {name:'Dosenfutter',   text:'Schmeckt besser, hält länger satt',            preis:4,  satt:0.8,  laune:0.06, bindung:0,     fit:1},
   festmahl:{name:'Festmahl',      text:'Hält lange satt, macht glücklich',             preis:10, satt:0.6,  laune:0.12, bindung:0.002, fit:0.85},
 };
+/* laune, bindung: beim ersten; je voller der Magen, desto weniger · magen: so sehr füllt es ihn. Ab 0.95 wird ihm schlecht (MAGEN in stand.js): 5 Kekse, 4 Käsewürfel oder 7 Lachshappen kurz hintereinander */
 export const LECKERLI = {
-  keks:  {name:'Hundekeks',   text:'Knusprig und einfach',         preis:2},
-  kaese: {name:'Käsewürfel',  text:'Die Freude ist größer',        preis:4},
-  lachs: {name:'Lachshappen', text:'Das Beste, leicht für den Magen', preis:6},
+  keks:  {name:'Hundekeks',   text:'Knusprig und einfach',            preis:2, laune:0.04, bindung:0.0008, magen:0.22},
+  kaese: {name:'Käsewürfel',  text:'Die Freude ist größer',           preis:4, laune:0.07, bindung:0.0014, magen:0.25},
+  lachs: {name:'Lachshappen', text:'Das Beste, leicht für den Magen', preis:6, laune:0.10, bindung:0.0020, magen:0.15},
 };
 export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', bald:true}, pflege:{name:'Pflege', bald:true}, deko:{name:'Deko', bald:true}};
 
