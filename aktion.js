@@ -4,8 +4,10 @@ import * as THREE from 'three';
 
 const misch=(a,b,t)=>a+(b-a)*t, winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), zufall = (a,b) => a+Math.random()*(b-a), eins = l => l[Math.random()*l.length|0];
 export const R = 0.24, GR = 1.5;                      // Platzbedarf und Größe des Welpen
+/* Von ihm zu dir: kürzester Weg ab der Linie von seiner Brust bis zum Po. Er ist länger als breit, ein Kreis würde nicht passen. */
+export function vomHund(h,p){ const s=Math.sin(h.w), c=Math.cos(h.w), t=Math.max(-0.24,Math.min(0.24,(p.x-h.x)*s+(p.z-h.z)*c)), x=p.x-h.x-s*t, z=p.z-h.z-c*t; return {x,z,d:Math.hypot(x,z)}; }
 
-export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu, spielzeug, nah, meldung, besetzt, zustand:Z_}){
+export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu, spielzeug, nah, meldung, besetzt, geht, zustand:Z_}){
   const raum = () => raeume()[HUND.ort];
   let dt=0, uhr=0, ablauf=null, name='', o={}, pfoteBis=0, hechel=0, drehV=0, wLetzt=HUND.w;
   // Durst, Hunger und Müdigkeit sind die gespeicherten Zustände des Hundes, lust liest und schreibt sie nur.
@@ -79,9 +81,29 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     nagen:{text:'nagt am Knochen', *f(){ yield* nagen(); }},
     bringen:{text:'holt dein Spielzeug', *f(s){ yield* warte(0.45,()=>{ if(s.wo==='raum'&&s.ort===HUND.ort) dreheZu(Math.atan2(s.x-HUND.x,s.z-HUND.z),7); o={froh:1,blick:[0,0.3],haltung:'bogen',schnell:1}; }); if(!(yield* hol(s,3.0))) return; lust.muede+=0.04; freut(0.12,0.015); if(s.id==='knochen'){ T.bringen.text='nagt am Knochen'; yield* nagen(); T.bringen.text='holt dein Spielzeug'; return; } if(s.id==='tau') yield* warte(1.1,()=>{ o={zerren:1,froh:1,maul:0.45}; }); if(duDa()) yield* laufe(()=>duDa()?ich:HUND,2.3,0.95,()=>{ o={froh:1,maul:0.45}; }); yield* warte(0.3,()=>{ if(duDa()) dreheZu(zuDir(),6); o={froh:1,maul:0.45,blick:duDa()?schau():[0,0]}; }); lassFallen(0.3); hechel=6; lust.spiel=Math.max(0,lust.spiel-0.3); yield* warte(3.5,()=>{ if(dAbstand()>0.4) dreheZu(zuDir(),4); o={haltung:'steht',froh:1,hecheln:1,blick:schau(0.5)}; }); }},
     erwartung:{text:'will spielen!', *f(){ while(spielzeug.hand&&duDa()){ if(dAbstand()>1.5) yield* laufe(()=>duDa()?ich:HUND,2.3,1.05,()=>{ o={froh:1,blick:duDa()?schau():[0,0]}; }); let u=0; while(spielzeug.hand&&duDa()&&dAbstand()<=1.6){ u+=dt; steh(); dreheZu(zuDir(),5); o={haltung:(u%3.4)<1.5?'bogen':'steht',schnell:1,froh:1,hecheln:(u%3.4)<1.5?0:0.7,blick:schau(0.45),kipp:(u%5)>4?0.3:0}; yield; } yield; } }},
+    /* S: streicheln.js. Erst wartet er, bis du bei ihm bist, dann macht er, was haltung() sagt; ist der Fortschritt voll, springt er vor Freude auf. */
+    streicheln:{text:'wartet auf dich', *f(S){ const P=HUND.platz, t=T.streicheln, hoch=()=>{ if(P) HUND.y+=(P.auf.y-HUND.y)*Math.min(1,dt*5); }; t.text='wartet auf dich';
+        while(S.phase==='ruf'||S.phase==='hin'){ S.bereit=true; steh(); hoch(); if(!P&&duDa()) dreheZu(zuDir(),4); o={haltung:P?'liegt':'sitzt',froh:0.8,blick:duDa()?schau(0.5):[0,0]}; yield; }
+        t.text='lässt sich streicheln'; let sei=0; while(S.phase==='da'){ steh(); hoch(); o=S.haltung(!!P); if(!P){ if(S.vorn===undefined){ sei=winkel(S.kamera-HUND.w)<0?-1:1; S.vorn=S.kamera-sei*(S.liegt?1.02:0.42); } if(S.liegt) o.seite=-sei; dreheZu(S.vorn,S.liegt?2.4:4); } yield; }
+        if(S.phase==='jubel'){ t.text='freut sich riesig'; yield* jubel(S,P); freut(0.15,0.035*(1-0.6*Z_.bindung)); S.fertig(); } lust.naehe=0; hechel=5; t.text='freut sich über dich';
+        if(P&&besetzt?.()===P.id){ name='kuscheln'; return yield* T.kuscheln.f(()=>P); }
+        yield* warte(2.5,()=>{ if(!P&&duDa()&&dAbstand()>0.5) dreheZu(zuDir(),4); o={haltung:P?'liegt':'sitzt',froh:1,hecheln:1,blick:duDa()?schau():[0,0]}; }); }},
+    /* neben ihr auf dem Sofa, das Kinn auf ihrem Schoß; bleibt, solange sie sitzt. wo() gibt den Platz (moebel.js, `kuschel`) */
+    kuscheln:{text:'kommt kuscheln', *f(wo){ const t=T.kuscheln, froh=()=>{ o={froh:1}; }; t.text='kommt kuscheln'; if(!duDa()) yield* inZimmer(ichOrt(),1.9,froh); let P=wo(); if(!P) return; const da=()=>duDa()&&besetzt?.()===P.id;
+        if(HUND.platz!==P){ HUND.will=P.id; yield* laufe(P.vor,1.9,0.10,froh); if(!da()) return; HUND.platz=P; yield* spring(P.auf,P.auf.y,P.w); }
+        t.text='kuschelt mit dir'; for(let u=0;da();u+=dt){ if(lust.durst>0.9||lust.hunger>0.9) return; steh(); dreheZu(P.w,3); HUND.y+=(P.auf.y-HUND.y)*Math.min(1,dt*5); lust.naehe=0; lust.muede-=dt/120; freut(dt/150,dt/2400);
+          o={haltung:'kuschelt',froh:u<3?0.9:0.45,geniesst:u>2.5&&u%13<10?1:0,seite:P.seite}; yield; } }},
+    /* er steht so im Weg, dass du nicht an ihm vorbeikommst: er steht auf und geht zur Seite. r: wohin du willst */
+    platz:{text:'macht dir Platz', *f(r){ const h=raum(); let best=null, bw=1e9; for(const d of [0.6,0.9,1.3,1.8,2.4]) for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, x=HUND.x+Math.sin(a)*d, z=HUND.z+Math.cos(a)*d; if(zu(HUND.ort,x,z,R+0.04)) continue; const X=x-ich.x, Z=z-ich.z, vorn=X*r.x+Z*r.z, quer=Math.abs(X*r.z-Z*r.x);
+          const k=d+(vorn>-0.3&&quer<0.75?3:0)+(h.tueren.some(t=>Math.hypot(t.x-x,t.z-z)<1.0)?2:0)+(sicht(HUND.ort,HUND,{x,z})?0:1.5)+Math.max(0,0.8-Math.hypot(X,Z))*3; if(k<bw){ bw=k; best={x,z}; } }
+        if(best) yield* laufe(best,1.6,0.10,()=>{ o={froh:0.7}; }); yield* warte(zufall(1.2,2.2),()=>{ o={froh:0.7,blick:duDa()?schau():[0,0]}; }); }},
     sitz:{text:'macht Sitz', *f(){ while(true){ steh(); if(duDa()) dreheZu(zuDir(),4); if(dAbstand()>3.4) return; const p=uhr<pfoteBis?1:0; o={haltung:'sitzt',froh:p?1:0.6,pfote:p,blick:schau(0.5)}; yield; } }},
     ankommen:{text:'schaut sich um', *f(){ yield* warte(2.5,()=>{ o={haltung:'sitzt',froh:0.9,hecheln:0.7,blick:duDa()?schau():[0,0]}; }); yield* T.folgen.f(); }},
   };
+  function* jubel(S,P){ const y0=P?P.auf.y:0.022, w0=P?HUND.w:S.kamera, hopp=P?0.10:0.19, f=S.liegt; yield* warte(f?0.6:0.1,()=>{ if(!P) dreheZu(w0,6); o={haltung:'steht',schnell:1,froh:1}; }); yield* warte(0.34,()=>{ o={haltung:'bogen',schnell:1,froh:1}; });
+    for(let i=0;i<3;i++){ const w=w0+(i%2?-0.35:0.35)*(i<2); for(let k=0;k<3;k++) S.herzen.neu(kopfPunkt(),true,0.14); for(let t=0;t<1;t+=dt/0.40){ const u=Math.min(1,t), b=Math.sin(Math.PI*u); HUND.y=y0+hopp*b; if(!P||i<3) HUND.w+=winkel(w-HUND.w)*Math.min(1,dt*7); steh(); o={luft:b,steigt:u<0.5?1:-0.6,schnell:1,froh:1,maul:0.8}; yield; } HUND.y=y0; yield* warte(0.09,()=>{ S.herzen.neu(kopfPunkt(),false,0.16); o={haltung:'steht',schnell:1,froh:1,maul:0.6}; }); }
+    yield* warte(1.2,()=>{ if(!P) dreheZu(w0,6); o={haltung:P?'liegt':'sitzt',froh:1,hecheln:1,blick:[THREE.MathUtils.clamp(winkel(S.kamera-HUND.w),-1.1,1.1),0.4]}; }); }
+  const kopfPunkt=()=>{ K.kopf.getWorldPosition(mausi); mausi.y+=0.16; return mausi; };
   function* nagen(){ const P=raum().plaetze.find(p=>p.art==='teppich'||p.art==='sonne'); if(P){ yield* laufe(P.vor,1.4,0.15,()=>{ o={froh:0.8,maul:0.4}; }); yield* dreh(P.w); } yield* warte(zufall(9,15),()=>{ o={haltung:'liegt',kauen:1,froh:0.7,blick:[0,-0.32],kipp:Math.sin(uhr*1.3)*0.22}; }); lassFallen(); yield* warte(0.6,()=>{ o={haltung:'liegt',froh:0.5}; }); }
   const napfOrt=art=>Object.keys(raeume()).find(n=>raeume()[n].plaetze.some(p=>p.art===art));      // die Näpfe stehen, wo man sie hinstellt; solange ihr Zimmer noch lädt, gibt es keine
   function* napf(art){ const ort=napfOrt(art); if(!ort) return; T[art].text='geht zum Napf'; yield* inZimmer(ort,1.15); const P=raum().plaetze.find(p=>p.art===art); yield* laufe(P.vor,1.1,0.10); yield* dreh(P.w); for(let i=0;i<90;i++){ if(vor(P.nah,0.7,false)<0.03) break; yield; } T[art].text=art==='trinken'?'trinkt':'frisst'; yield* warte(zufall(5,8),()=>{ dreheZu(P.w,4); o=art==='trinken'?{haltung:'frisst',trinken:1,froh:0.7}:{haltung:'frisst',kauen:1,froh:0.8}; }); for(let i=0;i<90;i++){ const p=P.vor, dx=p.x-HUND.x, dz=p.z-HUND.z, d=Math.hypot(dx,dz); if(d<0.03) break; const s=Math.min(d,0.55*dt); HUND.x+=dx/d*s; HUND.z+=dz/d*s; HUND.geh=0.4; o={schleck:1,froh:0.6}; yield; } yield* warte(1.0,()=>{ o={schleck:1,froh:0.6}; }); T[art].text=art==='trinken'?'trinkt':'frisst'; }
@@ -100,8 +122,9 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   function* leben(){ while(true){ if(HUND.platz) yield* runter(); yield* wahl(); name=''; HUND.will=null; yield* warte(zufall(0.4,1.6),()=>{ o={froh:0.35,hecheln:hechel>0?1:0,blick:dAbstand()<1.8?schau():[0,0]}; }); } }
   /* wurde er mitten im Durchgang gerufen, geht er erst ganz ins Zimmer */
   function* hinein(){ const h=raum(), p={x:THREE.MathUtils.clamp(HUND.x,-h.B+0.62,h.B-0.62),z:THREE.MathUtils.clamp(HUND.z,-h.T+0.62,h.T-0.62)}; if(Math.abs(HUND.x)>h.B-R-0.05||Math.abs(HUND.z)>h.T-R-0.05) for(let i=0;i<120&&vor(p,1.3,false)>0.05;i++){ o={froh:0.5}; yield; } }
-  function* erst(gen,n){ if(HUND.platz) yield* runter(); yield* hinein(); name=n; yield* gen; name=''; yield* leben(); }
-  const mach=(n,...a)=>{ if(n!=='bringen'&&traegt()) lassFallen(); if(HUND.y>0.03&&!HUND.platz) HUND.platz={vor:{x:HUND.x,z:HUND.z}}; HUND.will=null; ablauf=erst(T[n].f(...a),n); };
+  function* erst(gen,n,bleibt){ if(HUND.platz&&!bleibt) yield* runter(); if(!bleibt) yield* hinein(); name=n; yield* gen; name=''; yield* leben(); }
+  const mach=(n,...a)=>{ if(n!=='bringen'&&traegt()) lassFallen(); if(HUND.y>0.03&&!HUND.platz) HUND.platz={vor:{x:HUND.x,z:HUND.z}}; HUND.will=null;
+    const P=HUND.platz, liegt=n==='streicheln'&&!!P?.auf&&Math.hypot(P.auf.x-HUND.x,P.auf.z-HUND.z)<0.03&&Math.abs(P.auf.y-HUND.y)<0.04; ablauf=erst(T[n].f(...a),n,liegt); };      // liegt er schon gemütlich, wird er dort gestreichelt
   const pause=()=>{ mach('umschauen'); HUND.platz=null; HUND.y=0.022; HUND.v=0; };      // im Pinsel-Modus: runter vom Möbel, das gleich verschoben wird
   const weiche=id=>{ if(duDa()&&(HUND.platz?.id===id||HUND.will===id)) mach('umschauen'); };
 
@@ -127,12 +150,13 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   function schritt(d){ dt=d; uhr+=d; if(dt<=0){ return; } HUND.geh=0; o={};
     lust.durst=Math.min(1,lust.durst+dt/170); lust.hunger=Math.min(1,lust.hunger+dt/420); lust.muede=Math.min(1,lust.muede+dt/240); lust.spiel=Math.min(1,lust.spiel+dt/80); lust.naehe=Math.min(1,lust.naehe+dt/100); hechel=Math.max(0,hechel-dt);
     Z_.laune=klemm(Z_.laune+(Z_.hunger>0.85||Z_.durst>0.85||Z_.energie<0.15 ? -dt/300 : (0.6-Z_.laune)*dt/1800));
-    if(spielzeug.hand&&duDa()&&!['erwartung','bringen','sitz'].includes(name)&&!(HUND.platz&&name==='schlafen')&&dAbstand()<4.5) mach('erwartung');
+    if(spielzeug.hand&&duDa()&&!['erwartung','bringen','sitz','streicheln','kuscheln'].includes(name)&&!(HUND.platz&&name==='schlafen')&&dAbstand()<4.5) mach('erwartung');
     ablauf??=erst(T.ankommen.f(),'ankommen'); if(ablauf.next().done) ablauf=leben();
-    // nicht durch dich hindurchlaufen
-    if(duDa()&&!HUND.platz&&HUND.y<0.05){ const a=Math.hypot(ich.x-HUND.x,ich.z-HUND.z); if(a<0.52&&a>1e-4){ const m=Math.min((0.52-a)*Math.min(1,dt*9),dt*2.2); HUND.x+=(HUND.x-ich.x)/a*m; HUND.z+=(HUND.z-ich.z)/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }
+    // Du schiebst ihn nie (Nisi, 28.12.): läufst du, gehst du um ihn herum (gehe() in spiel.js). Nur wenn du stehst und er dir zu nah kommt, tritt er selbst zurück.
+    if(duDa()&&!HUND.platz&&HUND.y<0.05&&!geht()){ const v=vomHund(HUND,ich), a=v.d; if(a<0.33&&a>1e-4){ const m=Math.min((0.33-a)*Math.min(1,dt*9),dt*1.2); HUND.x-=v.x/a*m; HUND.z-=v.z/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }
     const wd=winkel(HUND.w-wLetzt)/dt; wLetzt=HUND.w; drehV+=(THREE.MathUtils.clamp(wd*0.45,-1,1)-drehV)*Math.min(1,dt*8); if(o.zwang===undefined&&HUND.geh<0.2&&Math.abs(wd)>0.6&&(!o.haltung||o.haltung==='steht')) HUND.geh=Math.max(HUND.geh,0.32);
     if(hechel>0&&!o.schlaf&&o.hecheln===undefined&&!o.maul&&!o.kauen&&HUND.geh<0.4&&!traegt()) o.hecheln=0.9;
     const unten=untergrund(); zeige(); bewege(dt,{...o,...unten,tempo:HUND.geh/GR,drehung:HUND.geh>0.1||o.zwang?drehV:0}); }
-  return {schritt, druck, mach, weiche, pause, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};
+  const platz=r=>{ if(duDa()&&!['platz','streicheln'].includes(name)) mach('platz',r); };
+  return {schritt, druck, mach, weiche, platz, pause, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};
 }

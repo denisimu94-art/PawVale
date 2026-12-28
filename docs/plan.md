@@ -4,12 +4,13 @@ Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist l
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
 ## Schon da (Stand 28.12.)
+Paket 4: Streicheln in der Ego-Ansicht (9 Zonen, 1 bis 3 Abneigungen pro Hund, nur an seiner Reaktion zu erkennen, Hecheln, Bauch zeigen, Freudensprung) und Kuscheln auf dem Sofa. Beides hebt Laune und Bindung. Der Hund lässt sich nicht mehr wegschieben. Abneigungen werden noch rein zufällig verteilt, die Persönlichkeit kommt mit Paket 9 dazu.
 Paket 3: Pinsel-Knopf oben neben der Pfote. Jedes Möbel, jeder Teppich und alles an der Wand lässt sich verschieben und drehen, Kleinigkeiten auch auf Tische, Regale und Fensterbänke stellen. In andere Zimmer geht es übers Lager. Für den Shop (Paket 5): neue Möbel sind Einträge in `STUECKE`, gekauft heißt „liegt im Lager“ (`lage={lager:true}`). Noch offen: mehrere Stücke derselben Sorte, Tapeten und Böden tauschen (Abschnitt 7).
 Hund-Menü (Nisi, 28.12.): nur **Streicheln, Trainieren, Ansehen**. Sitz- und Pfötchen-Animation bleiben fürs Trainieren.
-Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Zustände, Rassen-Werte, Rufen, Spielstand). Fell und Magen werden schon gespeichert, aber erst mit Paket 6 bzw. 5 angezeigt und verändert; Persönlichkeit und Abneigungs-Zonen sind noch leer (Paket 9 bzw. 4).
+Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Zustände, Rassen-Werte, Rufen, Spielstand). Fell und Magen werden schon gespeichert, aber erst mit Paket 6 bzw. 5 angezeigt und verändert; Persönlichkeit ist noch leer (Paket 9).
 4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · neuer Avatar (Mädchen, ersetzt den DreamVale-Avatar) · Paket 1: unsichtbare Split-Steuerung, Antippen (Hund-Menü mit Sitz/Pfote/Ansehen, Sofa, Bett, Näpfe, Körbchen, Radio) · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 
-Fehlt komplett: Shop, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim.
+Fehlt komplett: Shop, Ego-Ansichten fürs Baden, Bürsten und Trainieren, Spaziergang, Wettkämpfe, Tierheim.
 
 ## Pakete
 | # | Inhalt | Abschnitte |
@@ -17,7 +18,7 @@ Fehlt komplett: Shop, Ego-Ansichten, Spaziergang, Wettkämpfe, Tierheim.
 | 1 ✓ | Unsichtbare Split-Steuerung, Joystick und Knopfspalte weg, Möbel/Hund antippen, Hund-Menü, Radio. Sitz und Pfote wandern ins Hund-Menü, nichts geht verloren | 2, 3 |
 | 2 ✓ | Speichern **mit Sicherung/Export**, Haushalt und Hund getrennt, Zustände (an `lust` in `aktion.js` anschließen), Pfoten-Menü, Münzanzeige | 3, 5, 6 |
 | 3 ✓ | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
-| 4 | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
+| 4 ✓ | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
 | 5 | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 | Baden und Bürsten (Ego). Wanne füllen, Schaum und Ablassen sind fertig (`wanne.js`), Schaum kommt erst beim Einseifen | 1, 3 |
 | 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |

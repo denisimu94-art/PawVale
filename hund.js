@@ -117,6 +117,8 @@ export const HALTUNG={
   bogen:{...STEHT, by:-0.004,bz:-0.020,bp:0.50, rx:0.06, cx:0.02, nx:-0.52, kx:-0.34, vz:0.080,vy:-0.018,vx:0.008,vw:-1.12, hz:0.006, sx:-0.35},
   frisst:{...STEHT, by:0.000,bz:0.008,bp:0.128, cx:-0.083, nx:0.819,nt:-0.001, kx:-0.062, vz:-0.013,vx:0.006, sx:0.05},   // passt zu `nah` in kueche.js: Schnauze von oben in den Napf, nicht durch den Rand
   schnueffelt:{...STEHT, by:-0.016,bz:0.006,bp:0.24, cx:0.20, nx:0.95, kx:-0.12, sx:0.10},
+  seite:{...STEHT, rolle:1, by:-0.110, rx:0.06,cx:0.06, nx:0.02,ny:0.10, kx:0.04,ky:0.06,kz:0.05, sx:-0.45,s2:-0.12},   // legt sich zum Bauchkraulen hin: wie schlafend, aber wach und der Kopf ist frei
+  kuschelt:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.06, nx:1.16, kx:-0.90, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // liegt, Kinn auf ihrem Schoß
   streckt:{...STEHT, by:-0.006,bz:0.010,bp:0.40, rx:0.02, cx:-0.02, nx:-0.10, kx:-0.12, vz:0.100,vy:-0.006,vx:0.0,vw:-0.62, hz:-0.012, sx:-0.3},
 };
 
@@ -130,10 +132,11 @@ function bewegung(K,eu){
   const zwei=(sy,sz,ty,tz,a,b,knick)=>{ // zwei Glieder: Winkel von oben nach unten; knick -1: Gelenk nach hinten
     const dy=sy-ty, dz=tz-sz, d=klemm(Math.hypot(dy,dz),Math.abs(a-b)+1e-4,(a+b)*0.9995), r=Math.atan2(dz,dy), c=Math.acos(klemm((a*a+d*d-b*b)/(2*a*d),-1,1)), e=Math.acos(klemm((a*a+b*b-d*d)/(2*a*b),-1,1)); const w1=r+knick*c; return [w1, w1-knick*(Math.PI-e)]; };
 
-  let uhr=0, ph=0, geh=0, tempoW=0, froh=0, hech=0, wed=0, blinz=2, lid=0, offen=0, zeitS=0, schuettel=0, zunge=0, gaehn=0, pfo=0, luft=0;
+  let uhr=0, ph=0, geh=0, tempoW=0, froh=0, hech=0, wed=0, blinz=2, lid=0, offen=0, zeitS=0, schuettel=0, zunge=0, gaehn=0, pfo=0, luft=0, genuss=0, anl=0, lehn=0, stramp=0;
   const kopfZ={y:0,x:0,z:0}, ohr={a:0,va:0,x:0,vx:0}, letzte={y:0,p:0,yaw:0}, auge={x:0,y:0,tx:0,ty:0,t:1}, kur={w:0,alt:null};
   const ziel=(o,k,d=0)=>o[k]??d, zu=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-r*dt));
-  /* o: tempo, haltung, froh 0..1, hecheln 0..1, blick [links/rechts, hoch], kipp, maul 0..1, schlaf, schuetteln 0..1, gaehnen 0..1, pfote 0..1, luft 0..1 (Sprung), kauen, trinken, schleck, drehung */
+  /* o: tempo, haltung, froh 0..1, hecheln 0..1, blick [links/rechts, hoch], kipp, maul 0..1, schlaf, schuetteln 0..1, gaehnen 0..1, pfote 0..1, luft 0..1 (Sprung), kauen, trinken, schleck, drehung,
+     beim Streicheln: geniesst 0..1 (Augen zu), anlegen 0..1 (Ohren nach hinten, Rute runter), lehnt -1..1 (schmiegt sich nach links/rechts), strampeln 0..1 */
   function bewege(dt,o={}){
     uhr+=dt; const h=o.haltung||'steht', schlaf=!!o.schlaf, tempo=o.tempo||0;
     const rate=o.schnell?9:schlaf?2.2:4.2; let s=0; for(const k in gew){ gew[k]=zu(gew[k],k===h?1:0,rate,dt); s+=gew[k]; }
@@ -141,6 +144,7 @@ function bewegung(K,eu){
     const steh=gew.steht/s+gew.schnueffelt/s+gew.frisst/s;
     tempoW=zu(tempoW,tempo,8,dt); geh=zu(geh,tempo>0.06?1:0,9,dt); froh=zu(froh,o.froh||0,3,dt); hech=zu(hech,o.hecheln||0,3.2,dt); luft=zu(luft,o.luft||0,14,dt); pfo=zu(pfo,o.pfote||0,6,dt);
     schuettel=zu(schuettel,o.schuetteln||0,8,dt); gaehn=zu(gaehn,o.gaehnen||0,3,dt);
+    genuss=zu(genuss,o.geniesst||0,9,dt); anl=zu(anl,o.anlegen||0,9,dt); lehn=zu(lehn,o.lehnt||0,3.5,dt); stramp=zu(stramp,o.strampeln||0,6,dt);
 
     /* Gang: Trab über Kreuz, schnell wird es ein Hoppelgalopp */
     const v=tempoW, gal=weichT(1.5,2.2,v), takt=misch(1.5+v*2.1,3.0+v*0.35,gal); if(geh>0.01) ph=(ph+dt*takt)%1;
@@ -152,8 +156,8 @@ function bewegung(K,eu){
     const wackel=Math.sin(zwP)*0.05*geh*(1-gal), schue=Math.sin(uhr*34)*schuettel;
 
     /* Körper */
-    const drehung=o.drehung||0; kur.w=zu(kur.w,klemm(drehung,-1,1),7,dt);
-    const B=K.becken; B.position.set(R('becken').x+Z.bx+wackel*0.05, R('becken').y+Z.by+hops-0.016*geh, R('becken').z+Z.bz); B.rotation.set(Z.bp+galN-0.28*luft*(o.steigt??1), -wackel*0.35+kur.w*0.10, Z.br+wackel*0.55+schue*0.16,'YXZ');
+    const drehung=o.drehung||0; kur.w=zu(kur.w,klemm(drehung+lehn*0.9,-1,1),7,dt);
+    const B=K.becken; B.position.set(R('becken').x+Z.bx+wackel*0.05, R('becken').y+Z.by+hops-0.016*geh, R('becken').z+Z.bz); B.rotation.set(Z.bp+galN-0.28*luft*(o.steigt??1), -wackel*0.35+kur.w*0.10, Z.br+wackel*0.55+schue*0.16-lehn*0.05,'YXZ');
     K.ruecken.rotation.set(Z.rx-galN*0.7+0.004*atem, Z.ry+kur.w*0.17+wackel*0.4, -wackel*0.4+schue*0.12); K.brust.rotation.set(Z.cx-galN*0.6, Z.cy+kur.w*0.17+wackel*0.4, -wackel*0.4+schue*0.10);
     const at=1+0.013*atem*(schlaf?1.5:1); K.ruecken.scale.set(at,1+(at-1)*0.8,1); K.brust.scale.set(1/at,1/(1+(at-1)*0.8),1);
 
@@ -178,7 +182,8 @@ function bewegung(K,eu){
     if(rs>0.001) for(const s of ['L','R']){ const sx=s==='L'?1:-1, S=sx===se?SEIT.unten:SEIT.oben, F=bein.vorn, H=bein.hinten, zuck=schlaf?Math.max(0,Math.sin(uhr*0.31+sx))**24*Math.sin(uhr*15)*0.10:0;
       const dreh=(k,x,y,z,ord='XYZ')=>{ Q1.setFromEuler(E1.set(x,y,z,ord)); K[k+s].quaternion.slerp(Q1,rs); };
       dreh('oberarm',-(S.va-F.a.w),0,sx*S.vs); dreh('unterarm',-(S.vb-F.b.w)+(S.va-F.a.w)-zuck,0,0); dreh('vpfote',S.vc,0,0);
-      dreh('schenkel',-(S.ha-H.a.w),0,sx*S.hs); dreh('schienbein',-(S.hb-H.b.w)+(S.ha-H.a.w),0,0); dreh('mittelfuss',-(S.hc-H.c.w)+(S.hb-H.b.w)+zuck,0,0); dreh('hpfote',S.hd,0,0); }
+      dreh('schenkel',-(S.ha-H.a.w),0,sx*S.hs); dreh('schienbein',-(S.hb-H.b.w)+(S.ha-H.a.w),0,0); dreh('mittelfuss',-(S.hc-H.c.w)+(S.hb-H.b.w)+zuck,0,0); dreh('hpfote',S.hd,0,0);
+      if(stramp>0.01&&sx!==se){ const k=stramp*rs; K['schenkel'+s].rotateX(k*0.20*Math.sin(uhr*24)); K['mittelfuss'+s].rotateX(k*0.34*Math.sin(uhr*24-0.8)); } }
 
     // beim Umlegen und Aufstehen: so weit anheben, dass keine Pfote in den Boden taucht
     let hebZ=0; if(rs>0.01){ const h=B.parent; if(h){ B.updateMatrixWorld(true); const y0=h.matrixWorld.elements[13], g=h.matrixWorld.elements[5]||1; for(const k of ['vpfoteL','vpfoteR','hpfoteL','hpfoteR','unterarmL','unterarmR']) hebZ=Math.max(hebZ,0.016-(K[k].matrixWorld.elements[13]-y0)/g); } } B.position.y+=hebZ;
@@ -197,16 +202,17 @@ function bewegung(K,eu){
     K.zunge.position.set(ro.x+0.0015*Math.sin(uhr*7.2)*hech, ro.y+0.0115*Math.max(zunge*0.87,klemm(offen*3.2))-0.0015*(1-zunge), ro.z+0.030*zunge+0.0025*zunge*Math.sin(uhr*14.5)+0.012*lapp-0.012*(1-zunge)); K.zunge.rotation.x=-0.27*zunge+0.12*gaehn; K.zunge2.rotation.x=zunge*(1.12+0.10*Math.sin(uhr*14.5))+0.4*lapp-0.35*gaehn; K.zunge2.rotation.z=0.10*hech;
 
     /* Rute: wedelt je nach Laune, jedes Glied etwas später */
-    wed+=dt*(5+froh*11); const wa=schlaf?0:(0.10+0.50*froh)*(1-0.35*geh); 
-    K.schwanz1.rotation.set(Z.sx-0.14*geh-Z.bp*0.4-0.1*froh, Math.sin(wed)*wa+(schlaf||gew.schlaeft>0.3?gew.schlaeft/s*-0.55:0), 0); K.schwanz2.rotation.set(Z.s2-0.06*froh, Math.sin(wed-0.7)*wa*0.7+gew.schlaeft/s*-0.75,0); K.schwanz3.rotation.set(Z.s2+0.05*Math.sin(uhr*1.7), Math.sin(wed-1.4)*wa*0.8+gew.schlaeft/s*-0.7,0);
+    wed+=dt*(5+froh*11); const wa=schlaf?0:(0.10+0.50*froh)*(1-0.35*geh)*(1-0.55*gew.kuschelt/s), kus=se*gew.kuschelt/s;      // beim Kuscheln liegt die Rute eingerollt nach vorn
+    
+    K.schwanz1.rotation.set(Z.sx-0.14*geh-Z.bp*0.4-0.1*froh+0.55*anl, Math.sin(wed)*wa+(schlaf||gew.schlaeft>0.3?gew.schlaeft/s*-0.55:0)-0.50*kus, 0); K.schwanz2.rotation.set(Z.s2-0.06*froh, Math.sin(wed-0.7)*wa*0.7+gew.schlaeft/s*-0.75-0.65*kus,0); K.schwanz3.rotation.set(Z.s2+0.05*Math.sin(uhr*1.7), Math.sin(wed-1.4)*wa*0.8+gew.schlaeft/s*-0.7-0.60*kus,0);
 
     /* Ohren: hängen immer nach unten und federn nach */
     const kp=pC+K.hals.rotation.x+K.kopf.rotation.x, kr=K.hals.rotation.z+K.kopf.rotation.z, hv=(hops-letzte.y)/Math.max(dt,1e-3); letzte.y=hops; const yv=(K.kopf.rotation.y+K.hals.rotation.y-letzte.yaw)/Math.max(dt,1e-3); letzte.yaw=K.kopf.rotation.y+K.hals.rotation.y;
-    ohr.va+=((klemm(-hv*1.8+geh*0.05,-0.12,0.65)-ohr.a)*190-ohr.va*15)*dt; ohr.a+=ohr.va*dt; ohr.vx+=((klemm(-kp*0.62,-0.75,0.5)-ohr.x)*120-ohr.vx*15)*dt; ohr.x+=ohr.vx*dt; if(!isFinite(ohr.a+ohr.x)){ ohr.a=ohr.va=ohr.x=ohr.vx=0; }
-    for(const s of ['L','R']){ const sx=s==='L'?1:-1, aus=klemm(ohr.a-sx*kr*0.45*-1+Math.abs(schue)*0.7*0+schue*sx*0.6+luft*0.35-0.02+0.03*froh, -0.05, 0.85)-(sx===se?0.16*rs:0); K['ohrA'+s].rotation.set(ohr.x*0.75-0.10*hech, sx*(klemm(yv*0.02*sx,-0.15,0.15)), sx*aus*0.75); K['ohrB'+s].rotation.set(ohr.x*0.40, 0, sx*klemm(aus*0.7-0.02,-0.06,0.6)); }
+    ohr.va+=((klemm(-hv*1.8+geh*0.05,-0.12,0.65)-ohr.a)*190-ohr.va*15)*dt; ohr.a+=ohr.va*dt; ohr.vx+=((klemm(-kp*0.62+0.26*anl,-0.75,0.5)-ohr.x)*120-ohr.vx*15)*dt; ohr.x+=ohr.vx*dt; if(!isFinite(ohr.a+ohr.x)){ ohr.a=ohr.va=ohr.x=ohr.vx=0; }
+    for(const s of ['L','R']){ const sx=s==='L'?1:-1, aus=klemm(-0.25*anl+ohr.a-sx*kr*0.45*-1+Math.abs(schue)*0.7*0+schue*sx*0.6+luft*0.35-0.02+0.03*froh, -0.05, 0.85)-(sx===se?0.16*rs:0); K['ohrA'+s].rotation.set(ohr.x*0.75-0.10*hech, sx*(klemm(yv*0.02*sx,-0.15,0.15)+0.15*anl), sx*aus*0.75); K['ohrB'+s].rotation.set(ohr.x*0.40, 0, sx*klemm(aus*0.7-0.02,-0.06,0.6)); }
 
     /* Augen */
-    blinz-=dt; if(blinz<-0.14) blinz=1.8+Math.random()*3.6; const zuA=schlaf?1:Math.max(blinz<0?1:0, gaehn*0.92, (o.muede||0)*0.45, schuettel*0.8, 0); lid=zu(lid,zuA,schlaf?4:blinz<0?46:22,dt); eu.uLid.value=lid<0.015?0:lid; eu.uUnten.value=zu(eu.uUnten.value,schlaf?0:0.36*klemm(froh*0.6+hech*0.6-0.25)*(1-lid),5,dt);
+    blinz-=dt; if(blinz<-0.14) blinz=1.8+Math.random()*3.6; const zuA=schlaf?1:Math.max(blinz<0?1:0, gaehn*0.92, (o.muede||0)*0.45, schuettel*0.8, genuss*0.95); lid=zu(lid,zuA,schlaf?4:blinz<0?46:22,dt); eu.uLid.value=lid<0.015?0:lid; eu.uUnten.value=zu(eu.uUnten.value,schlaf?0:0.36*klemm(froh*0.6+hech*0.6-0.25)*(1-lid),5,dt);
     auge.t-=dt; if(auge.t<0){ auge.t=0.9+Math.random()*2.4; auge.tx=(Math.random()-0.5)*2.6; auge.ty=(Math.random()-0.5)*1.4; } const rest=klemm(bl[0],-1.6,1.6)-kopfZ.y; auge.x=zu(auge.x,klemm(rest*5+auge.tx*(o.blick?0.35:1),-3.4,3.4),16,dt); auge.y=zu(auge.y,klemm((bl[1]-kopfZ.x)*5+auge.ty*(o.blick?0.35:1),-2.4,2.4),16,dt); eu.uBlick.value.set(auge.x,auge.y);
   }
   const M1=new THREE.Matrix4(), M2=new THREE.Matrix4(), V1=new THREE.Vector3(), Q1=new THREE.Quaternion(), Q2=new THREE.Quaternion(), E1=new THREE.Euler(); let seite=1, rlAlt=0;

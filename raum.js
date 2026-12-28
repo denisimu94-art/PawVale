@@ -59,7 +59,7 @@ export const STUECKE = {
   /* ---------- Sofa, Sessel, Tisch, Lampe ---------- */
   sofa:{name:'Sofa', start:{x:-4.02,z:1.95,w:Q}, koerper:[[0,0,2.62,1.0]], hoch:0.95,
     plaetze:[{art:'sofa', vor:[0.73,0.90], auf:[0.16,0.505,0.12], w:0.10-Q, seite:-1}],
-    tipp:[{art:'sofa', box:[-1.31,0,-0.52,1.31,1.0,0.52], sitze:[0,-0.69,0.69].map(x=>({steh:[x,0.85], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}], bau(){
+    tipp:[{art:'sofa', box:[-1.31,0,-0.52,1.31,1.0,0.52], kuschel:{weit:0.51,breit:0.62,tief:0.25,dreh:0.66,hoch:0.505,vor:0.90}, sitze:[0,-0.69,0.69].map(x=>({steh:[x,0.85], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}], bau(){
     sofa(2.62,3); fleck(0,0.1,3.2,1.6); const r=kR(); kissen(-0.96,0.76,0.06,0.28,-0.24,r); kissen(-0.58,0.73,0.16,-0.12,-0.30,kP(),0.94); kissen(0.98,0.76,0.06,-0.28,-0.24,r); }},
   sessel:{name:'Sessel', start:{x:-1.56,z:3.10,w:Math.PI+0.42}, koerper:[[0,0,1.18,0.98]], hoch:0.95, tipp:[{art:'sessel', box:[-0.59,0,-0.5,0.59,0.95,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(steh=>({steh, pose:{x:0,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}],
     bau(){ sofa(1.18,1); fleck(0,0,1.7,1.6); kissen(0.039,0.76,-0.037,0,-0.24,kG()); }},

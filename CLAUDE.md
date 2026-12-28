@@ -44,6 +44,7 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer oben die Hülle, unten `STUECKE`: jedes Möbel als eigener Eintrag |
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Gang, Hecheln, Augen |
 | `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
+| `streicheln.js` | Streicheln in der Ego-Ansicht: Zonen, Abneigungen, Finger, Fortschritt, Herzen, was der Hund dabei macht (`haltung()`) |
 | `wanne.js` | Badewanne: Wasser, Strahl, Schaum, Ente, Stöpsel |
 | `stuhl.js` | Stuhl am Tisch: zurückziehen, herumgehen, setzen, heranrutschen, aufstehen, wieder heranschieben |
 | `radio.js` | Radio: spielt den Song in Schleife, Lautstärke je Zimmer, aufsteigende Noten |
@@ -80,7 +81,10 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - **Steuerung** (`spiel.js`): kein Joystick. Links ziehen = laufen (Stick entsteht unter dem Daumen, 10 px tot, 48 px voll), rechts = Kamera. Zoom: zwei Finger in derselben Hälfte oder gleichzeitig aufgesetzt.
 - **Spielzeug in der Hand** (Nisi, 28.12.: kein Menü): schnell nach oben wischen wirft (`werfen` in `spiel.js`, Weite = Wischlänge), auf den Boden tippen legt dort hin (`ablegen`). Ein Zug nach oben läuft/dreht darum erst nach 220 ms (`WARTEN`).
 - **Antippen:** zeigt einen weichen hellen Kreis (`funke`), nie Emojis (mag Nisi nicht, 28.12.). `tipp` im Stück, `box` in dessen eigenen Koordinaten. Wo sie sitzt/liegt, geht der Hund nicht drauf (`besetzt`, `weiche()` in `aktion.js`).
-- Hecheln für später (Streicheln): `o.hecheln=1, o.froh=1` in einem Verhalten setzen.
+- Hecheln: `o.hecheln=1, o.froh=1` in einem Verhalten setzen. Beim Streicheln hechelt er, sobald `freude` über 0.3 ist (Nisi, 28.12.), bei einer Abneigung sofort nicht mehr.
+- **Streicheln** (Paket 4): Ablauf über `streichel.phase`: `ruf` (er bleibt stehen) → `hin` (sie geht zu ihm) → `da` → `jubel` → aus. `T.streicheln` in `aktion.js` liest nur `haltung()`. Zonen kommen aus Knochen und Lage im Netz (`tastpunkte`), gelten also in jeder Haltung und für neue Rassen mit denselben Knochen. Abneigungen: `hund.petDislikeZones`. **Nirgends hinschreiben, was er mag oder nicht** (Nisi, 28.12.), auch nicht nach dem Entdecken: man sieht es nur an seiner Reaktion (Ohren zurück, wegdrehen, schütteln, Hecheln hört auf). `discoveredPetDislikeZones` bleibt darum leer. Ab halbem Herz legt er sich auf die Seite, außer er mag es am Bauch nicht; mag er im Liegen etwas nicht, setzt er sich wieder auf. Finger daneben dreht, zwei Finger zoomen. Weiche Kameraschwenks: `schwenk({w,h,d})` in `spiel.js`; `sicht` springt dabei sofort aufs Ziel, nur das Bild kommt nach.
+- **Kuscheln:** sie sitzt auf dem Sofa, Sofa nochmal oder den Hund antippen → `T.kuscheln`. Liegt er schon bei ihr, öffnet Antippen das Hund-Menü. Wo er liegt, steht als `kuschel` im `tipp` des Sofas (`raum.js`), passend zu Haltung `kuschelt` (Kinn auf ihrem Bein); ihre Hand macht `kraulen()` in `spiel.js`. Von selbst springt er weiter nicht zu ihr hoch.
+- **Der Hund ist fest** (Nisi, 28.12.: nicht wegschieben): `gehe()` in `spiel.js` macht jeden Schritt von ihr, auch wenn sie von selbst läuft. Trifft sie auf ihn, bleibt sie kurz stehen und läuft um ihn herum; kommt sie nicht vorbei, steht er auf und geht selbst zur Seite (`T.platz`). Nur wenn sie steht und er ihr zu nah kommt, tritt er zurück. Abstand misst `vomHund()` in `aktion.js` (länglich, kein Kreis). Neue Bewegungen von ihr immer über `gehe()`.
 - **Zustände:** `hund.zustand` (in `stand.js`) ist die einzige Quelle, `lust.durst/hunger/muede` in `aktion.js` lesen und schreiben sie nur. hunger, durst, fell: 0 = gut; energie, laune, bindung: 1 = gut. Was neu gemerkt werden soll: Muster in `stand.js`, speichern in `merke()`, zurückholen in `zurueck()` (`spiel.js`).
 - **Hundename** (Nisi, 28.12.): wird beim Abholen vergeben (erster Welpe: Frage beim ersten Start, `hund.name` leer), ändern über den Stift im Pfoten-Menü. „Spielstand“ dort ist eingeklappt.
 - Derselbe Fingertipp löst danach noch ein `click` aus: Menüs, die beim Antippen aufgehen, brauchen die kurze Sperre wie in `oeffne()`.
@@ -88,13 +92,13 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung und Antippen mit echten Touch-Ereignissen, `… umstellen` nur den Pinsel-Modus (dabei wird alles zufällig durcheinandergestellt und der Hund lebt darin).
+- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung, Antippen mit echten Touch-Ereignissen und das Laufen gegen den Hund, `… streicheln` nur Streicheln und Kuscheln, `… umstellen` nur den Pinsel-Modus (dabei wird alles zufällig durcheinandergestellt und der Hund lebt darin).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
 - Haustür öffnen: draußen kommt noch.
-- Streicheln (Paket 4, dabei hechelt er) und Trainieren (Paket 7): Die Knöpfe im Hund-Menü sagen noch „kommt bald“. Sitz und Pfötchen (`sitz`, `druck('pfote')` in `aktion.js`) behalten und dann anschließen.
+- Trainieren (Paket 7): Der Knopf im Hund-Menü sagt noch „kommt bald“. Sitz und Pfötchen (`sitz`, `druck('pfote')` in `aktion.js`) behalten und dann anschließen.
 - Laden: Deko und mehr Spielzeug.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
-- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 3 sind fertig, als Nächstes Paket 4.
+- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 4 sind fertig, als Nächstes Paket 5.
