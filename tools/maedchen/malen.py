@@ -33,9 +33,9 @@ def mal_hoodie(V,F,U,TX,Nv,tasche_rand=None):
     saum=(1-glatt(Y(907),Y(902),y))*(wer==0); bund=(1-glatt(Y(860),Y(854),Va))*(wer==1)
     rs=np.cos(u*2*np.pi/8.6); rb=np.cos(th*50*2*np.pi/8.2); hell*=1+saum*(.045*rs-.012)+bund*(.05*rb-.012); k*=1-.45*np.maximum(saum,bund)
     # Naehte
-    naht=.20*linie(y-Y(904.5),2.3)*(wer==0)+.22*linie(Va-Y(857),2.4)*(wer==1)+.15*linie((t-a)*.75,1.5)*glatt(Y(725),Y(700),-0*y+y)*(wer<2)*(np.minimum(kr,sk)>1)+.17*linie(np.abs(x),1.5)*(wer==3)*(z<-60)*(y<Y(552))
+    naht=.20*linie(y-Y(904.5),2.3)*(wer==0)+.22*linie(Va-Y(857),2.4)*(wer==1)+.075*linie((t-a)*.75,1.7)*glatt(Y(725),Y(700),-0*y+y)*(wer<2)*(np.minimum(kr,sk)>1)+.17*linie(np.abs(x),1.5)*(wer==3)*(z<-60)*(y<Y(552))
     naht+=.10*linie(np.minimum(kr,sk)-np.minimum(t,a),3.)*(np.minimum(np.minimum(kr,sk),np.minimum(t,a))<6)
-    licht_=.035*linie((t-a)*.75-4.2,2.2)*glatt(Y(725),Y(700),y)*(wer<2)+.04*linie(np.abs(x)-4,2.)*(wer==3)*(z<-60)*(y<Y(552))
+    licht_=.012*linie((t-a)*.75-4.2,2.4)*glatt(Y(725),Y(700),y)*(wer<2)+.04*linie(np.abs(x)-4,2.)*(wer==3)*(z<-60)*(y<Y(552))
     # weiche Falten: am Ellbogen und ueber den Buendchen
     fa=np.zeros(len(p)); ia=wer==1
     for vv,schr,br,st_ in ((742,14,6.5,.055),(758,-12,7,.05),(775,16,7.5,.035),(823,7,5.5,.05),(836,-6,5,.05)): d=Va-Y(vv)-schr*np.sin(th*1.+1.2); s_=np.clip(.35+.65*np.cos(th-(-.6 if vv<800 else 2.2*np.sign(schr))),0,1); fa+=ia*st_*s_*(linie(d,br)-.62*linie(d-br*1.5,br))
@@ -87,7 +87,7 @@ def vieleck(P,A):      # Abstand zum Rand, innen positiv
 def mal_hose(V,F,U,TX,Nv):
     M,p,n=flaeche_(V,F,U,TX,Nv); x,y,z=p.T; X=np.abs(x); bz=tab([(q[0],q[2]) for q in BEIN])(y); th=np.arctan2(z-bz,X-75); u=th*66*np.sign(x); um=1-glatt(Y(1218.5),Y(1215.5),y)
     ob=glatt(Y(1005),Y(975),y); u2=np.arctan2(x/144,z/98)*122
-    k=(kachel(DENIM,u,-y)*(1-ob)+kachel(DENIM,u2,-y)*ob)*1.35*(1-um)+kachel(UMSCHL,u,-y)*1.1*um
+    yl=strecke(y); k=(kachel(DENIM,u,-yl)*(1-ob)+kachel(DENIM,u2,-yl)*ob)*1.35*(1-um)+kachel(UMSCHL,u,-y)*1.1*um
     c=np.array([138.,119,99])*(1-um)[:,None]+np.array([161.,149,137])*um[:,None]
     vorn=glatt(-.15,.75,np.sin(th)); hint=glatt(-.15,.75,-np.sin(th)); hell=1+(1-um)*(.21*vorn*np.exp(-((y-Y(1075))/85)**2)+.15*hint*np.exp(-((y-Y(1090))/80)**2)-.05)
     # Naehte: aussen doppelt, innen einfach, Mitte vorn und hinten, Hosenstall, Taschen

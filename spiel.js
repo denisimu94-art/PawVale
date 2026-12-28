@@ -104,15 +104,15 @@ function wechseln(dt){ wechsel.t += dt;
   dunkel.style.opacity = Math.max(0, Math.min(1, wechsel.drin ? (0.62-wechsel.t)/0.3 : wechsel.t/0.28));
   if(wechsel.t>=0.65){ wechsel=null; dunkel.style.opacity=0; } }
 
-let woT=0;
+let woT=0, lang=0, flott=0.8;
 function bildschritt(dt){
   zeit.value += dt;
-  let x = joy.x + (tasten.KeyD||tasten.ArrowRight?1:0) - (tasten.KeyA||tasten.ArrowLeft?1:0), y = joy.y + (tasten.KeyS||tasten.ArrowDown?1:0) - (tasten.KeyW||tasten.ArrowUp?1:0), l = Math.hypot(x,y), tempo = 0;
+  let x = joy.x + (tasten.KeyD||tasten.ArrowRight?1:0) - (tasten.KeyA||tasten.ArrowLeft?1:0), y = joy.y + (tasten.KeyS||tasten.ArrowDown?1:0) - (tasten.KeyW||tasten.ArrowUp?1:0), l = Math.hypot(x,y), tempo = 0; if(l<=0.12){ lang=0; flott=0.8; }
   if(warte && l<=0.12) warte=false;
   if(nah && l>0.12) nahAn(false);
   if(wechsel) wechseln(dt);
   if(l>0.12 && !wechsel && !warte){ if(l>1){ x/=l; y/=l; l=1; }
-    const c=Math.cos(sicht.w), s=Math.sin(sicht.w), vx = x*c + y*s, vz = -x*s + y*c, ax=ich.x, az=ich.z, v=2.7*dt;
+    const c=Math.cos(sicht.w), s=Math.sin(sicht.w), vx = x*c + y*s, vz = -x*s + y*c, ax=ich.x, az=ich.z; lang = l>0.9 ? lang+dt : 0; flott += ((lang>1.2 ? 2.2 : 1.25*l)-flott)*Math.min(1,dt*4); const v=flott/l*dt;      // sie geht gemütlich; wer den Kreis länger ganz drückt, bringt sie ins Traben
     ich.x += vx*v; ich.z += vz*v; frei(hier,ich,RI); tempo = dt>0 ? Math.hypot(ich.x-ax, ich.z-az)/dt : 0;
     ich.w += winkel(Math.atan2(vx,vz)-ich.w)*Math.min(1,dt*12);
     for(const t of hier.tueren){ const [nx,nz]=t.n;    // n zeigt durch die Tür nach draußen

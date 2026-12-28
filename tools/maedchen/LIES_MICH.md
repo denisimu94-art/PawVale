@@ -16,5 +16,7 @@ Reihenfolge: `python3 bau1.py && python3 netze.py && python3 klassen.py && pytho
 | `augen.py` | Augen gezeichnet: Augapfel, Iris, Wimpern, geschlossen |
 | `export.py` | Knochen, Gewichte, packen |
 
+Beinlänge: `BEINPLUS` in `gform.py`. Form und Bilder bleiben in den Maßen des Zielbilds, `strecke(y)` macht die Beine erst beim Export länger.
+
 Neue Kleidung oder Frisur später: eigene Form und eigenes Bild bauen, in `export.py` als eigene Gruppe (`oben`, `hose`, `schuh`, `haar`) ausgeben. Die Knochen bleiben gleich.
 Braucht `numpy numba scipy scikit-image opencv-python pymeshlab xatlas` und `raster.py`, `kam.py` aus `tools/welpe/`.

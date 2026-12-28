@@ -10,7 +10,7 @@ def male(T,az,el=0,s=1.,W=600,H=1300,mitte=(0,621,0),farbe=None,grund=(235,235,2
     V=np.vstack(V);F=np.vstack(F);C=np.vstack(C).astype(float); zb,fi,bc=raster(V,F,(D*s,c,R),W,H); N=normalen(V,F); n_=attr(N,F,fi,bc); n_/=np.linalg.norm(n_,axis=2,keepdims=True)+1e-9; L=np.array([-.35,.6,.7])@np.eye(3); vn=n_@R.T; l=(vn@(L/np.linalg.norm(L)))*.5+.5
     im=attr(C,F,fi,bc)*(.35+.75*l)[:,:,None]; im[fi<0]=grund; return np.clip(im,0,255).astype(np.uint8),fi,zb
 def armw(v,f=None):      # Gewicht: gehoert der Punkt zum Arm (0..1)
-    X=np.abs(v[:,0]); a=np.array([SCH[0],SCH[1]]); d=np.array([np.sin(.30+ARM_AUF),-np.cos(.30+ARM_AUF)]); t=(X-a[0])*d[0]+(v[:,1]-a[1])*d[1]; q=np.clip((t-2)/70,0,1); q=q*q*(3-2*q); r=rumpf(v[:,0],v[:,1],v[:,2]); ae=aermel(v[:,0],v[:,1],v[:,2]); return q*np.clip((r-ae+14)/28,0,1)
+    X=np.abs(v[:,0]); a=np.array([SCH[0],SCH[1]]); d=np.array([np.sin(.30+ARM_AUF),-np.cos(.30+ARM_AUF)]); t=(X-a[0])*d[0]+(v[:,1]-a[1])*d[1]; q=np.clip((t+6)/92,0,1); q=q*q*(3-2*q); r=rumpf(v[:,0],v[:,1],v[:,2]); ae=aermel(v[:,0],v[:,1],v[:,2]); return q*np.clip((r-ae+20)/40,0,1)
 def bildhaltung(v,w=None):
     w=armw(v) if w is None else w; X,V,_=zurueck(v[:,0],v[:,1],v[:,2]); p=v.copy(); p[:,0]=np.sign(v[:,0])*(np.abs(v[:,0])*(1-w)+X*w); p[:,1]=v[:,1]*(1-w)+V*w; return p
 FA=dict(haut=(160,195,245),hoodie=(190,222,235),jeans=(150,115,85),schuh=(235,240,242),knoechel=(150,180,235),hand=(150,185,245),kopf=(160,195,245),haar=(45,75,125))
