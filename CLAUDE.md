@@ -79,7 +79,7 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
 ## Offen
 - Haustür öffnen: draußen kommt noch.
-- Streicheln (dabei hechelt er).
+- Streicheln (Paket 4, dabei hechelt er) und Trainieren (Paket 7): Die Knöpfe im Hund-Menü sagen noch „kommt bald“. Sitz und Pfötchen (`sitz`, `druck('pfote')` in `aktion.js`) behalten und dann anschließen.
 - Laden: Deko und mehr Spielzeug.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
 - Spielmechaniken: nach `docs/plan.md`, Paket 1 und 2 sind fertig, als Nächstes Paket 3.

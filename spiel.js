@@ -63,13 +63,13 @@ let meldeT=0; const meldung = t => { const m=$('meldung'); m.textContent=t; m.st
 const spielzeug = spielzeugKiste({raeume:()=>zimmerAlle, ich, ichOrt:()=>ort, zu, meldung, rd, haelt:()=>figur?.hand});
 let figur=null, welpe=null, hunde=null, nah=false, vorSicht=null;
 let lage=null, letzte=null, weit=0, gang=null;       // lage: wo sie sitzt/liegt · weit: 0 steht … 1 sitzt/liegt · gang: sie läuft von selbst wohin
-const menue = $('hundmenu'), pfote = menue.querySelector('[data-tun=pfote]'); let menueSeit=0;
+const menue = $('hundmenu'); let menueSeit=0;
 const hundKnopf = $('hundknopf');
 function nahAn(an){ if(an===nah) return; if(an && HUND.ort!==ort){ meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); return; } nah=an; hundKnopf.hidden=!an; menue.querySelector('[data-tun=ansehen]').hidden=an;
   if(an){ vorSicht={...sicht}; sicht.w=HUND.w+0.5; sicht.h=0.2; sicht.d=2.2; } else Object.assign(sicht, vorSicht); }
 hundKnopf.addEventListener('click', () => nahAn(false));
 menue.addEventListener('click', e => { const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-menueSeit<350)) return;      // derselbe Fingertipp klickt sonst gleich mit
-  if(b.dataset.tun==='ansehen'){ menue.hidden=true; nahAn(true); } else hunde?.druck(b.dataset.tun); });
+  menue.hidden=true; if(b.dataset.tun==='ansehen') nahAn(true); else meldung({streicheln:'Streicheln kommt bald 🐾', trainieren:'Trainieren kommt bald 🐾'}[b.dataset.tun]); });
 const WO={wohnen:'im Wohnzimmer',kueche:'in der Küche',bad:'im Bad',schlaf:'im Schlafzimmer'};
 function betrete(name){ lage=letzte=gang=null; weit=0; menue.hidden=true; hier=baue(name); ort=name; garten.haus(hier.B,hier.T); if(hier.licht){ lichtFertig(hier); backen.splice(backen.indexOf(hier),1); } for(const n in zimmerAlle) zimmerAlle[n].haus.visible = n===name; }
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
@@ -121,7 +121,7 @@ function getippt(x,y,menueWar){ const q=treffer(x,y); if(!q||!q.art) return; tip
   else if(q.art==='radio'){ radio.wecke();       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
     const schalte=()=>funke(x,y,radio.schalte()?'🎵':'🔇'); if(lage || Math.hypot(RADIO.x-ich.x,RADIO.z-ich.z)<1.6){ gang=null; schalte(); } else geheZu(q.steh, q.steh.w, schalte); }
   else if(hunde){ if(!hunde.da) meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); else { funke(x,y,{koerbchen:'🛏️',fressen:'🍖',trinken:'💧'}[q.art]); hunde.druck(q.art); } } }
-function menueSetzen(){ if(menue.hidden) return; if(!welpe||HUND.ort!==ort){ menue.hidden=true; return; } pfote.disabled = hunde?.name!=='sitz';
+function menueSetzen(){ if(menue.hidden) return; if(!welpe||HUND.ort!==ort){ menue.hidden=true; return; }
   V.copy(welpe.objekt.position); V.y+=0.74; V.project(kamera); const x=(V.x+1)/2*innerWidth; let y=(1-V.y)/2*innerHeight;
   if(figur?.objekt.visible){ V.copy(figur.objekt.position); V.y+=1.45; V.project(kamera); if(Math.abs((V.x+1)/2*innerWidth-x)<140) y=Math.min(y,(1-V.y)/2*innerHeight-6); }      // nicht über ihr Gesicht legen
   menue.style.transform=`translate(${THREE.MathUtils.clamp(x,104,innerWidth-104)}px,${THREE.MathUtils.clamp(y,120,innerHeight-170)}px) translate(-50%,-100%)`; }

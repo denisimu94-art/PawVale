@@ -4,6 +4,7 @@ Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist l
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
 ## Schon da (Stand 28.12.)
+Hund-Menü (Nisi, 28.12.): nur **Streicheln, Trainieren, Ansehen**. Sitz- und Pfötchen-Animation bleiben fürs Trainieren.
 Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Zustände, Rassen-Werte, Rufen, Spielstand). Fell und Magen werden schon gespeichert, aber erst mit Paket 6 bzw. 5 angezeigt und verändert; Persönlichkeit und Abneigungs-Zonen sind noch leer (Paket 9 bzw. 4).
 4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · neuer Avatar (Mädchen, ersetzt den DreamVale-Avatar) · Paket 1: unsichtbare Split-Steuerung, Antippen (Hund-Menü mit Sitz/Pfote/Ansehen, Sofa, Bett, Näpfe, Körbchen, Radio) · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 

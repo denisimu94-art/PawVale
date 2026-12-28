@@ -26,7 +26,7 @@
   #hundmenu{position:fixed;left:0;top:0;display:flex;gap:8px}
   #hundmenu button{width:58px;height:58px;border:0;border-radius:50%;padding:0;font-size:10px;line-height:1.1;background:var(--papier);box-shadow:0 3px 9px rgba(110,66,32,.3)}
   #hundmenu button b{display:block;font-size:22px;font-weight:400}
-  #hundmenu button:disabled{opacity:.55}
+  #hundmenu button.bald{opacity:.7}
   #funke{position:fixed;font-size:30px;pointer-events:none;opacity:0}
   #funke.los{animation:funke .8s ease-out}
   @keyframes funke{0%{opacity:1;transform:translate(-50%,-60%) scale(.7)}60%{opacity:1}100%{opacity:0;transform:translate(-50%,-170%) scale(1.15)}}
@@ -89,7 +89,7 @@
 <body>
 <div id="dunkel" style="position:fixed;inset:0;background:#f6ecdc;opacity:0;pointer-events:none"></div>
 <button id="hundknopf" type="button" hidden>Zurück</button>
-<div id="hundmenu" hidden><button type="button" data-tun="sitz"><b>🐾</b>Sitz</button><button type="button" data-tun="pfote" disabled><b>🤝</b>Pfote</button><button type="button" data-tun="ansehen"><b>👀</b>Ansehen</button></div>
+<div id="hundmenu" hidden><button type="button" data-tun="streicheln" class="bald"><b>🤚</b>Streicheln</button><button type="button" data-tun="trainieren" class="bald"><b>🎓</b>Trainieren</button><button type="button" data-tun="ansehen"><b>👀</b>Ansehen</button></div>
 <div id="funke"></div>
 <div id="muenzen" aria-label="Münzen"><i></i><span></span></div>
 <button id="pfotenknopf" type="button" aria-label="Pfoten-Menü"><svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="7" cy="13" rx="3.3" ry="4.3" transform="rotate(-20 7 13)"/><ellipse cx="12.6" cy="7" rx="3.3" ry="4.4" transform="rotate(-6 12.6 7)"/><ellipse cx="19.4" cy="7" rx="3.3" ry="4.4" transform="rotate(6 19.4 7)"/><ellipse cx="25" cy="13" rx="3.3" ry="4.3" transform="rotate(20 25 13)"/><path d="M16 15c4.6 0 9 5.4 9 9.2 0 3-2.4 4.3-4.8 4.3-1.7 0-2.6-.9-4.2-.9s-2.500.9-4.200.9C9.400 28.500 7 27.200 7 24.200 7 20.400 11.400 15 16 15z"/></svg></button>

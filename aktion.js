@@ -101,7 +101,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   const mach=(n,...a)=>{ if(n!=='bringen'&&traegt()) lassFallen(); if(HUND.y>0.03&&!HUND.platz) HUND.platz={vor:{x:HUND.x,z:HUND.z}}; HUND.will=null; ablauf=erst(T[n].f(...a),n); };
   const weiche=art=>{ if(duDa()&&(HUND.platz?.art===art||HUND.will===art)) mach('umschauen'); };
 
-  /* ---------- Rufen, Hund-Menü und angetippte Sachen ---------- */
+  /* ---------- Rufen und angetippte Sachen. 'sitz' und 'pfote' haben gerade keinen Knopf, sie warten aufs Trainieren ---------- */
   function druck(n){ if(n==='pfote'){ if(name==='sitz'){ if(uhr>=pfoteBis) freut(0.03,0.005); pfoteBis=uhr+2.6; } return; } if(n==='rufen'){ if(duDa()&&dAbstand()<1.1&&name==='folgen') return; mach('folgen'); return; }
     if(!duDa()) return; if(n==='koerbchen'){ mach(HUND.will==='koerbchen'?'umschauen':'schlafen','koerbchen'); return; } if(name===n){ mach('umschauen'); return; } if(n==='sitz'&&dAbstand()>3.4) meldung('Geh etwas näher ran 🐾'); else mach(n); }
   spielzeug.beimLeg=()=>{ lust.spiel=1; };          // frisch hingelegt ist es besonders spannend

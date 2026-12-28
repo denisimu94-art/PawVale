@@ -23,7 +23,7 @@ PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],
  for(const r of Object.keys(s.zimmerAlle)){ s.betrete(r); lauf(5); document.getElementById('pfotenknopf').click(); document.getElementById('rufen').click(); if(!document.getElementById('pfoten').hidden) f('Pfoten-Menü bleibt nach Rufen offen');
    for(let n=0;n<900&&!(s.hunde.da&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<1.6);n+=20) lauf(20);      // nach ein paar Sekunden bei dir darf er wieder losziehen
    if(!s.hunde.da){ f('Rufen klappt nicht in '+r+' '+[s.hunde.name,H.ort,H.x.toFixed(2),H.z.toFixed(2),H.y.toFixed(2),!!H.platz,s.ich.x.toFixed(2),s.ich.z.toFixed(2)].join(' ')); continue }
-   if(s.hunde.name!=='sitz') document.querySelector('#hundmenu [data-tun=sitz]').click(); lauf(400); s.hunde.druck('pfote'); lauf(200); if(s.hunde.name!=='sitz'&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<3.3) f('Sitz klappt nicht in '+r); }
+   if(s.hunde.name!=='sitz') s.hunde.druck('sitz'); lauf(400); s.hunde.druck('pfote'); lauf(200); if(s.hunde.name!=='sitz'&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<3.3) f('Sitz klappt nicht in '+r); }
  wo='Spielzeug'; // herausholen, werfen, bringen, liegen lassen, aufheben, wegräumen
  for(const id in s.spielzeug.D){ const t=s.spielzeug.D[id]; s.betrete('wohnen'); s.ich.x=1.6; s.ich.z=1.3; s.ich.w=-1.2; s.hunde.mach('folgen'); let n=0; while((H.ort!=='wohnen'||Math.hypot(H.x-s.ich.x,H.z-s.ich.z)>1.6)&&n<60*40){ lauf(20); n+=20; }
    s.spielzeug.tippKiste(); document.querySelector(`#kiste [data-nimm=${id}]`).click(); if(t.wo!=='hand') f(id+' nicht in der Hand'); lauf(150); if(s.hunde.name!=='erwartung') f(id+': Hund freut sich nicht ('+s.hunde.name+')');
@@ -73,11 +73,15 @@ async def beruehrung(pg):
         await stell('wohnen', 1.0, 1.0); a=await stand(); (p,q)=paar
         await finger('touchStart', (0,*p)); await finger('touchStart', (0,*p),(1,*q)); await finger('touchMove', (0,p[0]-20,p[1]),(1,q[0]+20,q[1])); await finger('touchMove', (0,p[0]-40,p[1]),(1,q[0]+40,q[1])); await lauf(30); await finger('touchEnd'); b=await stand()
         ok(b['d']<a['d']-0.3 and weg(a,b)<0.01 and abs(a['w']-b['w'])<0.01, f'Zoom geht nicht bei {paar}')
-    # Hund antippen: Menü, Sitz, Pfote, Ansehen, Zurück
+    # Hund antippen: Menü, noch nicht Gebautes, Sitz und Pfote (ohne Knopf), Ansehen, Zurück
     await stell('wohnen', 0.2, 1.4); await hund('wohnen', 1.2, 0.2); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30)
     H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1]); ok(await pg.is_visible('#hundmenu'), 'Hund-Menü geht nicht auf')
-    ok(await pg.is_disabled('#hundmenu [data-tun=pfote]'), 'Pfote ohne Sitz aktiv'); await knopf('sitz'); ok(await js('__spiel.hunde.name')=='sitz', 'Sitz aus dem Menü klappt nicht')
-    ok(await pg.is_enabled('#hundmenu [data-tun=pfote]'), 'Pfote nicht aktiv'); await knopf('pfote'); await knopf('ansehen'); ok(await js('__spiel.nah') and await pg.is_visible('#hundknopf'), 'Ansehen geht nicht')
+    ok(await js('[...document.querySelectorAll("#hundmenu button")].map(b=>b.dataset.tun).join()')=='streicheln,trainieren,ansehen', 'falsche Knöpfe im Hund-Menü')
+    for n in ['streicheln','trainieren']:
+        await knopf(n); ok(not await pg.is_visible('#hundmenu') and 'kommt bald' in await pg.inner_text('#meldung'), n+' sagt nicht „kommt bald“')
+        H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1])
+    await js('()=>__spiel.hunde.druck("sitz")'); await lauf(90); ok(await js('__spiel.hunde.name')=='sitz', 'Sitz klappt nicht mehr'); await js('()=>__spiel.hunde.druck("pfote")'); await lauf(60)
+    await knopf('ansehen'); ok(await js('__spiel.nah') and await pg.is_visible('#hundknopf'), 'Ansehen geht nicht')
     await pg.tap('#hundknopf'); await lauf(30); ok(not await js('__spiel.nah'), 'Zurück geht nicht')
     # Radio an und aus
     await stell('wohnen', -0.5, 1.9); await hund('wohnen', 2.5, -1.5); await tippe(-2.34,0.56,1.76); await lauf(400); ok(await js('__spiel.radio.an'), 'Radio geht nicht an'); info['ton']=await js('__spiel.radio.ton'); ok(info['ton']=='running', 'kein Ton'); await pg.wait_for_timeout(1500); ok(await js('__spiel.radio.laeuft && __spiel.radio.zeit>0.5'), 'der Song läuft nicht')
