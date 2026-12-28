@@ -118,7 +118,7 @@ function bildschritt(dt){
     for(const t of hier.tueren){ const [nx,nz]=t.n;    // n zeigt durch die Tür nach draußen
       if(Math.abs(nx ? ich.z-t.z : ich.x-t.x)<0.5 && (t.x-ich.x)*nx+(t.z-ich.z)*nz<0.5 && vx*nx+vz*nz>0.35*l) wechsel={t:0, nach:t.nach}; }
     const ht=hier.haustuer; if(ht && Math.hypot(ht.x-ich.x,ht.z-ich.z)<0.62 && vx*ht.n[0]+vz*ht.n[1]>0.5*l){ if(meldeT<=0) meldung('Nach draußen geht es bald 🌳'); } }
-  if(figur){ const t=hier.teppiche?.find(t=>t.rundF?Math.hypot(ich.x-t.x,ich.z-t.z)<t.w/2:Math.abs(ich.x-t.x)<t.w/2&&Math.abs(ich.z-t.z)<t.d/2); figur.objekt.position.set(ich.x,figur.objekt.position.y+((t?t.y-0.002:0)-figur.objekt.position.y)*Math.min(1,dt*14),ich.z); figur.objekt.rotation.y=ich.w; figur.animiere(dt,tempo,ich.w); figur.objekt.visible=!nah; }
+  if(figur){ const t=hier.teppiche?.find(t=>t.rundF?Math.hypot(ich.x-t.x,ich.z-t.z)<t.w/2:Math.abs(ich.x-t.x)<t.w/2&&Math.abs(ich.z-t.z)<t.d/2); figur.objekt.position.set(ich.x,figur.objekt.position.y+((t?t.y-0.002:0)-figur.objekt.position.y)*Math.min(1,dt*14),ich.z); figur.objekt.rotation.y=ich.w; figur.animiere(dt,tempo,ich.w,{haelt:!!spielzeug.hand}); figur.objekt.visible=!nah; }
   spielzeug.schritt(dt); hunde?.schritt(dt);
   if(nah && HUND.ort!==ort) nahAn(false);
   ziel.lerp(nah ? Z1.set(HUND.x, HUND.y+0.40, HUND.z) : Z1.set(ich.x, 0.8, ich.z), Math.min(1,dt*6));

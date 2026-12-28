@@ -1,156 +1,110 @@
-// Der Avatar aus DreamVale: Daten auspacken, zusammensetzen, laufen lassen
+// Das Mädchen: ein Netz mit Knochen, gebaut aus Nisis Zielbildern (tools/maedchen/). Kopf, Haare, Hoodie, Hose und Schuhe sind eigene Gruppen mit eigenem Bild, damit man sie später tauschen kann.
 import * as THREE from 'three';
-import {META, BIN} from './avatar-daten.js';
+export const HOEHE = 1.46;      // Größe im Spiel in Metern
+
+const klemm = (x,a=0,b=1) => Math.max(a,Math.min(b,x)), weichT = x => { x=klemm(x); return x*x*(3-2*x); };
 
 export async function ladeFigur(){
-  const roh = Uint8Array.from(atob(BIN), c => c.charCodeAt(0));
-  const buf = await new Response(new Blob([roh]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const geos = META.geos.map(g => {
-    const G = new THREE.BufferGeometry(), n = g.n;
-    const q = new Uint16Array(buf, g.p, n*3), P = new Float32Array(n*3);
-    for(let i=0;i<n*3;i++){ const k=i%3; P[i] = g.mn[k] + q[i]/65535*(g.mx[k]-g.mn[k]); }
-    G.setAttribute('position', new THREE.BufferAttribute(P,3));
-    if(g.no!==undefined) G.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf,g.no,n*3),3,true));
-    if(g.c!==undefined){ const c=new Uint8Array(buf,g.c,n*g.cs), C=new Uint16Array(n*g.cs);
-      for(let i=0;i<c.length;i++){ const v=c[i]/255; C[i]=Math.round(v*v*65535); }
-      G.setAttribute('color', new THREE.BufferAttribute(C,g.cs,true)); }
-    if(g.u!==undefined) G.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buf,g.u,n*2),2));
-    for(const x of g.x||[]){ const a=new Uint16Array(buf,x.o,n*x.s), A=new Float32Array(n*x.s);
-      for(let i=0;i<a.length;i++){ const k=i%x.s; A[i]=x.lo[k]+a[i]/65535*(x.hi[k]-x.lo[k]); }
-      G.setAttribute(x.nm, new THREE.BufferAttribute(A,x.s)); }
-    if(g.i!==undefined) G.setIndex(new THREE.BufferAttribute(g.i32 ? new Uint32Array(buf,g.i,g.ic) : new Uint16Array(buf,g.i,g.ic),1));
-    if(g.dr) G.setDrawRange(g.dr[0], g.dr[1]);
-    for(const r of g.gr||[]) G.addGroup(r.start,r.count,r.materialIndex);
-    return G;
-  });
-  const mats = META.mats.map((m,i) => {
-    const K = m.t==='MeshLambertMaterial' ? THREE.MeshLambertMaterial : m.t==='MeshBasicMaterial' ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial;
-    const o = new K({color:m.color, vertexColors:m.vc, side:m.side, transparent:m.tr, opacity:m.op, depthWrite:m.dw, alphaTest:m.at||0, blending:m.bl});
-    if(o.roughness!==undefined){ o.roughness=m.ro; o.metalness=m.me; }
-    if(o.emissive){ o.emissive.setHex(m.em); o.emissiveIntensity=m.ei; }
-    if(m.po){ o.polygonOffset=true; o.polygonOffsetFactor=m.po[0]; o.polygonOffsetUnits=m.po[1]; }
-    if(m.map){ const t=new THREE.TextureLoader().load(m.map); if(m.srgb) t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; o.map=t; if(m.emm) o.emissiveMap=t; }
-    if(m.vs||m.fs2){ o.onBeforeCompile = s => { if(m.vs) s.vertexShader=m.vs; if(m.fs2) s.fragmentShader=m.fs2; }; o.customProgramCacheKey=()=>'dv'+i; }
-    return o;
-  });
-  const objs = META.nodes.map(n => {
-    const o = n.g!==undefined ? new THREE.Mesh(geos[n.g], Array.isArray(n.m)?n.m.map(i=>mats[i]):mats[n.m]) : new THREE.Group();
-    o.position.fromArray(n.t); o.quaternion.fromArray(n.q); o.scale.fromArray(n.s);
-    if(n.h) o.visible=false; if(n.ro) o.renderOrder=n.ro;
-    if(o.isMesh){ o.castShadow=true; }
-    return o;
-  });
-  META.nodes.forEach((n,i) => { if(n.p>=0) objs[n.p].add(objs[i]); });
+  const basis = new URL('./figur/', import.meta.url), lader = new THREE.TextureLoader();
+  const bild = async n => { const t=await lader.loadAsync(new URL(n+'.webp',basis).href); t.colorSpace=THREE.SRGBColorSpace; t.flipY=false; t.anisotropy=8; return t; };
+  const [buf, ...bilder] = await Promise.all([
+    fetch(new URL('maedchen.bin',basis)).then(r => { if(!r.ok) throw new Error('maedchen.bin fehlt'); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }),
+    ...['oben','hose','schuh','haut','haar','augen'].map(bild)]);
+  const kl=new DataView(buf).getUint32(0,true), M=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,kl))), n=M.n; let p=4+kl;
+  const nimm=(A,l)=>{ const a=new A(buf.slice(p,p+l*A.BYTES_PER_ELEMENT)); p+=l*A.BYTES_PER_ELEMENT; return a; };
+  const q=nimm(Uint16Array,n*3), uv=nimm(Uint16Array,n*2), ix=nimm(Uint16Array,M.t*3), no=nimm(Int8Array,n*3), du=nimm(Uint8Array,n), si=nimm(Uint8Array,n*4), sw=nimm(Uint8Array,n*4);
+  const P=new Float32Array(n*3); for(let i=0;i<n*3;i++){ const k=i%3; P[i]=M.mn[k]+q[i]/65535*(M.mx[k]-M.mn[k]); }
 
-  const wurzel = objs[0];
-  wurzel.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(wurzel);
-  const hoehe = 1.62, s = hoehe/(box.max.y-box.min.y);
-  const halter = new THREE.Group(), innen = new THREE.Group();
-  innen.scale.setScalar(s); innen.position.y = -box.min.y*s; innen.add(wurzel); halter.add(innen);
+  const geo=new THREE.BufferGeometry(), at=(nm,A,k,norm)=>geo.setAttribute(nm,new THREE.BufferAttribute(A,k,norm));
+  at('position',P,3); at('normal',no,3,true); at('uv',uv,2,true); at('dunkel',du,1,true); at('skinIndex',si,4); at('skinWeight',sw,4,true); geo.setIndex(new THREE.BufferAttribute(ix,1));
+  M.gruppen.forEach(([,s,c],i)=>geo.addGroup(s,c,i));
 
-  const piv = {}; for(const k in META.piv) piv[k]=objs[META.piv[k]];
-  const augen = META.eyes.map(([a,z]) => [objs[a],objs[z]]);
-  const {armL,armR,legL,legR,hals,wipp} = piv, P = META.pose;
-  const knie = [legL,legR].map(chKnie), ellbogen = [chEllbogen(armL,-1), chEllbogen(armR,1)];
+  /* ---------- Knochen ---------- */
+  const K={}, ruhe={}, knochen=M.knochen.map(([name,e,o])=>{ const b=new THREE.Bone(); b.name=name; b.position.fromArray(o); if(e>=0) b.position.sub(new THREE.Vector3(...M.knochen[e][2])); K[name]=b; ruhe[name]=b.position.clone(); return b; });
+  M.knochen.forEach(([,e],i)=>{ if(e>=0) knochen[e].add(knochen[i]); });
 
-  let gang=0, walk=0, idle=0, blink=2, zeit=0, kurve=0, yawAlt=null, lk=0, blickT=2, blick=[0,0,0];
-  const H=[0,0,0], weich=(v,z,r,dt)=>v+(z-v)*Math.min(1,dt*r);
+  /* ---------- Oberfläche: die gemalten Bilder, Licht nur weich obendrauf (wie beim Hund) ---------- */
+  const licht={value:new THREE.Vector3(-0.35,0.75,0.55).normalize()};
+  const stoff=(map,haar)=>{ const m=new THREE.MeshBasicMaterial({map}); m.onBeforeCompile=s=>{ s.uniforms.uLicht=licht;
+      s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float dunkel; varying float vDu; varying vec3 vNo; varying vec3 vSi;').replace('#include <project_vertex>','#include <project_vertex>\nvDu=dunkel; vNo=transformedNormal; vSi=-mvPosition.xyz;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vDu; varying vec3 vNo; varying vec3 vSi; uniform vec3 uLicht;').replace('#include <map_fragment>',`#include <map_fragment>
+        vec3 nn=normalize(vNo), si=normalize(vSi), li=normalize((viewMatrix*vec4(uLicht,0.)).xyz), ob=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float l=dot(nn,li)*.5+.5, oben=dot(nn,ob);
+        ${haar?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.026,.012),vDu*.9);':''}
+        vec3 sch=mix(vec3(.84,.77,.71),${haar?'vec3(1.05,1.04,1.03)':'vec3(1.13,1.115,1.09)'},smoothstep(.10,.80,l)); sch*=mix(.86,1.03,smoothstep(-.9,.5,oben)); diffuseColor.rgb*=sch;
+        diffuseColor.rgb+=pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vDu)*${haar?'vec3(.022,.015,.010)':'vec3(.05,.042,.03)'};`); }; m.customProgramCacheKey=()=>'maedchen'+(haar?1:0); return m; };
+  const au={uBild:{value:bilder[5]}, uLid:{value:0}, uBlick:{value:new THREE.Vector2()}};
+  const auge=new THREE.ShaderMaterial({uniforms:au, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2,
+    vertexShader:`#include <common>
+      #include <skinning_pars_vertex>
+      attribute float dunkel; varying vec2 vU; varying float vS; void main(){ vU=uv; vS=dunkel;
+      #include <skinbase_vertex>
+      #include <begin_vertex>
+      #include <skinning_vertex>
+      #include <project_vertex>
+      }`,
+    fragmentShader:`uniform sampler2D uBild; uniform float uLid; uniform vec2 uBlick; varying vec2 vU; varying float vS;
+      vec4 k(vec2 u,vec2 o){ vec2 d=clamp(u,.004,.996); vec4 c=texture2D(uBild,(d+o)*.5); return any(greaterThan(abs(u-.5),vec2(.5)))?vec4(c.rgb,0.):c; }
+      void main(){ vec2 u=vU; float y0=.86, eng=max(.06,1.-uLid*.94); u.y=y0+(u.y-y0)/eng; vec2 s=vec2(mix(u.x,1.-u.x,vS),u.y);      // vS=1: ihr linkes Auge, gespiegelt; der Glanzpunkt bleibt auf derselben Seite
+        vec4 w=k(s,vec2(0.,0.)), l=k(s,vec2(0.,1.)); vec2 iu=u-uBlick; iu.x-=vS*(.374-.624); vec4 i=k(iu,vec2(1.,0.));
+        vec3 c=mix(w.rgb,i.rgb,i.a); float a=w.a; c=mix(c,l.rgb,l.a); a=l.a+a*(1.-l.a); vec2 v=vec2(mix(vU.x,1.-vU.x,vS),vU.y); vec4 z=k(v,vec2(1.,1.)); float zu=smoothstep(.80,.95,uLid); c=mix(c,z.rgb,zu); a=mix(a,z.a,zu); if(a<.01) discard;
+        gl_FragColor=vec4(c,a);
+        #include <colorspace_fragment>
+      }`});
+  const netz=new THREE.SkinnedMesh(geo,[stoff(bilder[0]),stoff(bilder[1]),stoff(bilder[2]),stoff(bilder[3]),stoff(bilder[4],1),auge]); netz.castShadow=true; netz.frustumCulled=false; netz.name='maedchen';
+  const s=HOEHE/(M.mx[1]-M.boden), innen=new THREE.Group(), halter=new THREE.Group(); innen.scale.setScalar(s); innen.position.y=-M.boden*s; innen.add(K.becken,netz); halter.add(innen); halter.updateMatrixWorld(true); netz.bind(new THREE.Skeleton(knochen));
+  // hier liegt das Spielzeug in der Hand
+  const hand=new THREE.Object3D(); hand.position.set(-8,-46,14); K.handR.add(hand);
 
-  // tempo in Metern pro Sekunde, richtung = Blickwinkel
-  function animiere(dt, tempo, richtung=0){
-    zeit+=dt; const t=zeit, v=tempo/s, run=tempo>0.1;     // v = Tempo in Figur-Einheiten
-    gang=weich(gang, run?1:0, 9, dt); const G=gang, R_=1-G;
-    walk += run ? dt*Math.min(17,Math.max(9,2.1*v)) : 0;
-    const w=walk, sw=Math.sin(w), cw=Math.cos(w);
-    idle = run ? 0 : idle+dt;
-    const wp=(idle-1.2)%7, winkt=idle>1.2&&wp>4&&wp<6.2, wink=winkt?Math.min(1,Math.max(0,Math.min((wp-4)*3,(6.2-wp)*3))):0;
+  /* ====================== Bewegung ====================== */
+  // Beine im Liegen (gestreckt, angewinkelt): Hüfte, Knie, nach außen gedreht, gespreizt. Die Fersen liegen auf der Decke, die Füße bleiben gerade am Bein.
+  const LX=[[0.045,0.10,0.24,0.05],[0.22,0.41,0.34,0.08]];
+  const L1=Math.abs(ruhe.wadeL.y), L2=Math.abs(ruhe.fussL.y), H0=ruhe.becken.y+ruhe.beinL.y-M.boden, FUSS=H0-L1-L2;
+  let zeit=0, gang=0, walk=0, kurve=0, yawAlt=null, blickT=2, blick=[0,0,0], blink=2, lid=0, tr=0, sitz=0, lieg=0, hz=0, hx=0, hzv=0, hxv=0, kAlt=[0,0], ax=0, ay=0, atx=0, aty=0, atT=1; const H=[0,0,0], weich=(v,z,r,dt)=>v+(z-v)*(1-Math.exp(-r*dt));
+  /* ---------- Hand gezielt ablegen (liegen): Schulter und Ellbogen so drehen, dass das Handgelenk am Ziel liegt ---------- */
+  const V3=(x,y,z)=>new THREE.Vector3(x,y,z), Q4=()=>new THREE.Quaternion(), M4=()=>new THREE.Matrix4(), bas=(dir,palm,se)=>{ const y=dir.clone().normalize().negate(), x=palm.clone().addScaledVector(y,-palm.dot(y)).normalize().multiplyScalar(-se); return Q4().setFromRotationMatrix(M4().makeBasis(x,y,x.clone().cross(y))); };
+  const ARM={}; for(const [S,se] of [['L',1],['R',-1]]){ const a=ruhe['unterarm'+S].clone(), b=ruhe['hand'+S].clone(), d=b.clone().normalize(); ARM[S]={se, a:a.length(), b:b.length(), da:a.normalize(), db:b.normalize(), ruhe:bas(d,V3(-se,0,0),se).invert()}; }
+  function greif(S, ziel, pol, dir, palm, w){      // alles in der Lage der Brust; w = wie stark (0..1)
+    const A=ARM[S], arm=K['arm'+S], u=K['unterarm'+S], h=K['hand'+S], s0=arm.position, d=ziel.clone().sub(s0), l=klemm(d.length(),30,(A.a+A.b)*0.995); d.normalize(); const c=(A.a*A.a+l*l-A.b*A.b)/(2*l), e=Math.sqrt(Math.max(0,A.a*A.a-c*c)), q=pol.clone().addScaledVector(d,-pol.dot(d)).normalize();
+    const el=d.clone().multiplyScalar(c).addScaledVector(q,e), q1=Q4().setFromUnitVectors(A.da,el.clone().normalize()), un=d.multiplyScalar(l).sub(el).normalize(), q2=Q4().setFromUnitVectors(A.db,un.applyQuaternion(q1.clone().invert())), q3=q1.clone().multiply(q2).invert().multiply(bas(dir,palm,A.se).multiply(A.ruhe));
+    arm.quaternion.slerp(q1,w); u.quaternion.slerp(q2,w); h.quaternion.slerp(q3,w*0.8); }
+  /* tempo in Metern pro Sekunde, richtung = Blickwinkel, o: {haelt: Spielzeug in der Hand, haltung:'sitzt'|'liegt', sitz: Höhe der Sitz- oder Liegefläche in Metern, knie: 1 = Beine hängen über die Kante (Sofa, Stuhl), 0 = ausgestreckt, schlaf}. Liegen: Rücken auf der Fläche, der Kopf ist angehoben und gehört aufs Kissen. */
+  function ablegen(Li,atem){      // im Liegen: eine Hand auf dem Bauch, die andere locker neben dem Körper
+    greif('L',V3(74,-52,146+5*atem),V3(0.9,-0.35,-0.45),V3(-0.86,-0.42,0.02),V3(0,0.05,-1),Li); greif('R',V3(-214,-88,-4),V3(-0.9,-0.1,-0.15),V3(0.10,-1,0.10),V3(0.55,0,-0.8),Li); }
+  function animiere(dt, tempo, richtung=0, o={}){
+    zeit+=dt; const t=zeit, run=tempo>0.1, v=tempo/s/1000;
+    gang=weich(gang,run?1:0,9,dt); tr=weich(tr,o.haelt?1:0,8,dt); sitz=weich(sitz,o.haltung==='sitzt'?1:0,6,dt); lieg=weich(lieg,o.haltung==='liegt'?1:0,5,dt);
+    const kn_=o.knie??1, Si=weichT(sitz), Li=weichT(lieg), G=gang*(1-Si)*(1-Li), R=1-gang, frei=(1-Si)*(1-Li); walk+=run?dt*klemm(v*5.0,6.5,14):0; const w=walk, sw=Math.sin(w), cw=Math.cos(w);
+    const atem=Math.sin(t*(o.schlaf?1.25:2.1));
 
-    // Arme: hängen locker und schwingen leicht versetzt
-    lk=weich(lk, winkt?0:P.ruhe[0], 10, dt);
-    for(const [m,se] of [[armL,-1],[armR,1]]) m.children[0].rotation.z = se*(P.spreiz-lk+0.022*Math.sin(t*2.1+0.6)*R_);
-    const av=Math.sin(w-0.45)*0.6*G;
-    armL.rotation.set(-av,0,-0.05*G); armR.rotation.set(av,0,0.05*G);
-    if(wink){ armR.rotation.x=-2.5*wink; armR.rotation.z=0.35*wink; }
-
-    // Beine mit Knie: beim Vorschwingen knickt der Unterschenkel nach hinten, sie steht immer auf dem tieferen Fuß
-    let hoeher=9;
-    [[legL,-1],[legR,1]].forEach(([l,se],i)=>{
-      const th=-se*sw*0.6*G, kn=G*(0.1+1.05*Math.max(0,se<0?-cw:cw));
-      l.rotation.set(th, se*0.09*R_, 0); knie[i](kn);
-      hoeher=Math.min(hoeher, 1.15-0.55*Math.cos(th)-0.6*Math.cos(th+kn));
-    });
-
-    // ganze Figur
-    const dy=yawAlt===null?0:richtung-yawAlt; yawAlt=richtung;
-    kurve=weich(kurve, Math.max(-0.13,Math.min(0.13,Math.atan2(Math.sin(dy),Math.cos(dy))/Math.max(dt,0.001)*0.028)), 7, dt);
-    wipp.position.y = -hoeher*0.8;
-    wipp.rotation.set(0.09*G, sw*0.1*G, cw*0.045*G-kurve*G+Math.sin(t*0.9)*0.025*R_);
-    const hoch=1+0.013*Math.sin(t*2.1)*R_+0.022*Math.cos(2*w)*G; wipp.scale.set(1,hoch,1);
-
+    // Beine: das Knie knickt beim Vorschwingen, sie steht immer auf dem tieferen Fuß
+    let tief=0;
+    for(const [S,se] of [['L',1],['R',-1]]){ const ph=se*sw, th=-ph*(0.46+0.14*klemm(v/2.2))*G, kn=G*(0.10+0.95*Math.max(0,se*cw)); const baumel=kn_*Si*0.075*Math.sin(t*1.7+(se>0?0:2.3)), los=se<0?1:0; const bx=th-(1.50-(0.32+0.05*los)*kn_)*Si-(LX[los][0])*Li, kx=kn+(0.10+(0.98+0.24*los)*kn_)*Si+baumel+LX[los][1]*Li;
+      K['bein'+S].rotation.set(bx, se*(0.05*R*frei+(0.16-(0.02+0.05*los)*kn_)*Si+LX[los][2]*Li), se*((0.05+0.03*kn_)*Si+LX[los][3]*Li)); K['wade'+S].rotation.x=kx; K['fuss'+S].rotation.set(-(th+kn)*0.72+(0.22-0.02*(1-kn_))*Si-baumel*0.5+0.06*Li, 0, 0); const t2=th+0.05*G, fu=(th+kn)*0.28+0.05*G; tief=Math.max(tief, L1*Math.cos(t2)+L2*Math.cos(t2+kn)+FUSS*Math.cos(fu)+Math.max(122*Math.sin(fu),-46*Math.sin(fu))); }      // tiefster Punkt: Ballen oder Ferse
+    // Rumpf
+    const dy=yawAlt===null?0:Math.atan2(Math.sin(richtung-yawAlt),Math.cos(richtung-yawAlt)); yawAlt=richtung; kurve=weich(kurve,klemm(dy/Math.max(dt,0.001)*0.028,-0.12,0.12),7,dt);
+    const steht=ruhe.becken.y-(L1+L2+FUSS-tief)*frei, flaeche=(o.sitz??0)/s+M.boden, sitzY=flaeche+86-ruhe.beinL.y, liegY=flaeche+118;
+    K.becken.position.set(ruhe.becken.x+cw*4*G, steht*(1-Si)*(1-Li)+sitzY*Si*(1-Li)+liegY*Li, ruhe.becken.z);
+    K.becken.rotation.set(0.05*G-(0.10+0.24*kn_)*Si-1.53*Li, sw*0.10*G, -cw*0.035*G-kurve*0.5*G+Math.sin(t*0.9)*0.014*R*frei+0.025*kn_*Si);
+    K.bauch.rotation.set(0.03*G+(0.05+0.06*kn_)*Si+0.05*Li, -sw*0.08*G, cw*0.02*G-kurve*0.3*G); K.brust.rotation.set(0.02*G+(0.03+0.10*kn_)*Si+0.10*Li+0.006*atem*R, -sw*0.10*G, cw*0.02*G-kurve*0.2*G+Math.sin(t*0.9+0.5)*0.010*R*frei+(-0.045+0.012*Math.sin(t*0.7))*kn_*Si);
+    const tief2=o.schlaf?Li:0, at=1+(0.010+0.004*tief2)*atem*R, az=1+(0.016+0.022*tief2)*atem*R; K.brust.scale.set(at,1,az); for(const k of ['hals','armL','armR']) K[k].scale.set(1/at,1,1/az);      // nur die Brust atmet, Kopf und Arme bleiben gleich groß
+    // Arme: hängen locker, schwingen gegen die Beine; mit Spielzeug hält sie die rechte Hand vor sich
+    const av=Math.sin(w-0.35)*0.52*G, sp=M.spreiz;
+    for(const [S,se] of [['L',1],['R',-1]]){ const halt=S==='R'?tr*(1-Li):0, h1=1-halt, f=se*av, l=S==='L'?1:0;      // im Sitzen hängen sie genauso locker, die Ellbogen ein wenig verschieden
+      K['arm'+S].rotation.set(f*h1-0.62*halt+(0.10+0.06*l)*Si*h1, 0, -se*(sp-0.035-0.018*atem*R-0.05*G)*(1-halt*0.7));
+      K['unterarm'+S].rotation.set((-0.10-0.16*G-0.42*Math.max(0,-f)-(0.24-0.10*l)*Si)*h1-0.88*halt, -se*0.25*halt, -se*0.02); K['hand'+S].rotation.set(-0.06*G-0.08*Si,0,-se*0.04); }
+    if(Li>0.001) ablegen(Li,atem);
     // Kopf: federt nach, im Stehen schaut sie sich um
-    const schauen=G<0.3;
-    if(schauen){ blickT-=dt; if(blickT<0){ blickT=1.6+Math.random()*2; blick=Math.random()<0.35?[0,0,0]:[-0.06+Math.random()*0.13,-0.45+Math.random()*0.9,-0.15+Math.random()*0.3]; } }
-    const Z=schauen?blick:[0,0,0]; for(let i=0;i<3;i++) H[i]=weich(H[i],Z[i],5,dt);
-    hals.rotation.set(H[0]+(Math.cos(2*w-0.9)*0.045-0.07)*G, H[1]-sw*0.07*G, H[2]+(Math.cos(w-0.8)*0.075-cw*0.045)*G+0.14*wink);
-
-    // Ellenbogen: im Stehen locker um den Körper, beim Gehen pendelt der Unterarm mit, beim Winken winkt er
-    const sch=Math.sin(w-0.45)*G;
-    [-1,1].forEach((se,i)=>{ const f=-se*sch, wk=se>0?wink:0;
-      ellbogen[i]((0.1+0.08*G+0.22*Math.max(0,f))*(1-wk), P.ruhe[1]*(1-wk)+Math.sin(t*12)*0.6*wk); });
-
-    blink-=dt; if(blink<-0.13) blink=2+Math.random()*3;
-    for(const [auf,zu] of augen){ auf.visible=blink>=0; zu.visible=blink<0; }
+    if(gang<0.3&&!o.schlaf){ blickT-=dt; if(blickT<0){ blickT=1.6+Math.random()*2.4; blick=Math.random()<0.35?[0,0,0]:[-0.05+Math.random()*0.13,-0.42+Math.random()*0.84,-0.10+Math.random()*0.20]; } } else blick=[0,0,0];
+    for(let i=0;i<3;i++) H[i]=weich(H[i],blick[i],4.5,dt);
+    const kx=H[0]+(Math.cos(2*w-0.9)*0.035-0.04)*G+0.47*Li+0.14*Si+0.05*tr*frei, ky=H[1]+sw*0.05*G+0.16*Li, kz=H[2]-0.05*Li+0.05*Si+(Math.cos(w-0.8)*0.03)*G;
+    K.hals.rotation.set(kx*0.35,ky*0.35,kz*0.35); K.kopf.rotation.set(kx*0.65,ky*0.65,kz*0.65);
+    // Haare schwingen etwas nach
+    if(dt>0){ const zv=(-kz-(kz-kAlt[1])/dt*0.10-kurve*0.9*G+cw*0.03*G)*1, xv=-kx*0.6+Math.cos(2*w)*0.035*G+0.05*G*0-(kx-kAlt[0])/dt*0.08; kAlt=[kx,kz]; hzv+=((klemm(zv,-0.10,0.10)-hz)*90-hzv*9)*Math.min(dt,0.03); hz+=hzv*Math.min(dt,0.03); hxv+=((klemm(xv,-0.05,0.07)-hx)*90-hxv*9)*Math.min(dt,0.03); hx+=hxv*Math.min(dt,0.03); if(!isFinite(hz+hx)) hz=hx=hzv=hxv=0; }
+    K.haar.rotation.set(hx*(1-Li),0,hz*(1-Li));
+    // Augen
+    blink-=dt; if(blink<-0.12) blink=2+Math.random()*3.4; const zu=o.schlaf?1:blink<0?1:0; lid=weich(lid,zu,o.schlaf?4:blink<0?48:26,dt); au.uLid.value=lid<0.02?0:lid;
+    atT-=dt; if(atT<0){ atT=0.8+Math.random()*2.2; atx=(Math.random()-0.5)*0.05; aty=(Math.random()-0.5)*0.03; } const gx=klemm(atx+(blick[1]-H[1])*0.09,-0.045,0.045); ax=weich(ax,gx,14,dt); ay=weich(ay,klemm(aty,-0.02,0.02),14,dt); au.uBlick.value.set(ax,ay);
   }
-  animiere(0,0);
-  return {objekt:halter, animiere, hand:armL.children[0].children[1]};
-}
-
-// eigene, veränderbare Kopie einer Form (Normalen als Kommazahlen)
-function eigen(m){
-  const g=m.geometry=m.geometry.clone(), N=g.attributes.normal, f=new Float32Array(N.count*3);
-  for(let i=0;i<N.count;i++){ f[i*3]=N.getX(i); f[i*3+1]=N.getY(i); f[i*3+2]=N.getZ(i); }
-  g.setAttribute('normal', new THREE.BufferAttribute(f,3));
-  return g;
-}
-
-/* Knie (aus DreamVale, chKnie): der Unterschenkel samt Schuh knickt nach hinten */
-function chKnie(bein){
-  const schuh=bein.children[1], K_=-0.55; let alt=0;
-  const teile=[bein.children[0],...bein.children.slice(2)].map(m=>{ const g=eigen(m), P=g.attributes.position, N=g.attributes.normal; return {P,N,p0:P.array.slice(),n0:N.array.slice()}; });
-  return w=>{
-    if(Math.abs(w-alt)<0.004 && !(w===0&&alt!==0)) return; alt=w;
-    for(const {P,N,p0,n0} of teile){
-      for(let i=0;i<P.count;i++){ const j=i*3, y=p0[j+1]-K_, z=p0[j+2], t=Math.max(0,Math.min(1,(0.16-y)/0.32)), a=w*t*t*(3-2*t), c=Math.cos(a), n=Math.sin(a);
-        P.array[j+1]=y*c-z*n+K_; P.array[j+2]=y*n+z*c; N.array[j+1]=n0[j+1]*c-n0[j+2]*n; N.array[j+2]=n0[j+1]*n+n0[j+2]*c; }
-      P.needsUpdate=N.needsUpdate=true;
-    }
-    const c=Math.cos(w), n=Math.sin(w); schuh.position.set(0,-0.6*c-0.02*n+K_,-0.6*n+0.02*c); schuh.rotation.x=w*0.75;
-  };
-}
-
-/* Ellenbogen (aus DreamVale, chEllbogenGelenk) */
-function chEllbogen(arm,s){
-  const q=arm.children[0], hand=q.children[1], Y=-0.36, v=new THREE.Vector3(), teile=[], h0=hand.position.clone(), hq=hand.quaternion.clone(); let av=0, as=0;
-  const wie=y=>{ const t=Math.max(0,Math.min(1,(Y+0.11-y)/0.23)); return t*t*(3-2*t); };
-  const biege=(a,o,y0,vor,seit)=>{ const w=-vor, b=s*seit, y=a[o+1]-y0, z=a[o+2], y1=y*Math.cos(w)-z*Math.sin(w), z1=y*Math.sin(w)+z*Math.cos(w); return v.set(a[o]*Math.cos(b)-y1*Math.sin(b), a[o]*Math.sin(b)+y1*Math.cos(b)+y0, z1); };
-  q.traverse(m=>{
-    if(!m.isMesh||m===hand) return;
-    const M=new THREE.Matrix4(); for(let o=m;o!==q;o=o.parent){ o.updateMatrix(); M.premultiply(o.matrix); }
-    const A=m.geometry.attributes.position; let tief=false; for(let i=0;i<A.count&&!tief;i++) tief=v.fromBufferAttribute(A,i).applyMatrix4(M).y<Y+0.11; if(!tief) return;
-    const g=eigen(m), P=g.attributes.position, N=g.attributes.normal, n=P.count, p=new Float32Array(n*3), nq=new Float32Array(n*3), w=new Float32Array(n), K=new THREE.Matrix3().getNormalMatrix(M);
-    for(let i=0;i<n;i++){ v.fromBufferAttribute(P,i).applyMatrix4(M); w[i]=wie(v.y); v.toArray(p,i*3); v.fromBufferAttribute(N,i).applyMatrix3(K).normalize().toArray(nq,i*3); }
-    teile.push({g,P,N,p,nq,w,zur:M.clone().invert(),nzur:K.clone().invert()});
-  });
-  return (vor,seit)=>{
-    if(Math.abs(vor-av)<0.004&&Math.abs(seit-as)<0.004) return; av=vor; as=seit;
-    for(const {g,P,N,p,nq,w,zur,nzur} of teile){
-      for(let i=0;i<w.length;i++){ const t=w[i]; if(!t) continue;
-        biege(p,i*3,Y,vor*t,seit*t).applyMatrix4(zur); P.setXYZ(i,v.x,v.y,v.z);
-        biege(nq,i*3,0,vor*t,seit*t).applyMatrix3(nzur).normalize(); N.setXYZ(i,v.x,v.y,v.z); }
-      P.needsUpdate=N.needsUpdate=true; g.computeBoundingSphere();
-    }
-    biege([h0.x,h0.y,h0.z],0,Y,vor,seit); hand.position.copy(v);
-    hand.quaternion.setFromEuler(new THREE.Euler(-vor,0,s*seit,'ZYX')).multiply(hq);
-  };
+  animiere(0,0); animiere(0.001,0);
+  return {objekt:halter, animiere, hand, K, netz, licht};
 }

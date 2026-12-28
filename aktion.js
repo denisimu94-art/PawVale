@@ -22,7 +22,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   /* ---------- Grundbewegungen ---------- */
   const dreheZu=(w,tempo=6)=>{ const d=winkel(w-HUND.w); HUND.w+=THREE.MathUtils.clamp(d*tempo,-4.2,4.2)*dt; return Math.abs(d); };
   // aus Möbeln herausschieben, aber weich: höchstens so schnell, wie er auch laufen könnte
-  function raus(){ const x=HUND.x, z=HUND.z; raum().frei(HUND,R); const dx=HUND.x-x, dz=HUND.z-z, d=Math.hypot(dx,dz), m=Math.max(0.012,dt*1.6); if(d>m){ HUND.x=x+dx/d*m; HUND.z=z+dz/d*m; } }
+  function raus(){ const x=HUND.x, z=HUND.z; raum().frei(HUND,R); const dx=HUND.x-x, dz=HUND.z-z, d=Math.hypot(dx,dz), m=Math.max(0.012,dt*1.6); if(d>m){ HUND.x=x+dx/d*m; HUND.z=z+dz/d*m; raum().frei(HUND,0); } }      // seine Mitte darf nie im Möbel sein
   function vor(p,v,fest=true){ let dx=p.x-HUND.x, dz=p.z-HUND.z; const d=Math.hypot(dx,dz); if(d<1e-3||dt<=0) return d;
     if(fest&&duDa()&&Math.hypot(p.x-ich.x,p.z-ich.z)>0.35){ const a=dAbstand(); if(a<1.0&&d>a*0.7){ const wp=zuDir(), q=winkel(Math.atan2(dx,dz)-wp); if(Math.abs(q)<1.15){ const w=wp+(q<0?-1:1)*misch(1.75,1.15,Math.min(1,Math.max(0,(a-0.5)/0.5))); dx=Math.sin(w)*d; dz=Math.cos(w)*d; } } }     // um dich herum, nicht durch dich durch
     const ab=dreheZu(Math.atan2(dx,dz),9), soll=v*Math.max(0.12,1-ab*0.75); HUND.v+=(soll-HUND.v)*Math.min(1,dt*7); const s=Math.min(d,HUND.v*dt); HUND.x+=dx/d*s; HUND.z+=dz/d*s; if(fest) raus(); HUND.geh=s/dt; return d-s; }

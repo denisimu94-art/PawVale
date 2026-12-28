@@ -10,7 +10,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20
 1. **Nichts überschreiben.** Erst `git pull`, nur auf dem aktuellen `main` bauen. Nie `push --force`.
 2. **IMMER erst Bilder, dann fragen, dann erst pushen.** Ein früheres OK gilt nicht für Neues.
 3. **Schlank bauen:** neue Räume, Figuren und Tiere immer in der schlanksten Version, die genauso aussieht.
-4. **Sparsam arbeiten:** `avatar-daten.js` (1,2 MB) nie lesen, sonst greppen und Ausschnitte lesen.
+4. **Sparsam arbeiten:** `figur/`, `hund/` und `stoffe/` sind Binärdaten und Bilder, nie als Text lesen. Sonst greppen und Ausschnitte lesen.
 
 ## Spielidee (Nisi, 24.12.)
 - Man kauft sich einen Hund (viele Rassen, verschiedene Stats).
@@ -24,6 +24,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: kurz halten (unter 20
 ## Stil
 Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei, Leinen. Vorbild ist Nisis Wohnzimmerbild (27.12.). Stoff muss wie Stoff aussehen, Holz wie Holz. Räume nicht vollstellen: Deko und mehr Spielzeug soll man später kaufen.
 Hund: Labrador-Welpe, gebaut aus Nisis Zielbildern (27.12.). Aussehen nicht ohne Wunsch ändern.
+Avatar: Mädchen mit braunem Bob, Hoodie, Jeans, gebaut aus Nisis Zielbildern (27. und 28.12.). Hände sind Knubbel mit Daumen, Haare matt mit runden Spitzen, die Augen liegen auf einer flachen Partie. Sie winkt nicht (Nisi will es nicht). Aussehen nicht ohne Wunsch ändern.
 App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
 ## Dateien
@@ -40,9 +41,9 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Gang, Hecheln, Augen |
 | `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
 | `spielzeug.js` | Spielzeug, Kiste, Hand, Werfen, Wegräumen |
-| `figur.js`, `avatar-daten.js` | Avatar aus DreamVale |
+| `figur.js`, `figur/` | Avatar (Mädchen): Netz, Bilder, Knochen, Laufen, Halten, Sitzen, Liegen, Augen |
 | `manifest.webmanifest`, `icon/` | App auf dem Home-Bildschirm |
-| `tools/` | Prüfen und Bilder; `tools/welpe/` baut den Hund aus Bildern (siehe `LIES_MICH.md` dort) |
+| `tools/` | Prüfen und Bilder; `tools/welpe/` baut den Hund aus Bildern (siehe `LIES_MICH.md` dort), `tools/maedchen/` ebenso den Avatar |
 
 ## Stolperfallen
 - Raum-Builder gibt zurück: `{...W, spawn, spawns?, tueren:[{x,z,n,nach}], plaetze:[…]}`. `n` zeigt durch die Tür nach draußen. Neuer Raum → in `BAUER` (`spiel.js`).
@@ -56,6 +57,7 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - Der Blick durch die Tür (`durchblick`) ist gemalt, der Hund darin ist echt: `zeige()` in `aktion.js` legt die Zimmer Tür an Tür. Reihenfolge beim Malen: Zimmer 0, Garten 0.5, Türblick 1, Hund und Spielzeug im Maul 2 (`renderOrder`).
 - Farben aus `HOLZ…` bekommen automatisch Maserung.
 - Wände werfen keine Schatten; die Schattenkamera ist fest (±6,6 × ±6,2), größere Räume passen nicht rein.
+- **Avatar-Haltungen:** `figur.animiere(dt,tempo,richtung,{haelt,haltung:'sitzt'|'liegt',sitz,knie,schlaf})`. `sitz` = Höhe der Sitz- oder Liegefläche in Metern, `knie` 1 = Beine hängen über die Kante, 0 = ausgestreckt. Sie muss vorn an der Kante sitzen, sonst hängen die Beine nicht. Geprüfte Stellen: Sofa x −3.655, z 1.95, w π/2, `sitz` 0.51; Bett x −1.15, z −1.52, w 0, `sitz` 0.60 (Kopf auf dem linken Kissen). Im Sitzen hängen die Arme locker neben dem Körper, im Liegen legt `greif()` die Hände ab. Fertig, aber im Spiel noch nicht eingebaut. Hoodie, Hose, Schuhe, Haut und Haare sind eigene Gruppen mit eigenem Bild, damit man Kleidung und Frisur später tauschen kann.
 - Hecheln für später (Streicheln): `o.hecheln=1, o.froh=1` in einem Verhalten setzen.
 - Derselbe Fingertipp löst danach noch ein `click` aus: Menüs, die beim Antippen aufgehen, brauchen die kurze Sperre wie in `oeffne()`.
 - **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()`.
