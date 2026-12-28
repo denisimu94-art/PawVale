@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import {teil,fertig,rbox,zyl,kugel,ring,schlauch,stelle,MAT} from './bau.js';
 import {HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,GOLD} from './werk.js';
-import {KISTE} from './raum.js';
+import {foto} from './foto.js';
 
 /* ---------- Formen ---------- */
-function gruppe(mal){ const g=new THREE.Group(); mal(g,(geo,f,o)=>teil(g,geo,f,o)); fertig(); g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=false; } }); return g; }
+const ohneLicht=g=>g.traverse(m=>{ m.userData.backen=false; });      // was sich bewegt, bekommt kein festes Raumlicht
+function gruppe(mal){ const g=new THREE.Group(); mal(g,(geo,f,o)=>teil(g,geo,f,o)); fertig(); ohneLicht(g); g.traverse(m=>{ if(m.isMesh){ m.castShadow=true; m.receiveShadow=false; } }); return g; }
 const BAU={
   ball:()=>gruppe((g,t)=>{ t(kugel(0.075,28,20),0xd8e24a,{m:'stoff'}); const P=[]; for(let i=0;i<=60;i++){ const a=i/60*Math.PI*2; P.push([Math.cos(a)*0.0745*Math.cos(0.45*Math.sin(2*a)),0.0745*Math.sin(0.62*Math.sin(2*a)),Math.sin(a)*0.0745*Math.cos(0.45*Math.sin(2*a))]); } const n=P.map(p=>{ const l=Math.hypot(...p)/0.0748; return p.map(v=>v/l); }); t(schlauch(n,0.0042,90,5,true),0xfdfbef); }),
   tau:()=>gruppe((g,t)=>{ const f=[0xe58f5c,0xf6ecd4,0x86b0a2]; for(let k=0;k<3;k++){ const p=[]; for(let i=0;i<=16;i++){ const u=i/16, a=u*14+k*2.094; p.push([-0.17+u*0.34,Math.sin(a)*0.017,Math.cos(a)*0.017]); } t(schlauch(p,0.0165,52,7),f[k],{m:'stoff'}); }
@@ -18,21 +19,21 @@ export const SPIELZEUG=[
   {id:'knochen', name:'Kauknochen', text:'Zum gemütlichen Nagen', r:0.034, rollt:0, maul:[0,-0.004,0.0]},
 ];
 
-export function spielzeugKiste({raeume, ich, ichOrt, zu, meldung, rd, haelt}){
+/* stueck: die Kiste aus moebel.js · kistenOrt: in welchem Zimmer sie steht, null = im Lager */
+export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meldung, rd, haelt}){
   const D=Object.fromEntries(SPIELZEUG.map((s,i)=>[s.id,{...s, i, obj:BAU[s.id](), wo:'kiste', ort:'wohnen', x:0,y:0,z:0, vx:0,vy:0,vz:0, w:i, liegt:true}]));
   for(const k in D){ D[k].obj.name='spielzeug_'+k; D[k].obj.userData.spielzeug=k; }
 
   /* ---------- Deckel ---------- */
-  const haus=()=>raeume().wohnen.haus, deckel=new THREE.Group(), innen=new THREE.Group(); let auf=0, sollAuf=0, zuT=0;
+  const kiste=stueck.g, haus=()=>raeume()[kistenOrt()].haus, deckel=new THREE.Group(), innen=new THREE.Group(); let auf=0, sollAuf=0, zuT=0;
   { const t=(g,f,o)=>teil(deckel,g,f,o); for(let i=0;i<4;i++) t(rbox(1.12,0.035,0.146,0.010), i%2?HOLZ_H:HOLZ_T, {p:[0,0.018,0.073+i*0.146]}); for(const a of [-1,1]) t(rbox(0.06,0.018,0.54,0.006), HOLZ, {p:[a*0.38,-0.006,0.29]}); t(rbox(0.12,0.018,0.05,0.008), GOLD, {p:[0,0.012,0.592], m:'glanz'}); fertig(); }
-  const kiste=new THREE.Group(); kiste.position.set(KISTE.x,0,KISTE.z); kiste.rotation.y=-Math.PI/2; deckel.position.set(0,0.475,-0.285); kiste.add(deckel,innen); kiste.userData.kiste=true;
+  deckel.position.set(0,0.475,-0.285); kiste.add(deckel,innen); ohneLicht(deckel);
   const griff=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.75,0.75),new THREE.MeshBasicMaterial({visible:false})); griff.position.set(0,0.36,0.04); griff.userData.kiste=true; kiste.add(griff);
-  haus().add(kiste);
   const PLATZ={ball:[-0.28,0.30,0.05,1], tau:[0.05,0.30,-0.02,1], knochen:[0.33,0.29,0.06,1.1]};
   function hinein(s){ s.wo='kiste'; const p=PLATZ[s.id]; innen.add(s.obj); s.obj.scale.setScalar(1); s.obj.position.set(p[0],p[1],p[2]); s.obj.rotation.set(0.3,s.i*1.1+0.4,0.2); }
   for(const k in D) hinein(D[k]);
   // weiches Kissen in der Kiste, damit das Spielzeug nicht im Dunkeln liegt
-  { const t=stelle(innen,0,0,0); t(rbox(0.98,0.10,0.46,0.045,3), 0xf4e3cc, {p:[0,0.185,0], m:'stoff'}); fertig(); }
+  { const t=stelle(innen,0,0,0); t(rbox(0.98,0.10,0.46,0.045,3), 0xf4e3cc, {p:[0,0.185,0], m:'stoff'}); fertig(); ohneLicht(innen); }
 
   /* ---------- fliegen und rollen ---------- */
   const inRaum=(s,ort,x,y,z)=>{ s.wo='raum'; s.obj.traverse(q=>{ q.renderOrder=0; }); s.ort=ort; raeume()[ort].haus.add(s.obj); s.obj.scale.setScalar(1); Object.assign(s,{x,y,z}); s.obj.position.set(x,y,z); };
@@ -53,13 +54,11 @@ export function spielzeugKiste({raeume, ich, ichOrt, zu, meldung, rd, haelt}){
   function wurf(richtung=ich.w, weite=2.7){ if(!hand) return null; const s=hand, ort=ichOrt(), o=s.obj.position; let ziel=null;
     for(const a of [0,0.25,-0.25,0.55,-0.55,1.1,-1.1,3.14]){ for(let d=weite; d>=0.55&&!ziel; d*=0.85){ const x=ich.x+Math.sin(richtung+a)*d, z=ich.z+Math.cos(richtung+a)*d; if(!zu(ort,x,z,0.2)) ziel={x,z,d}; } if(ziel) break; }
     ziel??={x:ich.x,z:ich.z,d:0.55}; hand=null; wirf(s,o.x,o.y,o.z,ziel.x,ziel.z,ort,0.4+0.09*ziel.d); return s; }
-  function raeumWeg(){ if(!hand) return false; const s=hand; hand=null; oeffne(true); s.wo='flug'; haus().attach(s.obj); s.flug={t:0,von:s.obj.position.clone()}; meldung(s.name+' ist aufgeräumt 🧺'); return true; }
+  function raeumWeg(){ if(!hand||kistenOrt()!==ichOrt()) return false; const s=hand; hand=null; oeffne(true); s.wo='flug'; haus().attach(s.obj); s.flug={t:0,von:s.obj.position.clone()}; meldung(s.name+' ist aufgeräumt 🧺'); return true; }
 
   /* ---------- Menü ---------- */
   const menue=document.getElementById('kiste'), liste=menue.querySelector('.liste'); let bilder=null;
-  function fotos(){ if(bilder) return; bilder={}; const G=176, rt=new THREE.WebGLRenderTarget(G,G,{samples:4,colorSpace:THREE.SRGBColorSpace}), sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(26,1,0.01,5); sc.add(new THREE.HemisphereLight(0xffffff,0xf0d8bc,2.6)); const l=new THREE.DirectionalLight(0xffe9c8,1.6); l.position.set(-1,2,1.5); sc.add(l); const alt=rd.getClearAlpha(), sch=rd.shadowMap.enabled; rd.setClearColor(0xffffff,0); rd.shadowMap.autoUpdate=false;
-    for(const s of SPIELZEUG){ const o=BAU[s.id](); o.rotation.set(0.25,0.55,0.18); sc.add(o); const b=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).length(); cam.position.set(0,b*0.75,b*2.0); cam.lookAt(0,0,0); rd.setRenderTarget(rt); rd.clear(); rd.render(sc,cam); const px=new Uint8Array(G*G*4); rd.readRenderTargetPixels(rt,0,0,G,G,px); sc.remove(o); const c=document.createElement('canvas'); c.width=c.height=G; const x=c.getContext('2d'), I=x.createImageData(G,G); for(let j=0;j<G;j++) for(let i=0;i<G;i++){ const a=(G-1-j)*G+i, q=j*G+i, al=px[a*4+3]; for(let k=0;k<3;k++){ const v=al?px[a*4+k]/al:0; I.data[q*4+k]=255*(v<=0.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-0.055); } I.data[q*4+3]=al; } x.putImageData(I,0,0); bilder[s.id]=c.toDataURL(); }
-    rd.setRenderTarget(null); rd.setClearColor(0xffffff,alt); rd.shadowMap.autoUpdate=true; rt.dispose(); }
+  function fotos(){ if(!bilder){ bilder={}; for(const s of SPIELZEUG){ const o=BAU[s.id](); o.rotation.set(0.25,0.55,0.18); bilder[s.id]=foto(rd,o); } } }
   const ORTNAME={wohnen:'im Wohnzimmer',kueche:'in der Küche',bad:'im Bad',schlaf:'im Schlafzimmer'};
   function male(){ fotos(); liste.innerHTML=SPIELZEUG.map(q=>{ const s=D[q.id], da=s.wo==='kiste', wo=da?q.text:s.wo==='hand'?'Hast du in der Hand':s.wo==='maul'?'Hat gerade dein Welpe':'Liegt '+ORTNAME[s.ort]; return `<button type="button" data-nimm="${q.id}" ${da||s.wo==='hand'?'':'disabled'}><img src="${bilder[q.id]}" alt=""><b>${q.name}</b><small>${wo}</small></button>`; }).join('')+'<div class="bald"><i>?</i><small>Mehr gibt es später im Laden</small></div>'; }
   let seit=0;                                          // derselbe Fingertipp, der die Kiste öffnet, soll sie nicht gleich wieder schließen
@@ -74,7 +73,7 @@ export function spielzeugKiste({raeume, ich, ichOrt, zu, meldung, rd, haelt}){
     if(zuT<1e8){ zuT-=dt; if(zuT<=0&&menue.hidden) sollAuf=0; } auf+=(sollAuf-auf)*Math.min(1,dt*7); deckel.rotation.x=-1.72*auf; innen.visible=auf>0.01;
     for(const k in D){ const s=D[k]; if(s.wo==='raum') physik(s,dt);
       else if(s.wo==='hand'){ const h=raeume()[ichOrt()].haus; if(s.obj.parent!==h) h.add(s.obj); s.ort=ichOrt(); const m=haelt?.(); if(m){ m.getWorldPosition(s.obj.position); } else s.obj.position.set(ich.x,0.7,ich.z); s.obj.position.x+=Math.sin(ich.w)*(s.r*0.7+0.02); s.obj.position.z+=Math.cos(ich.w)*(s.r*0.7+0.02); s.obj.position.y-=s.r*0.5; s.x=s.obj.position.x; s.z=s.obj.position.z; s.obj.rotation.set(0,ich.w+0.4,0); }
-      else if(s.wo==='flug'){ s.flug.t+=dt/0.6; const t=Math.min(1,s.flug.t), a=s.flug.von; s.obj.position.set(a.x+(KISTE.x-a.x)*t,a.y+(0.35-a.y)*t+Math.sin(Math.PI*t)*0.55,a.z+(KISTE.z-a.z)*t); if(t>=1) hinein(s); } } }
+      else if(s.wo==='flug'){ s.flug.t+=dt/0.6; const t=Math.min(1,s.flug.t), a=s.flug.von, K=kiste.position; s.obj.position.set(a.x+(K.x-a.x)*t,a.y+(0.35-a.y)*t+Math.sin(Math.PI*t)*0.55,a.z+(K.z-a.z)*t); if(t>=1) hinein(s); } } }
   const self={D, schritt, tippKiste, tippSpielzeug, wirf, stups, inRaum, nimm, wurf, leg, raeumWeg, oeffne, schliesse, get hand(){ return hand; }, griff, kiste, beimWurf:null, beimLeg:null};
   return self;
 }

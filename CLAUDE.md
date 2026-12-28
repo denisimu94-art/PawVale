@@ -30,16 +30,18 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 ## Dateien
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Seite, Münzen (`#muenzen`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Spielzeug-Menü (`#kiste`), importmap |
+| `index.html` | Seite, Münzen (`#muenzen`), Pinsel-Modus (`#pinsel`, `#lager`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Spielzeug-Menü (`#kiste`), importmap |
 | `stand.js` | Spielstand: Haushalt und Hunde getrennt, Sicherungsdatei, was passiert, während die App zu war (`vergeht`) |
 | `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
 | `spiel.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel; baut Wohnzimmer sofort, andere Zimmer im Hintergrund |
 | `bau.js` | Formen und Oberflächen (`MAT`: holz, stoff, korb, putz, paneel, blatt, vorhang), Relief, `weben()` für eigene Muster, `zeit` |
 | `stoffe/` | Bilder für Holz, Leinen, Teppichflor, Korb, Putz, Paneel; gemalt von `tools/stoffe.py` |
-| `werk.js` | Werkzeug für alle Räume: Wände mit Öffnungen, Fenster, Durchgänge, Boden, Teppich, Sonnenfleck, Pflanzen, Sofa, Kissen, Lampen |
+| `moebel.js` | alle Stücke: wo sie stehen (`lage`), Anstoßen (`frei`, `zu`), Wegekarte, Hundeplätze, Antippen, was wohin passt (`passt`, `naechste`) |
+| `pinsel.js`, `foto.js` | Umstellen: auswählen, ziehen, drehen, Lager, Zimmer wechseln, rückgängig; kleine Bilder fürs Lager |
+| `werk.js` | Werkzeug: `werk()` baut die Hülle (Wände, Fenster, Durchgänge, Boden, Sonnenfleck), darunter die Helfer für Möbel (Teppich, Pflanzen, Sofa, Kissen, Lampen), die in die Gruppe `G` bauen |
 | `garten.js` | Blick aus dem Fenster und durch die Durchgänge, Garten rund ums Haus (`draussen()`), Shader mit echter Tiefe |
 | `licht.js`, `lichter.js` | weiches Raumlicht (beim Laden berechnet, steckt in den Eckfarben), Sonne |
-| `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | Wohnzimmer, Bad, Küche, Schlafzimmer |
+| `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer oben die Hülle, unten `STUECKE`: jedes Möbel als eigener Eintrag |
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Gang, Hecheln, Augen |
 | `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
 | `radio.js` | Radio: spielt den Song in Schleife, Lautstärke je Zimmer, aufsteigende Noten |
@@ -50,27 +52,31 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 | `tools/` | Prüfen und Bilder; `tools/welpe/` baut den Hund aus Bildern (siehe `LIES_MICH.md` dort), `tools/maedchen/` ebenso den Avatar |
 
 ## Stolperfallen
-- Raum-Builder gibt zurück: `{...W, tipp, spawn, spawns?, tueren:[{x,z,n,nach}], plaetze:[…]}`. `n` zeigt durch die Tür nach draußen. Ein Spawn gibt mit `sw` nur die Blickrichtung vor: Zoom und Neigung bleiben beim Türwechsel, wie Nisi sie eingestellt hat (28.12.). Neuer Raum → in `BAUER` (`spiel.js`).
+- **Möbel (Paket 3, Nisi: nichts hat einen festen Platz außer Türen, Fenstern, Haustür):** Jedes Stück ist ein Eintrag in `STUECKE` seines Zimmers und baut sich um den eigenen Ursprung, vorne ist +z. Alle Felder stehen oben in `moebel.js`. **Nie wieder feste Zimmerkoordinaten im Spielcode:** `moebel.alle.radio`, `moebel.ortVon(s)`, `moebel.bei(z,s)`, `z.punkt(x,z,such)` (nächste freie, erreichbare Stelle), `z.plaetze`, `z.tipp`. Neues Möbel = neuer Eintrag, mehr nicht.
+- Nach jedem Umstellen: `moebel.setze(s)`, `moebel.ordne(z)` (Hindernisse, Plätze, Teppichhöhen, Wegekarte), `neuesLicht(z)` (rechnet im Hintergrund, etwa eine halbe Sekunde). Was sich bewegt (Spielzeug, Kistendeckel), braucht `userData.backen=false`, sonst wird es dunkel eingebrannt.
+- Abgelehnt wird: auf anderen Möbeln, vor Türen, wenn eine Tür oder die Näpfe nicht mehr erreichbar wären. Näpfe dürfen nicht ins Lager (`bleibt`).
+- Gespeichert wird in `haus.zimmer.moebel` nur, was nicht am Anfangsplatz (`start`) steht. IDs in `STUECKE` darum nie umbenennen.
+- Raum-Builder gibt zurück: `{...W, fest, spawn, spawns?, tueren:[{x,z,n,nach}]}`, `fest` sind Hundeplätze, die zum Zimmer gehören (Fenster, Sonne). `n` zeigt durch die Tür nach draußen. Ein Spawn gibt mit `sw` nur die Blickrichtung vor: Zoom und Neigung bleiben beim Türwechsel, wie Nisi sie eingestellt hat (28.12.). Neuer Raum → in `BAUER` (`spiel.js`).
 - Erst alle `fenster()` und `tuer()` aufrufen, dann `W.schliessen()`: das mauert die Wände um die Öffnungen.
 - **Haustür** (`haustuer()` in `werk.js`, Rückwand Wohnzimmer): nie weglassen, Nisi braucht sie für draußen. Gibt im Moment nur eine Meldung (`spiel.js`).
-- `plaetze` sagt dem Hund, was es im Zimmer gibt (`sofa`, `bett`, `koerbchen`, `teppich`, `sonne`, `fenster`, `fressen`, `trinken`). `seite` 1/-1: wohin beim Schlafen der Bauch zeigt. Möbel verschieben → Platz mitverschieben.
+- `plaetze` sagt dem Hund, was es im Zimmer gibt (`sofa`, `bett`, `koerbchen`, `teppich`, `sonne`, `fenster`, `fressen`, `trinken`). `seite` 1/-1: wohin beim Schlafen der Bauch zeigt. Im Stück stehen sie in dessen eigenen Koordinaten, `moebel.js` rechnet sie um und sucht ein freies `vor`.
 - Fressen/Trinken: Haltung `frisst` (`hund.js`), `nah` und Napfgröße (`kueche.js`) gehören zusammen, sonst steckt die Schnauze in der Napfwand.
-- Holzboden ist y=0, Teppiche liegen höher: `teppich()` merkt sich das in `teppiche`, `untergrund()` (`aktion.js`) stellt jede Pfote einzeln auf die richtige Höhe. `HUND.y` bleibt 0.022 = „unten“. Der Hund ist im Spiel 1,5-fach (`GR`).
-- Laufen/Anstoßen geht nur über `block()` (Kasten) und `rund()` (Kreis): bei neuen Möbeln nicht vergessen. Kasten an der Wand bis in die Wand ziehen.
+- Holzboden ist y=0, Teppiche liegen höher (`z.hoeheBei(x,z)`, kleine auf großen), `untergrund()` (`aktion.js`) stellt jede Pfote einzeln auf die richtige Höhe. `HUND.y` bleibt 0.022 = „unten“. Der Hund ist im Spiel 1,5-fach (`GR`).
+- Laufen/Anstoßen geht nur über `koerper` (gedrehte Kästen und Kreise): bei neuen Möbeln nicht vergessen.
 - `teil()` wird gesammelt und erst bei `fertig()` verschmolzen; jedes eigene `Mesh` kostet einen Draw Call. Eigene Netze mit `netz()` anlegen, sonst bekommen sie kein weiches Licht.
 - Der Blick durch die Tür (`durchblick`) ist gemalt, der Hund darin ist echt: `zeige()` in `aktion.js` legt die Zimmer Tür an Tür. Reihenfolge beim Malen: Zimmer 0, Garten 0.5, Türblick 1, Hund und Spielzeug im Maul 2 (`renderOrder`).
 - Farben aus `HOLZ…` bekommen automatisch Maserung.
 - Wände werfen keine Schatten; die Schattenkamera ist fest (±6,6 × ±6,2), größere Räume passen nicht rein.
-- **Avatar-Haltungen:** `figur.animiere(dt,tempo,richtung,{haelt,haltung:'sitzt'|'liegt',sitz,knie,schlaf})`. `sitz` = Höhe der Sitz- oder Liegefläche in Metern, `knie` 1 = Beine hängen über die Kante, 0 = ausgestreckt. Sie muss vorn an der Kante sitzen, sonst hängen die Beine nicht. Geprüfte Stellen: Sofa x −3.69, z 1.95, w π/2, `sitz` 0.51; Bett x −1.15, z −1.52, w 0, `sitz` 0.60 (Kopf auf dem linken Kissen). Im Sitzen hängen die Arme locker neben dem Körper, im Liegen legt `greif()` die Hände ab. Eingebaut: Sofa und Bett antippen (`tipp` in `raum.js`/`schlaf.js`). Hoodie, Hose, Schuhe, Haut und Haare sind eigene Gruppen mit eigenem Bild, damit man Kleidung und Frisur später tauschen kann.
-- **Ins Bett** (Nisi, 28.12.: nie direkt hinwerfen): `kante` im `tipp`-Eintrag ist der Platz auf der Bettkante (x −1.50, z −1.46, w −π/2). Der Ablauf `hin` in `spiel.js` gibt `setzen` und `legen` (0..1) an `figur.animiere`: hinsetzen, kurz sitzen, Beine hoch, zurücklehnen. Aufstehen läuft rückwärts.
-- **Schlafzimmer** (Nisi, 28.12.): Kleiderschrank hinten rechts, Pokalregal niedrig unterm linken Fenster, zweiter Nachttisch (Wecker, Bild, Tasse) links vom Bett, zweites Hundebett (Holzbett mit Pfote, Platz `koerbchen`) in der vorderen linken Ecke statt Sitzsack.
+- **Avatar-Haltungen:** `figur.animiere(dt,tempo,richtung,{haelt,haltung:'sitzt'|'liegt',sitz,knie,schlaf})`. `sitz` = Höhe der Sitz- oder Liegefläche in Metern, `knie` 1 = Beine hängen über die Kante, 0 = ausgestreckt. Sie muss vorn an der Kante sitzen, sonst hängen die Beine nicht. Geprüfte Stellen (eigene Koordinaten des Möbels, `tipp.sitze`): Sofa z 0.33, `sitz` 0.51; Bett x ∓0.40, z 0.25, `sitz` 0.60 (Kopf auf dem Kissen der freien Seite). Im Sitzen hängen die Arme locker neben dem Körper, im Liegen legt `greif()` die Hände ab. Eingebaut: Sofa und Bett antippen. Hoodie, Hose, Schuhe, Haut und Haare sind eigene Gruppen mit eigenem Bild, damit man Kleidung und Frisur später tauschen kann.
+- **Ins Bett** (Nisi, 28.12.: nie direkt hinwerfen): `kante` in `tipp.sitze` ist der Platz auf der Bettkante. Steht das Bett an der Wand, steigt sie auf der anderen Seite ein. Der Ablauf `hin` in `spiel.js` gibt `setzen` und `legen` (0..1) an `figur.animiere`: hinsetzen, kurz sitzen, Beine hoch, zurücklehnen. Aufstehen läuft rückwärts.
+- **Schlafzimmer am Anfang** (Nisi, 28.12.): Kleiderschrank hinten rechts, Pokalregal niedrig unterm linken Fenster, zweiter Nachttisch (Wecker, Bild, Tasse) links vom Bett, zweites Hundebett (Holzbett mit Pfote, Platz `koerbchen`) in der vorderen linken Ecke statt Sitzsack.
 - **Sie schaut den Hund an**, wenn er näher als 2 m ist und nicht hinter ihr: `schau` in `spiel.js` ist der Punkt zwischen seinen Augen. In `figur.animiere` dreht der Kopf den größten Teil, die Pupillen zielen den Rest (Nisi, 28.12.: direkt anschauen, nicht drüber weg).
-- **Notfall:** ab Durst oder Hunger 0.9 geht der Hund sicher selbst zum Napf (`wahl()` in `aktion.js`). Füttern durch Nisi (Paket 3) darf das nicht abschalten.
+- **Notfall:** ab Durst oder Hunger 0.9 geht der Hund sicher selbst zum Napf (`wahl()` in `aktion.js`). Füttern durch Nisi (Paket 5) darf das nicht abschalten.
 - **Katalog:** steht auf dem Bücherregal (nicht mehr auf dem Couchtisch), darüber wird ab Paket 5 eingekauft.
 - **Avatar-Gang:** `gangart(v)` und `schritt(p,g)` in `figur.js` geben jedem Fuß seinen Weg (Ferse, Abrollen, Zehen, Schwung), Hüfte und Knie werden daraus gerechnet. Der stehende Fuß wandert genau mit dem Tempo, darum rutscht nichts: Lauftempo ändern geht nur über `tempo`, nicht über die Schrittfrequenz. Bis 1,35 m/s geht sie, ab 1,75 läuft sie. **Hüfthöhe** (`g.H`): so hoch, dass das Standbein in der Mitte fast gestreckt ist (4° beim Gehen, 9° beim Laufen); tiefer geht es nur, soweit es die Schrittlänge braucht (`wippt`). Nie fest nach unten setzen, dauerhaft gebeugte Knie mag Nisi nicht: schon 6 Einheiten tiefer sind 20° im Knie. In Kurven bleibt das Becken gerade, nur der Oberkörper lehnt sich, sonst knickt ein Bein ein. Knie zeigen immer nach vorne (`VZ`). Tempo in `spiel.js`: leicht gedrückt geht sie, ab 85 % Druck läuft sie 3,5 m/s (langsamer mag Nisi nicht); `folgen` in `aktion.js` muss mithalten. Die Beine sind 38 Einheiten länger als im Zielbild, das macht `strecke()` erst beim Export.
 - **Steuerung** (`spiel.js`): kein Joystick. Links ziehen = laufen (Stick entsteht unter dem Daumen, 10 px tot, 48 px voll), rechts = Kamera. Zoom: zwei Finger in derselben Hälfte oder gleichzeitig aufgesetzt.
 - **Spielzeug in der Hand** (Nisi, 28.12.: kein Menü): schnell nach oben wischen wirft (`werfen` in `spiel.js`, Weite = Wischlänge), auf den Boden tippen legt dort hin (`ablegen`). Ein Zug nach oben läuft/dreht darum erst nach 220 ms (`WARTEN`).
-- **Antippen:** `tipp:[{art,box,steh?,pose?}]` je Zimmer; Möbel verschieben → Kasten, `steh` und `pose` mitverschieben. Wo sie sitzt/liegt, geht der Hund nicht drauf (`besetzt`, `weiche()` in `aktion.js`).
+- **Antippen:** `tipp` im Stück, `box` in dessen eigenen Koordinaten. Wo sie sitzt/liegt, geht der Hund nicht drauf (`besetzt`, `weiche()` in `aktion.js`).
 - Hecheln für später (Streicheln): `o.hecheln=1, o.froh=1` in einem Verhalten setzen.
 - **Zustände:** `hund.zustand` (in `stand.js`) ist die einzige Quelle, `lust.durst/hunger/muede` in `aktion.js` lesen und schreiben sie nur. hunger, durst, fell: 0 = gut; energie, laune, bindung: 1 = gut. Was neu gemerkt werden soll: Muster in `stand.js`, speichern in `merke()`, zurückholen in `zurueck()` (`spiel.js`).
 - **Hundename** (Nisi, 28.12.): wird beim Abholen vergeben (erster Welpe: Frage beim ersten Start, `hund.name` leer), ändern über den Stift im Pfoten-Menü. „Spielstand“ dort ist eingeklappt.
@@ -79,7 +85,7 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung und Antippen mit echten Touch-Ereignissen.
+- `python3 tools/pruefen.py` testet Türen, jedes Verhalten in jedem Zimmer, Knöpfe, Spielzeug und 20 Minuten Eigenleben: muss `fehler: []` melden. `python3 tools/pruefen.py finger` prüft nur Steuerung und Antippen mit echten Touch-Ereignissen, `… umstellen` nur den Pinsel-Modus (dabei wird alles zufällig durcheinandergestellt und der Hund lebt darin).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Am Handy kann Claude nicht testen, das sagen.
 
@@ -88,4 +94,4 @@ App-Icon: Nisis eigenes Bild (27.12.), nicht ohne Wunsch ändern.
 - Streicheln (Paket 4, dabei hechelt er) und Trainieren (Paket 7): Die Knöpfe im Hund-Menü sagen noch „kommt bald“. Sitz und Pfötchen (`sitz`, `druck('pfote')` in `aktion.js`) behalten und dann anschließen.
 - Laden: Deko und mehr Spielzeug.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
-- Spielmechaniken: nach `docs/plan.md`, Paket 1 und 2 sind fertig, als Nächstes Paket 3.
+- Spielmechaniken: nach `docs/plan.md`, Paket 1 bis 3 sind fertig, als Nächstes Paket 4.

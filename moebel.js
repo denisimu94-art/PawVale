@@ -1,0 +1,137 @@
+// Alle Möbel, Teppiche, Wand-Sachen und Kleinigkeiten als einzelne Stücke: wo sie stehen, was im Weg ist, wo der Hund hin kann.
+// Umgestellt wird im Pinsel-Modus (pinsel.js), die Stücke selbst stehen in raum.js, kueche.js, schlaf.js und bad.js.
+//
+// Ein Stück: name · start (wo es anfangs ist) · bau(t,G) baut um den Ursprung, vorne ist +z
+//   koerper  [[x,z,breite,tiefe]] oder [[x,z,radius]]: da kommt man nicht durch · hoch: Höhe
+//   teppich  {w,d,y,rundF}: liegt am Boden, darf unter Möbel · wandmass [links,unten,rechts,oben]: hängt an der Wand
+//   klein    darf auch auf Möbel und Fensterbänke · ablage [[x,z,breite,tiefe,höhe]]: darauf dürfen kleine Sachen stehen
+//   plaetze  für den Hund · tipp: was beim Antippen passiert · bleibt: Satz, warum es nicht ins Lager darf
+// Wo ein Stück gerade ist (lage): {ort,x,z,w} am Boden · {ort,wand,u,y} an der Wand · {auf,x,y,z,w} auf einem Möbel · {ort,sims,x,y,z,w} auf der Fensterbank · {lager:true}
+import * as THREE from 'three';
+import {fertig} from './bau.js';
+import {baueIn} from './werk.js';
+import {STUECKE as WOHNEN} from './raum.js';
+import {STUECKE as KUECHE} from './kueche.js';
+import {STUECKE as SCHLAF} from './schlaf.js';
+import {STUECKE as BAD} from './bad.js';
+
+export const STUECKE = {};
+for(const [ort,l] of Object.entries({wohnen:WOHNEN, kueche:KUECHE, schlaf:SCHLAF, bad:BAD})) for(const id in l){ const d=STUECKE[id]=l[id]; d.art = d.teppich?'teppich':d.wandmass?'wand':d.klein?'klein':'boden'; if(!d.start.auf) d.start={ort, ...d.start}; }
+
+const klemm=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)), winkel=a=>Math.atan2(Math.sin(a),Math.cos(a)), rund=v=>Math.round(v*1000)/1000;
+const RI=0.26, G=0.1;                 // so viel Platz brauchen Mädchen und Hund · Feinheit der Wegekarte
+
+/* ---------- Formen am Boden: Kreis {x,z,r} oder gedrehter Kasten {x,z,hx,hz,c,s} ---------- */
+const dreh=(l,a,b)=>{ const c=Math.cos(l.w), s=Math.sin(l.w); return {x:l.x+a*c+b*s, z:l.z-a*s+b*c}; };
+const form=(l,k)=>k.length===3 ? {...dreh(l,k[0],k[1]), r:k[2]} : {...dreh(l,k[0],k[1]), hx:k[2]/2, hz:k[3]/2, c:Math.cos(l.w), s:Math.sin(l.w)};
+const weite=f=>f.r!==undefined ? [f.r,f.r] : [Math.abs(f.c)*f.hx+Math.abs(f.s)*f.hz, Math.abs(f.s)*f.hx+Math.abs(f.c)*f.hz];
+const abstand=(f,x,z)=>{ const dx=x-f.x, dz=z-f.z; if(f.r!==undefined) return Math.hypot(dx,dz)-f.r; const a=Math.abs(dx*f.c-dz*f.s)-f.hx, b=Math.abs(dx*f.s+dz*f.c)-f.hz; return a>0||b>0 ? Math.hypot(Math.max(a,0),Math.max(b,0)) : Math.max(a,b); };
+export function trifft(a,b,luft=0.015){       // überschneiden sich zwei Formen? Bis zu `luft` dürfen sie sich berühren
+  if(a.r!==undefined) return abstand(b,a.x,a.z)<a.r-luft; if(b.r!==undefined) return abstand(a,b.x,b.z)<b.r-luft;
+  const dx=b.x-a.x, dz=b.z-a.z; for(const [x,z] of [[a.c,-a.s],[a.s,a.c],[b.c,-b.s],[b.s,b.c]]){ const r=q=>q.hx*Math.abs(q.c*x-q.s*z)+q.hz*Math.abs(q.s*x+q.c*z); if(Math.abs(dx*x+dz*z)>r(a)+r(b)-luft) return false; } return true; }
+
+/* ---------- Laufen und Anstoßen ---------- */
+export function frei(z,p,R){           // schiebt Figur, Hund oder Spielzeug aus Möbeln und Wänden
+  const X=z.B-R-0.06, Zz=z.T-R-0.06, rand=()=>{ p.x=klemm(p.x,-X,X); p.z=klemm(p.z,-Zz,Zz); }; rand();
+  for(let runde=0;runde<3;runde++){ let ruhig=true; for(const h of z.hindernisse){ const dx=p.x-h.x, dz=p.z-h.z;
+      if(h.r!==undefined){ const d=Math.hypot(dx,dz), m=h.r+R; if(d>=m||d<1e-4) continue; p.x=h.x+dx/d*m; p.z=h.z+dz/d*m; }
+      else { let a=dx*h.c-dz*h.s, b=dx*h.s+dz*h.c; const na=klemm(a,-h.hx,h.hx), nb=klemm(b,-h.hz,h.hz), ea=a-na, eb=b-nb, d=Math.hypot(ea,eb); if(d>=R) continue;
+        if(d>1e-4){ a=na+ea/d*R; b=nb+eb/d*R; }
+        else { const raus=[[h.hx-a,h.hx+R,b],[h.hx+a,-h.hx-R,b],[h.hz-b,a,h.hz+R],[h.hz+b,a,-h.hz-R]].sort((p,q)=>p[0]-q[0]);      // mittendrin: der kürzeste Ausgang, der nicht in der Wand liegt
+          [,a,b]=raus.find(([,i,j])=>Math.abs(h.x+i*h.c+j*h.s)<=X+0.001&&Math.abs(h.z-i*h.s+j*h.c)<=Zz+0.001)??raus[0]; }
+        p.x=h.x+a*h.c+b*h.s; p.z=h.z-a*h.s+b*h.c; }
+      ruhig=false; rand(); } if(ruhig) break; } }
+export function zu(z,x,zz,r){ if(Math.abs(x)>z.B-r-0.06||Math.abs(zz)>z.T-r-0.06) return true; for(const h of z.hindernisse) if(abstand(h,x,zz)<r-0.01) return true; return false; }
+
+/* ---------- Wegekarte: welche Stellen sind frei, und welche davon erreicht man von den Türen aus? ---------- */
+const zelle=(z,x,zz)=>klemm((x+z.B)/G|0,0,z.karte.X-1)+z.karte.X*klemm((zz+z.T)/G|0,0,z.karte.Z-1);
+function wege(z,hindernisse){ const X=Math.ceil(2*z.B/G), Z=Math.ceil(2*z.T/G), voll=new Uint8Array(X*Z), da=new Uint8Array(X*Z), q={B:z.B,T:z.T,hindernisse,karte:{X,Z,G,voll,da}};
+  for(let k=0;k<X*Z;k++) voll[k]=zu(q,-z.B+(k%X+0.5)*G,-z.T+((k/X|0)+0.5)*G,RI)?1:0;
+  const vor=[...z.tueren,...(z.haustuer?[z.haustuer]:[])].map(t=>zelle(q,t.x-t.n[0]*0.55,t.z-t.n[1]*0.55)), reihe=[vor[0]]; da[vor[0]]=voll[vor[0]]?0:1;
+  for(const k of reihe){ const x=k%X; for(const n of [x>0?k-1:-1, x<X-1?k+1:-1, k-X, k+X]) if(n>=0&&n<X*Z&&!voll[n]&&!da[n]){ da[n]=1; reihe.push(n); } }
+  q.offen=vor.every(k=>da[k]); return q; }
+const erreicht=(q,x,z)=>q.karte.da[zelle(q,x,z)]===1&&!zu(q,x,z,RI);
+function punkt(q,x,z,such=1.2,gut){       // die nächste freie Stelle, die man auch erreicht
+  if((!gut||gut(x,z))&&erreicht(q,x,z)) return {x,z};
+  for(let d=0.08;d<=such;d+=0.08) for(let i=0,n=Math.max(8,d*40|0);i<n;i++){ const a=i/n*Math.PI*2, X=x+Math.sin(a)*d, Z=z+Math.cos(a)*d; if((!gut||gut(X,Z))&&erreicht(q,X,Z)) return {x:X,z:Z}; } return null; }
+
+export function einrichtung({raeume, gemerkt}){
+  const alle={}; for(const id in STUECKE) alle[id]={id, d:STUECKE[id], name:STUECKE[id].name, g:null, lage:null};
+  const zahlen=(...l)=>l.every(Number.isFinite), ORTE=['wohnen','kueche','schlaf','bad'];
+  const gueltig=(s,l)=>!!l && (l.lager ? !s.d.bleibt : l.auf ? s.d.klein&&!!STUECKE[l.auf]?.ablage&&zahlen(l.x,l.y,l.z,l.w) : ORTE.includes(l.ort)&&(s.d.art==='wand' ? ['hinten','vorne','links','rechts'].includes(l.wand)&&zahlen(l.u,l.y) : !l.wand&&(!l.sims||s.d.klein)&&zahlen(l.x,l.z,l.w)));
+  for(const id in alle){ const s=alle[id]; s.lage={...(gueltig(s,gemerkt[id]) ? gemerkt[id] : s.d.start)}; }
+  const liste=Object.values(alle);
+  const ortVon=s=>s.lage.lager ? null : s.lage.auf ? ortVon(alle[s.lage.auf]) : s.lage.ort;
+  const inhalt=s=>liste.filter(q=>q.lage.auf===s.id);                                    // was darauf steht
+  const amBoden=(s,l=s.lage)=>!l.lager&&!l.auf&&!l.sims&&!l.wand&&s.d.art!=='teppich';
+  const formen=(s,l=s.lage)=>s.d.koerper.map(k=>form(l,k));
+  const teppichForm=(s,l=s.lage)=>form(l, s.d.teppich.rundF ? [0,0,s.d.teppich.w/2] : [0,0,s.d.teppich.w,s.d.teppich.d]);
+  const wandBreite=z=>({hinten:2*z.B,vorne:2*z.B,links:2*z.T,rechts:2*z.T});
+
+  /* ---------- bauen und aufstellen ---------- */
+  function hol(s,l){ if(s.g&&(!s.d.ganzeWand||!l||s.breit===l)) return s.g; const g=s.g??=new THREE.Group(); g.name=s.id; g.userData.stueck=s.id; g.clear(); s.breit=l;
+    baueIn(g,(t,G)=>s.d.bau(t,G,l??6.4)); fertig(); if(s.d.art==='wand') g.traverse(m=>{ m.castShadow=false; }); return g; }      // Wand-Sachen werfen keine Schatten, wie die Wand selbst
+  function setze(s){ const l=s.lage, z=raeume()[ortVon(s)];
+    if(l.lager){ s.g?.removeFromParent(); return; }
+    if(l.auf){ if(!s.g&&!z) return; hol(alle[l.auf]).add(hol(s)); s.g.position.set(l.x,l.y,l.z); s.g.rotation.y=l.w; return; }
+    if(!z){ s.g?.removeFromParent(); return; }
+    if(l.wand){ const q=z.seiten[l.wand]; hol(s,wandBreite(z)[l.wand]); z.wand[l.wand].add(s.g); s.g.position.set(...q.o(l.u,l.y,0)); s.g.rotation.y=q.a; return; }
+    (l.sims?z.wand[l.sims]:z.zimmer).add(hol(s)); s.g.position.set(l.x,l.sims?l.y:0,l.z); s.g.rotation.y=l.w; }
+  const stehend=(ort,ohne)=>liste.filter(s=>s!==ohne&&s.lage.ort===ort&&amBoden(s));
+
+  /* ---------- nach jedem Umstellen: Hindernisse, Teppichhöhen, Hundeplätze, Antippen ---------- */
+  function mussPlaetze(q,paare){ for(const [s,l] of paare) for(const p of s.d.plaetze??[]) if(p.muss&&![p.vor,...(p.auch??[])].some(v=>{ const o=dreh(l,...v); return erreicht(q,o.x,o.z); })) return false; return true; }
+  function ordne(z){ const da=stehend(z.name), matten=liste.filter(s=>s.lage.ort===z.name&&s.d.teppich).sort((a,b)=>b.d.teppich.w*b.d.teppich.d-a.d.teppich.w*a.d.teppich.d);
+    z.teppiche=[]; for(const s of matten){ const f=teppichForm(s); f.y=s.d.teppich.y; for(const u of z.teppiche) if(trifft(f,u)) f.y=Math.max(f.y,u.y+0.004); z.teppiche.push(f); s.g.position.y=f.y-s.d.teppich.y; }      // kleine liegen auf großen
+    z.hoeheBei=(x,zz,rand=0)=>{ let y=0; for(const f of z.teppiche) if(f.y>y&&abstand(f,x,zz)<rand) y=f.y; return y&&y-0.002; };
+    for(const s of da){ const y=z.hoeheBei(s.lage.x,s.lage.z); if(s.d.klein) s.g.position.y=y; for(const m of s.g.children) if(m.userData.fleck) m.position.y=y?y+0.012:0.012; }
+    const q=wege(z,da.flatMap(s=>formen(s))); z.hindernisse=q.hindernisse; z.karte=q.karte;
+    z.punkt=(x,zz,such,gut)=>punkt(z,x,zz,such,gut);
+    z.plaetze=[]; for(const p of z.fest??[]){ const v=punkt(z,p.x,p.z,p.such); if(v) z.plaetze.push({art:p.art, id:p.art, vor:v, w:p.w}); }
+    z.tipp=[]; for(const s of [...da,...matten]) { const l=s.lage;
+      for(const p of s.d.plaetze??[]){ const vor=p.muss ? [p.vor,...(p.auch??[])].map(v=>dreh(l,...v)).find(o=>erreicht(z,o.x,o.z)) : punkt(z,...Object.values(dreh(l,...p.vor)),1.3,s.d.teppich&&((f)=>(x,zz)=>abstand(f,x,zz)<-0.1)(teppichForm(s)));
+        if(!vor) continue; const P={art:p.art, id:s.id, wo:p.wo, vor, w:winkel(l.w+p.w), seite:p.seite}; if(p.auf) P.auf={...dreh(l,p.auf[0],p.auf[2]), y:p.auf[1]}; if(p.nah) P.nah=dreh(l,...p.nah); z.plaetze.push(P); } }
+    for(const s of liste) if(s.d.tipp&&ortVon(s)===z.name) for(const t of s.d.tipp){ const q={art:t.art, id:s.id, s, box:t.box}, l=s.lage;
+        if(t.sitze){ q.sitz=true; for(const k of t.sitze){ const o=dreh(l,...k.steh), v=punkt(z,o.x,o.z,0.25); if(!v) continue; const welt=p=>({...p, ...dreh(l,p.x,p.z), w:winkel(l.w+p.w)}); q.steh=v; q.pose=welt(k.pose); if(k.kante) q.kante=welt(k.kante); break; } }
+        z.tipp.push(q); } }
+  function richteEin(z){ z.name??=''; for(const s of liste) if(ortVon(s)===z.name) setze(s); ordne(z); }
+  /* wo man sich hinstellt, um etwas zu benutzen, und wohin man dabei schaut */
+  function bei(z,s,weit=0.65){ s.g.updateWorldMatrix(true,false); const o=new THREE.Vector3().setFromMatrixPosition(s.g.matrixWorld), v=new THREE.Vector3(0,0,1).transformDirection(s.g.matrixWorld), p=punkt(z,o.x+v.x*weit,o.z+v.z*weit,1.2); return p&&{...p, w:Math.atan2(o.x-p.x,o.z-p.z)}; }
+
+  /* ---------- passt es da hin? '' = ja, sonst der Grund ---------- */
+  const tuerZonen=z=>[...z.tueren,...(z.haustuer?[z.haustuer]:[])].map(({x,z:zz,n})=>({x:x-n[0]*0.42, z:zz-n[1]*0.42, hx:n[0]?0.42:0.62, hz:n[0]?0.62:0.42, c:1, s:0}));
+  const wandRecht=(s,l)=>{ const [a,b,c,d]=s.d.wandmass; return [l.u+a,l.y+b,l.u+c,l.y+d]; }, kreuzt=(a,b)=>a[0]<b[2]-0.01&&b[0]<a[2]-0.01&&a[1]<b[3]-0.01&&b[1]<a[3]-0.01;
+  function passt(s,l,schnell=false){
+    if(s.d.art==='teppich') return '';
+    if(l.auf||l.sims){ const f=formen(s,l); return liste.some(o=>o!==s&&(l.auf?o.lage.auf===l.auf:o.lage.sims===l.sims&&o.lage.ort===l.ort)&&formen(o).some(b=>f.some(a=>trifft(a,b)))) ? 'Da steht schon etwas' : ''; }
+    const z=raeume()[l.ort];
+    if(l.wand){ if(s.d.ganzeWand) return ''; const r=wandRecht(s,l);
+      if(s.d.flach!==true) for(const f of z.fensterOrte) if(f.seite===l.wand&&kreuzt(r,[f.u-f.b,f.y0,f.u+f.b,f.y1])) return 'Da ist ein Fenster';
+      for(const o of z.loch[l.wand]) if(kreuzt(r,o.y0<0?[o.u0-0.16,0,o.u1+0.16,o.y1+(z.haustuer&&z.haustuer.seite===l.wand?0.22:0.52)]:[o.u0,o.y0,o.u1,o.y1])) return o.y0<0?'Da ist eine Tür':'Da ist ein Fenster';
+      return liste.some(o=>o!==s&&o.lage.wand===l.wand&&o.lage.ort===l.ort&&!o.d.ganzeWand&&kreuzt(r,wandRecht(o,o.lage))) ? 'Da hängt schon etwas' : ''; }
+    const f=formen(s,l), andere=stehend(l.ort,s);
+    if(andere.some(o=>formen(o).some(b=>f.some(a=>trifft(a,b))))) return 'Da steht schon etwas';
+    if(tuerZonen(z).some(b=>f.some(a=>trifft(a,b)))) return 'Die Tür muss frei bleiben 🚪';
+    if(schnell) return '';
+    const q=wege(z,[...andere.flatMap(o=>formen(o)),...f]); if(!q.offen) return 'So kommt keiner mehr durch 🐾';
+    return mussPlaetze(q,[...andere.map(o=>[o,o.lage]),[s,l]]) ? '' : 'Dein Welpe muss an die Näpfe kommen 🐾'; }
+
+  /* ---------- in die Grenzen schieben: Zimmer, Wand, Tischplatte ---------- */
+  function klemme(s,l){ const z=raeume()[ortVon({lage:l})]; l={...l};
+    if(l.wand){ const L=wandBreite(z)[l.wand]/2-0.09, [a,b,c,d]=s.d.wandmass; if(s.d.ganzeWand) l.u=0; else l.u=klemm(l.u,-L-a,L-c); l.y = s.d.festeHoehe ? s.d.start.y : klemm(l.y,0.2-b,z.HOCH-0.12-d); return l; }
+    if(l.auf){ const [x,zz,w,d,y]=STUECKE[l.auf].ablage[0], k=weite(form({x:0,z:0,w:l.w},s.d.koerper[0])); l.x=klemm(l.x,x-w/2+k[0]*0.8,x+w/2-k[0]*0.8); l.z=klemm(l.z,zz-d/2+k[1]*0.8,zz+d/2-k[1]*0.8); l.y=y; return l; }
+    if(l.sims) return l;
+    const fs=s.d.teppich?[teppichForm(s,l)]:formen(s,l), hoch=s.d.hoch??0; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const f of fs){ const [a,b]=weite(f); x0=Math.min(x0,f.x-a); x1=Math.max(x1,f.x+a); z0=Math.min(z0,f.z-b); z1=Math.max(z1,f.z+b); }
+    const M={links:0.01,rechts:0.01,hinten:0.01,vorne:0.01};
+    for(let i=0;i<2;i++){ const X0=-z.B+M.links, X1=z.B-M.rechts, Z0=-z.T+M.hinten, Z1=z.T-M.vorne, dx=x1-x0>X1-X0?(X0+X1-x0-x1)/2:Math.max(X0-x0,Math.min(0,X1-x1)), dz=z1-z0>Z1-Z0?(Z0+Z1-z0-z1)/2:Math.max(Z0-z0,Math.min(0,Z1-z1)); l.x+=dx; x0+=dx; x1+=dx; l.z+=dz; z0+=dz; z1+=dz;
+      for(const f of z.fensterOrte){ const [a,b]={hinten:[x0,x1],vorne:[-x1,-x0],links:[-z1,-z0],rechts:[z0,z1]}[f.seite]; if(hoch>f.y0&&a<f.u+f.b&&b>f.u-f.b) M[f.seite]=0.24; } }      // Hohes steht vor dem Vorhang, nicht darin
+    return l; }
+  /* der nächste Fleck, an den es passt, oder null */
+  function naechste(s,l,weit=0.9){ l=klemme(s,l); if(!passt(s,l)) return l; let voll=0; const wand=!!l.wand;
+    for(let d=0.06;d<=weit;d+=0.06) for(let i=0,n=Math.max(8,d*36|0);i<n;i++){ const a=i/n*Math.PI*2, p=klemme(s, wand ? {...l,u:l.u+Math.sin(a)*d,y:l.y+Math.cos(a)*d} : {...l,x:l.x+Math.sin(a)*d,z:l.z+Math.cos(a)*d}); if(l.sims&&d>0.5) return null; if(passt(s,p,true)) continue; if(!passt(s,p)) return p; if(++voll>40) return null; } return null; }
+
+  /* gespeichert wird nur, was nicht mehr am Anfangsplatz steht */
+  function merke(){ for(const s of liste){ const l=s.lage, a=s.d.start; if(['ort','x','z','w','auf','y','wand','u','sims','lager'].every(k=>typeof l[k]==='number'&&typeof a[k]==='number' ? Math.abs(l[k]-a[k])<0.002 : l[k]===a[k])) { delete gemerkt[s.id]; continue; }
+      for(const k in l) if(typeof l[k]==='number') l[k]=rund(l[k]); gemerkt[s.id]={...l}; } }
+  return {alle, liste, hol, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
+}

@@ -7,7 +7,7 @@ from browser import starte, png, W
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
  const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND;
  for(const r of ['wohnen','kueche','schlaf','bad']) { s.baue(r); s.lichtFertig(s.zimmerAlle[r]); }
- const innen=(r,p,m=0)=>s.zimmerAlle[r].hindernisse.some(h=>h.r!==undefined?Math.hypot(p.x-h.x,p.z-h.z)<h.r+m:p.x>h.x0-m&&p.x<h.x1+m&&p.z>h.z0-m&&p.z<h.z1+m);
+ const innen=(r,p,m=0)=>s.zimmerAlle[r].hindernisse.some(h=>{ const x=p.x-h.x, z=p.z-h.z; return h.r!==undefined?Math.hypot(x,z)<h.r+m:Math.abs(x*h.c-z*h.s)<h.hx+m&&Math.abs(x*h.s+z*h.c)<h.hz+m; });
  let wo='', lx=H.x, lz=H.z, lo=H.ort;
  const lauf=n=>{for(let i=0;i<n;i++){ s.bildschritt(1/60); if(!isFinite(H.x+H.y+H.z+H.w+s.ich.x+s.ich.z)) { f('NaN bei '+s.hunde.name); return; }
    if(innen(s.ort,s.ich)) f('Figur in Möbeln: '+s.ort+' '+s.ich.x.toFixed(2)+' '+s.ich.z.toFixed(2)+' '+wo); if(!H.platz&&H.y<0.03&&innen(H.ort,H,-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name);
@@ -139,6 +139,76 @@ async def beruehrung(pg):
         ok(o==nach and abs(d-3.8)<0.001 and abs(h-0.9)<0.001, f'Zoom beim Türwechsel {von}->{nach}: {o} {d} {h}')
     return info, fehler
 
+ZIMMER = '()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtFertig(__spiel.baue(r))}'
+UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, ORTE=Object.keys(Z), aus={}, fehler=[], f=x=>{ if(fehler.length<30) fehler.push(x) }; window.__ohneBild=1; let zz=5; const zuf=()=>(zz=zz*16807%2147483647)/2147483647;
+ const lauf=n=>{ for(let i=0;i<n;i++) s.bildschritt(1/60); }, setz=(id,l)=>{ const q=m.alle[id], alt=m.ortVon(q); q.lage=l; m.setze(q); for(const o of new Set([alt,m.ortVon(q)])) if(o) m.ordne(Z[o]); };
+ for(const q of m.liste){ const w=m.passt(q,q.lage); if(w) f('Anfangsplatz passt nicht: '+q.id+' '+w); }
+ // Sofa mitten im Zimmer und schräg: sie setzt sich, der Hund springt drauf
+ const start=Object.fromEntries(m.liste.map(q=>[q.id,{...q.lage}]));
+ for(const w of [0,0.6,Math.PI,-2.2]){ const l=m.naechste(m.alle.sofa,{ort:'wohnen',x:1.6,z:0.2,w},1.5); if(!l){ f('Sofa passt nicht bei '+w); continue; } setz('sofa',l); s.betrete('wohnen'); s.ich.x=-1; s.ich.z=-1.2; const q=Z.wohnen.tipp.find(t=>t.id==='sofa'); if(!q.pose){ f('Sofa ohne Sitzplatz bei '+w); continue; }
+   const dx=q.pose.x-l.x, dz=q.pose.z-l.z, a=dx*Math.cos(l.w)-dz*Math.sin(l.w), b=dx*Math.sin(l.w)+dz*Math.cos(l.w); if(Math.abs(b-0.33)>0.01||Math.abs(a)>0.7) f('Sitzstelle falsch '+a+' '+b);
+   H.ort='wohnen'; H.x=-0.5; H.z=-2; H.y=0.022; H.platz=null; s.hunde.mach('schlafen','sofa'); lauf(60*14); if(H.platz?.id!=='sofa'||m.abstand(m.formen(m.alle.sofa)[0],H.x,H.z)>-0.1) f('Hund kommt nicht aufs Sofa bei '+w+' '+s.hunde.name+' '+H.x.toFixed(2)+' '+H.z.toFixed(2)); }
+ // Bett mit der linken Seite an der Wand: sie steigt rechts ein
+ setz('nachttisch2',{lager:true}); setz('hundebett',{lager:true}); setz('pokalregal',{lager:true}); setz('bett',m.klemme(m.alle.bett,{ort:'schlaf',x:-3,z:-1.77,w:0})); { const q=Z.schlaf.tipp.find(t=>t.id==='bett'); if(!q.kante||q.kante.x<m.alle.bett.lage.x) f('Bett: nimmt nicht die freie Seite '+JSON.stringify(q.kante)); }
+ // Näpfe ins Wohnzimmer: er findet sie, und sie dürfen nicht ins Lager
+ const n=m.naechste(m.alle.naepfe,{ort:'wohnen',x:3.9,z:-3.2,w:-Math.PI/2},2); setz('naepfe',n); H.ort='schlaf'; H.x=1; H.z=0.5; H.platz=null; H.y=0.022; s.stand.hund.zustand.durst=0.9; s.hunde.mach('trinken'); lauf(1); let am=9; for(let i=0;i<60*40&&s.hunde.name==='trinken';i++){ lauf(1); if(H.ort==='wohnen') am=Math.min(am,Math.hypot(H.x-n.x,H.z-n.z)); } if(s.stand.hund.zustand.durst>0.3||am>0.6) f('findet die Näpfe im Wohnzimmer nicht '+am.toFixed(2)); if(!m.alle.naepfe.d.bleibt) f('Näpfe dürfen ins Lager');
+ // Türen und Wege bleiben frei
+ for(const [o,x,z] of [['wohnen',4.2,-1.72],['wohnen',0,-3.5],['kueche',-2.8,1.55],['schlaf',2.8,1.35]]) if(!m.passt(m.alle.kleiderschrank,{ort:o,x,z,w:0})) f('Schrank darf vor die Tür in '+o);
+ for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>m.ordne(Z[o]));
+ // Zufall: alles kreuz und quer, dann lebt der Hund darin
+ let zahl=0, abgelehnt=0, laengste=0; for(let runde=0;runde<3;runde++){ for(let i=0;i<160;i++){ const q=m.liste[zuf()*m.liste.length|0], o=ORTE[zuf()*4|0], z=Z[o]; let l;
+     if(q.d.art==='wand') l={ort:o,wand:['hinten','vorne','links','rechts'][zuf()*4|0],u:(zuf()-0.5)*2*z.T,y:1+zuf()*1.5}; else if(q.d.klein&&zuf()<0.6){ const h=m.liste.filter(h=>h.d.ablage&&m.ortVon(h)), a=h[zuf()*h.length|0]; l={auf:a.id,x:(zuf()-0.5),y:0,z:(zuf()-0.5)*0.5,w:zuf()*6}; } else l={ort:o,x:(zuf()-0.5)*2*z.B,z:(zuf()-0.5)*2*z.T,w:zuf()*6.28};
+     const t=performance.now(), p=m.naechste(q,l); laengste=Math.max(laengste,performance.now()-t); if(p){ zahl++; setz(q.id,p); } else abgelehnt++; }
+   for(const q of m.liste) if(!q.lage.lager){ const w=m.passt(q,q.lage); if(w) f('nach dem Umstellen passt nicht: '+q.id+' '+w); if(!q.g.parent) f('hängt nirgends: '+q.id); }
+   for(const o of ORTE){ const z=Z[o]; s.lichtFertig(z); if(!z.tipp.length&&o==='nie') f(o); for(const p of z.plaetze) if(p.vor&&z.hindernisse.some(h=>m.abstand(h,p.vor.x,p.vor.z)<0.2)) f('Platz '+p.id+' liegt im Möbel'); }
+   for(const o of [s.ort,H.ort]) for(const p of [s.ich,H]) if(1){ const r=p===H?H.ort:s.ort, q=Z[r].punkt(p.x,p.z,9); Object.assign(p,q); } H.platz=null; H.y=0.022; s.hunde.mach('umschauen');
+   let lx=H.x,lz=H.z,lo=H.ort, still=0; const namen={}; for(let i=0;i<60*240;i++){ if(i%900===0){ const r=ORTE[zuf()*4|0]; s.betrete(r); const sp=Z[r].spawn, q=Z[r].punkt(sp.x,sp.z,2); s.ich.x=q.x; s.ich.z=q.z; } s.bildschritt(1/60); namen[s.hunde.name]=1;
+     if(!H.platz&&H.y<0.03&&Z[H.ort].hindernisse.some(h=>m.abstand(h,H.x,H.z)<-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name); const d=Math.hypot(H.x-lx,H.z-lz); if(H.ort===lo&&d>0.12) f('Hund springt '+d.toFixed(2)+' bei '+s.hunde.name); lx=H.x; lz=H.z; lo=H.ort; }
+   aus['Runde '+(runde+1)]=Object.keys(namen).filter(Boolean).length+' Verhalten'; await new Promise(r=>setTimeout(r)); }
+ aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
+ for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>{ m.ordne(Z[o]); s.neuesLicht(Z[o]); s.lichtFertig(Z[o]); }); m.merke(); if(Object.keys(s.stand.haus.zimmer.moebel).length) f('Ausgangslage wird gespeichert: '+Object.keys(s.stand.haus.zimmer.moebel)); s.betrete('wohnen'); s.ich.x=0.2; s.ich.z=0.5;
+ return [aus,[...new Set(fehler)]]}'''
+
+async def pinseln(pg):      # der Pinsel-Modus mit echten Fingern
+    cdp = await pg.context.new_cdp_session(pg); fehler=[]; js=pg.evaluate
+    async def finger(art, *pkt): await cdp.send('Input.dispatchTouchEvent', {'type':art, 'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pkt)]}); await pg.wait_for_timeout(40)
+    async def lauf(n): await js('n=>{window.__ohneBild=1; for(let i=0;i<n;i++) __spiel.bildschritt(1/60)}', n)
+    def ok(b, t):
+        if not b: fehler.append('Pinsel: '+t)
+    lage = lambda id: js('id=>({...__spiel.moebel.alle[id].lage})', id)
+    schirm = lambda x,y,z: js('([x,y,z])=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const v=new __THREE.Vector3(x,y,z).project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}', [x,y,z])
+    ort_ = lambda id: js('id=>{const q=__spiel.moebel.alle[id]; __spiel.szene.updateMatrixWorld(); const v=q.g.getWorldPosition(new __THREE.Vector3()); if(!q.d.wandmass) v.y+=Math.min(0.3,(q.d.hoch??0)/2); return v.toArray()}', id)
+    async def sicht(x, z, d=11, w=0.4, h=1.0): await js('([x,z,d,w,h])=>{const s=__spiel; s.pinsel.soll.set(x,0.6,z); Object.assign(s.sicht,{d,w,h})}', [x,z,d,w,h]); await lauf(80)
+    async def tippe(id):
+        await pg.wait_for_timeout(60); a=await schirm(*await ort_(id)); await pg.touchscreen.tap(*a); await lauf(3); g=await js('__spiel.pinsel.wahl?.id'); ok(g==id, f'{id} antippen wählt {g}')
+    async def ziehe(id, x, y, z, tiefer=0):      # tiefer: kleine Sachen schweben beim Ziehen 46 px über dem Finger
+        a=await schirm(*await ort_(id)); b=await schirm(x,y,z); b[1]+=tiefer; await finger('touchStart', a)
+        for i in range(1,9): await finger('touchMove', (a[0]+(b[0]-a[0])*i/8, a[1]+(b[1]-a[1])*i/8)); await lauf(2)
+        await lauf(10); await finger('touchEnd'); await lauf(20); return await lage(id)
+    await js('()=>{const s=__spiel; s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; s.HUND.ort="wohnen"; s.hunde.mach("sitzen")}'); await lauf(20); vor=await js('({...__spiel.sicht})')
+    await pg.tap('#pinselknopf'); await lauf(5); ok(await js('__spiel.pinsel.an && !__spiel.figur.objekt.visible && !__spiel.welpe.objekt.visible') and not await pg.is_visible('#muenzen'), 'geht nicht an')
+    await sicht(-1.5,1.5); await tippe('couchtisch') if False else await js('()=>__spiel.pinsel.waehle(__spiel.moebel.alle.couchtisch)'); l=await ziehe('couchtisch', 1.0, 0.22, 0.6); ok(abs(l['x']-1.0)<0.5 and abs(l['z']-0.6)<0.5, f'Tisch landet falsch: {l}'); ok(await js('__spiel.moebel.ortVon(__spiel.moebel.alle.radio)')=='wohnen' and (await lage('radio')).get('auf')=='couchtisch', 'Radio bleibt nicht auf dem Tisch')
+    await pg.tap('#auswahl [data-dreh="1"]'); await lauf(20); w=(await lage('couchtisch'))['w']; ok(min(abs(w-3.1416*k/4) for k in range(-4,5))<0.01 and abs(w-1.5708)>0.5, f'45 Grad drehen: {w}')
+    b=await (await pg.query_selector('#auswahl [data-dreh="-1"]')).bounding_box(); await finger('touchStart', (b['x']+20,b['y']+20)); await lauf(40); await finger('touchEnd'); await lauf(20); w2=(await lage('couchtisch'))['w']; ok(abs(w2-w)>0.2 and min(abs(w2-3.1416*k/4) for k in range(-4,5))>0.01, f'halten dreht nicht frei: {w} {w2}')
+    await pg.tap('#auswahl [data-ok]'); await lauf(3); ok(await js('!__spiel.pinsel.wahl'), 'Passt wählt nicht ab'); await tippe('sessel')
+    d=(await js('__spiel.sicht.d')); await finger('touchStart', (300,300)); await finger('touchStart', (300,300),(340,420)); await finger('touchMove', (300,260),(340,460)); await finger('touchEnd'); ok(await js('__spiel.sicht.d')<d-0.5, 'Zoom geht nicht'); await js('()=>__spiel.pinsel.waehle(null)')
+    w=await js('__spiel.sicht.w'); await finger('touchStart', (90,500)); await finger('touchMove', (150,500)); await finger('touchEnd'); ok(abs(await js('__spiel.sicht.w')-w)>0.2, 'Kamera drehen geht nicht')
+    await sicht(0.4,2.6,8); await js('()=>{const s=__spiel; s.pinsel.waehle(s.moebel.alle.bluemchen)}'); t=await lage('couchtisch'); l=await ziehe('bluemchen', t['x'], 0.443, t['z'], 46); ok(l.get('auf')=='couchtisch', f'Blümchen landet nicht auf dem Tisch: {l}')
+    await sicht(0,-2,11); await js('()=>{const s=__spiel; s.pinsel.waehle(s.moebel.alle.leine)}'); l=await ziehe('leine', 1.0, 1.9, -3.9); ok(l.get('wand')=='hinten' and abs(l['u']-1.0)<0.25, f'Leine hängt falsch: {l}')
+    # Lager, anderes Zimmer, rückgängig
+    await js('()=>{const s=__spiel; s.pinsel.waehle(s.moebel.alle.couchtisch)}'); await pg.tap('#auswahl [data-lager]'); await lauf(5); ok(await pg.inner_text('#lagerknopf i')=='4', 'Lager zählt falsch (Tisch, Radio, Kaktus, Blümchen): '+await pg.inner_text('#lagerknopf i'))
+    await pg.tap('#zimmerwahl [data-zimmer=kueche]'); await lauf(30); await js('()=>__spiel.pinsel.waehle(__spiel.moebel.alle.naepfe)'); await pg.tap('#auswahl [data-lager]'); await lauf(3); ok((await lage('naepfe')).get('ort')=='kueche' and 'Näpfe' in await pg.inner_text('#meldung'), 'Näpfe lassen sich wegräumen'); await pg.tap('#auswahl [data-ok]')
+    await pg.tap('#lagerknopf'); await pg.wait_for_timeout(400); ok(await js('[...document.querySelectorAll("#lager .liste img")].every(i=>i.src.length>3000)'), 'Bilder im Lager fehlen'); await pg.tap('#lager .liste button:has-text("Couchtisch") >> nth=0'); await lauf(30); l=await lage('couchtisch'); ok(l.get('ort')=='kueche' and not await pg.is_visible('#lager'), f'Tisch kommt nicht in die Küche: {l}'); ok(await js('__spiel.moebel.ortVon(__spiel.moebel.alle.radio)')=='kueche', 'Radio kommt nicht mit')
+    a=await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'); await pg.tap('#auswahl [data-ok]'); await pg.tap('#rueckgaengig'); await lauf(3); ok(await js('!!__spiel.moebel.alle.couchtisch.lage.lager'), 'Rückgängig geht nicht')
+    await pg.tap('#lagerknopf'); await pg.wait_for_timeout(300); await pg.tap('#lager .liste button:has-text("Couchtisch") >> nth=0'); await lauf(30); await pg.tap('#pinselfertig'); await lauf(30)
+    ok(await js('!__spiel.pinsel.an && __spiel.figur.objekt.visible && __spiel.ort')=='kueche' and await pg.is_visible('#pinselknopf') and not await pg.is_visible('#leiste'), 'geht nicht aus'); n=await js('({...__spiel.sicht})'); ok(all(abs(n[k]-vor[k])<1e-6 for k in 'whd'), 'Kamera steht danach anders')
+    ok(await js('()=>{const s=__spiel,z=s.zimmerAlle[s.ort]; return !z.hindernisse.some(h=>s.moebel.abstand(h,s.ich.x,s.ich.z)<0.2)}'), 'sie steht danach im Möbel')
+    # Neustart: alles steht noch da, das Radio spielt in der Küche
+    await js('()=>__spiel.merke()'); a=await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'); await pg.reload(); await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await js('()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtFertig(__spiel.baue(r))}')
+    ok(a==await js('JSON.stringify(__spiel.moebel.liste.map(s=>s.lage))'), 'nach dem Neustart steht etwas anders'); ok(await js('__spiel.moebel.alle.radio.g.parent===__spiel.moebel.alle.couchtisch.g && __spiel.moebel.liste.every(s=>s.g&&(s.lage.lager||s.g.parent))'), 'nach dem Neustart fehlt etwas')
+    await js('()=>{const s=__spiel; s.stand.haus.zimmer.moebel={}; for(const q of s.moebel.liste){ q.lage={...q.d.start}; s.moebel.setze(q); } for(const n in s.zimmerAlle) s.moebel.ordne(s.zimmerAlle[n]); s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; s.merke()}')
+    return fehler
+
 async def taufen(pg, name):      # beim ersten Start wird nach dem Namen gefragt
     await pg.wait_for_selector('#taufe', state='visible', timeout=5000); await pg.fill('#taufname', name); await pg.tap('#taufe button'); await pg.wait_for_selector('#taufe', state='hidden', timeout=5000)
 
@@ -155,7 +225,7 @@ async def speichern(pg):
     await pg.add_init_script('if(sessionStorage.frisch){ localStorage.clear(); delete sessionStorage.frisch }'); await js('sessionStorage.frisch=1'); await neu()     # nur hier im Test: frisch anfangen
     ok(await pg.is_visible('#taufe') and await pg.is_disabled('#taufe button'), 'keine Namensfrage beim ersten Start'); await taufen(pg, 'Erstname')
     ok(await pg.inner_text('#muenzen span')=='100', 'Startgeld ist nicht 100')
-    ok(await js('[...document.querySelectorAll("button")].filter(b=>b.checkVisibility()).map(b=>b.id).join()')=='pfotenknopf', 'auf dem Bildschirm liegen andere Knöpfe als die Pfote')
+    ok(await js('[...document.querySelectorAll("button")].filter(b=>b.checkVisibility()).map(b=>b.id).join()')=='pinselknopf,pfotenknopf', 'auf dem Bildschirm liegen andere Knöpfe als Pinsel und Pfote')
 
     # Zustände folgen dem Verhalten
     z = await js('()=>{const s=__spiel; s.stand.hund.zustand.durst=0.9; s.hunde.mach("trinken"); return 1}'); await lauf(60*30)
@@ -213,9 +283,10 @@ async def main():
             (W/'tools'/'bilder').mkdir(exist_ok=True)
             for r in ['wohnen','kueche','bad','schlaf']: (W/'tools'/'bilder'/f'{r}.png').write_bytes(png(await pg.evaluate(BILD, r)))
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
+        elif 'umstellen' in sys.argv: await pg.evaluate(ZIMMER); info, f2 = await pg.evaluate(UMSTELLEN); aus = {'umstellen':info, 'fehler':f2+await pinseln(pg)+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); aus = {'finger':info, 'fehler':f2+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())
