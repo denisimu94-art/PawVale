@@ -23,6 +23,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 | Laune und Bindung, Streicheln, Kuscheln | Streicheln, Kuscheln, Bindung |
 | Tricks, Lernen | Tricks und Trainieren |
 | Wettkampf, Bühne, Siegerehrung, Gegnern | Wettkampf und Bühne |
+| Hundetönen, Musik | Töne |
 | Tests | Testen: worauf achten |
 
 ## Regeln
@@ -71,7 +72,8 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `klassen.js`, `wettkampf.js` | Wettkampf: Regeln, Noten, Preisgeld, Gegner · Menü an der Haustür (`#tuer`) und Ablauf (`#wett`) |
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
 | `fell.js`, `wanne.js` | Fell Stelle für Stelle, Schaum, Tropfen, Staub · Badewanne |
-| `spielzeug.js`, `radio.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio (`SONGS`) · alle Töne, später Hunde-Laute (`hund_….mp3`) |
+| `spielzeug.js`, `radio.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio (`SONGS`) · alle Töne, Herkunft in `HERKUNFT.md` |
+| `laute.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` |
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer die Hülle und `STUECKE` (Möbel) |
 | `moebel.js`, `werk.js` | alle Stücke, Anstoßen, Wegekarte, Plätze, was wohin passt · `werk()` baut Wände, Fenster, Durchgänge, Boden |
 | `pinsel.js`, `foto.js` | Umstellen und Lager; kleine Bilder fürs Lager |
@@ -92,12 +94,12 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen.
 
 ## Offen
 - **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 6 sind fertig, als Nächstes 7, danach die kaufbaren Sachen (Spielzeug und Deko, im Shop noch blass), dann weiter mit 8.
-- Paket 7: Teil 1 (Tricks) und Teil 2 (Gehorsams-Wettkampf) sind fertig. Es fehlt Teil 3 (Pokale), was Nisi dazu bestimmt hat, steht in `docs/plan.md`. „Gib Laut“ und das Bellen des Siegers warten auf Töne.
+- Paket 7: Teil 1 (Tricks) und Teil 2 (Gehorsams-Wettkampf) sind fertig. Es fehlt Teil 3 (Pokale), was Nisi dazu bestimmt hat, steht in `docs/plan.md`.
 - Die Haustür führt zu den Wettkämpfen. Spaziergang (Paket 8), Frisbee und Agility kommen dort dazu, die beiden letzten sind im Menü schon blass zu sehen.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.

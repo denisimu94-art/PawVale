@@ -2,8 +2,8 @@
 // q: {w: dahin zeigt sein Körper, schau: so weit dreht er den Kopf zu dir, k: Können 0..1, halt: so viele Sekunden hält er, seite: 1|-1, dahin ist beim Wälzen Platz}
 const PI2 = Math.PI*2, weich = u => u*u*(3-2*u);
 
-/* HUND, warte, dreheZu, steh, raus kommen aus aktion.js · d(): Sekunden seit dem letzten Bild · setz(o): was hund.js zeigen soll · laut(name): Töne (kommen noch) */
-export function kunststuecke({HUND, warte, dreheZu, steh, raus, d, setz, laut}){
+/* HUND, warte, dreheZu, steh, raus kommen aus aktion.js · d(): Sekunden seit dem letzten Bild · setz(o): was hund.js zeigen soll und laute.js hört */
+export function kunststuecke({HUND, warte, dreheZu, steh, raus, d, setz}){
   const zeig=(t,o)=>warte(t,(u,T)=>setz(typeof o==='function'?o(u,T):o)), wackelt=q=>0.10*(1-q.k);
   const B=(q,hoch=0.18,x=0)=>({blick:[(q.schau||0)+x,hoch]});      // er schaut dich an
 
@@ -17,7 +17,7 @@ export function kunststuecke({HUND, warte, dreheZu, steh, raus, d, setz, laut}){
     *sitz(q){ yield* zeig(0.55+q.halt,()=>({haltung:'sitzt', schnell:1, froh:0.8, ...B(q)})); },
     *pfote(q){ yield* zeig(0.55,{haltung:'sitzt', schnell:1, froh:0.8, ...B(q)}); yield* zeig(0.35+q.halt,u=>({haltung:'sitzt', froh:1, pfote:1.85+0.08*Math.sin(u*5), ...B(q,0.18), kipp:0.12})); yield* zeig(0.3,{haltung:'sitzt', froh:1, ...B(q)}); },
     *platz(q){ yield* zeig(0.25,{haltung:'bogen', schnell:1, froh:0.6}); yield* zeig(0.55+q.halt,{haltung:'liegt', schnell:1, froh:0.8, ...B(q,0.24)}); },
-    *laut(q){ yield* zeig(0.55,{haltung:'sitzt', schnell:1, froh:0.8, ...B(q)}); for(let i=0;i<(q.mal??(q.k>0.5?3:2));i++){ laut('bellt',i); yield* zeig(0.12,{haltung:'sitzt', froh:1, bellt:1, ...B(q,0.26)}); yield* zeig(0.20+0.10*(i%2),{haltung:'sitzt', froh:1, ...B(q,0.26)}); } yield* zeig(0.4,{haltung:'sitzt', froh:1, ...B(q)}); },
+    *laut(q){ yield* zeig(0.55,{haltung:'sitzt', schnell:1, froh:0.8, ...B(q)}); for(let i=0;i<(q.mal??(q.k>0.5?3:2));i++){ yield* zeig(0.12,{haltung:'sitzt', froh:1, bellt:1, ...B(q,0.26)}); yield* zeig(0.20+0.10*(i%2),{haltung:'sitzt', froh:1, ...B(q,0.26)}); } yield* zeig(0.4,{haltung:'sitzt', froh:1, ...B(q)}); },
     *drehen(q){ yield* zeig(0.12,{froh:1, blick:[(q.seite||1)*0.7,0.1]}); yield* kreisel(q,1,1.55-0.35*q.k); yield* zeig(0.4,{froh:1, ...B(q)}); },
     *verbeugung(q){ yield* zeig(0.45,{haltung:'bogen', schnell:1, froh:0.7, ...B(q,-0.45)}); yield* zeig(0.45+q.halt*0.6,{haltung:'bogen', froh:0.8, ...B(q,-0.45)}); yield* zeig(0.5,{haltung:'bogen', froh:1, ...B(q,0)}); },
     *tot(q){ yield* zeig(0.16,{haltung:'bogen', schnell:1, ...B(q,0.1)}); yield* zeig(0.5,{...seite(q), schnell:1, maul:0.5}); yield* zeig(0.35+q.halt,()=>({...seite(q), geniesst:1, froh:0, maul:0.32, schleck:0})); yield* zeig(0.6,{...seite(q), froh:0.8, ...B(q,0.12)}); },

@@ -49,6 +49,8 @@ Dateien: `spiel.js`, `blick.js`, `ego.js`
 Dateien: `aktion.js`, `hund.js`, `stand.js`
 
 - **Zustände:** `hund.zustand` (in `stand.js`) ist die einzige Quelle, `lust.durst/hunger/muede` in `aktion.js` lesen und schreiben sie nur. hunger, durst, fell: 0 = gut; energie, laune, bindung: 1 = gut. Was neu gemerkt werden soll: Muster in `stand.js`, speichern in `merke()`, zurückholen in `zurueck()` (`spiel.js`).
+- **Jede Schleife in einem Verhalten muss in jeder Runde ein `yield` erreichen**, auch wenn `laufe()` oder `inZimmer()` sofort zurückkommt, weil es keinen Weg gibt. Sonst rechnet `bildschritt()` ewig und das ganze Spiel friert ein (so war es bei `folgen`, 29.12.).
+- **Festhängen:** `laufe()` merkt nach 1,2 Sekunden, dass er nicht vorankommt, nimmt dann den genauen Weg Feld für Feld (`weg(…,true)`) und gibt nach dem dritten Mal auf. Vorher rannte er bei ungünstig liegendem Spielzeug endlos gegen eine Möbelecke.
 - **Notfall:** ab Durst oder Hunger 0.9 geht der Hund sicher selbst zum Napf (`wahl()` in `aktion.js`). Das gilt immer: auch bei leeren Näpfen, beim Kuscheln und solange sie Spielzeug in der Hand hält (`inNot`).
 - **Der Hund ist fest** (Nisi, 28.12.: nicht wegschieben): `gehe()` in `spiel.js` macht jeden Schritt von ihr, auch wenn sie von selbst läuft. Trifft sie auf ihn, bleibt sie kurz stehen und läuft um ihn herum; kommt sie nicht vorbei, steht er auf und geht selbst zur Seite (`T.platz`). Steht sie und er kommt ihr zu nah, tritt er zurück. Abstand misst `vomHund()` in `aktion.js` (länglich, kein Kreis). Neue Bewegungen von ihr immer über `gehe()`.
 - Holzboden ist y=0, Teppiche liegen höher (`z.hoeheBei(x,z)`, kleine auf großen), `untergrund()` (`aktion.js`) stellt jede Pfote einzeln auf die richtige Höhe. `HUND.y` bleibt 0.022 = „unten“. Der Hund ist im Spiel 1,5-fach (`GR`).
@@ -88,7 +90,7 @@ Dateien: `tricks.js`, `kunst.js`, `training.js`, `trickbild.js`, `aktion.js` (`T
 - **Notfall:** Durst, Hunger, Übelkeit und Erschöpfung beenden das Training sofort, auch mitten im Trick (`muss()` in `T.trainieren`).
 - **Neue Bewegungen in `hund.js`:** Haltung `maennchen` (Vorderbeine frei, Winkel in `ARM`), `waelz` 0..1 in der Haltung `seite` (über den Rücken auf die andere Seite, danach dreht sich `seite` von selbst um), `bellt`, `paddeln`, `trippeln`. Beim Wälzen hebt `WAELZ.hoch` ihn so weit an, dass Kopf und Ohren nicht im Boden stecken (ausgemessen).
 - **Symbole** in `trickbild.js` sind seine echten Umrisse von der Seite, nicht gezeichnet.
-- **Gib Laut** ist noch stumm: `laut('bellt',i)` in `kunst.js` wird bei jedem Beller aufgerufen und wartet auf die Töne (Nisi holt sie von Freesound, nur CC0).
+- **Gib Laut** bellt bei jedem `bellt:1` in `kunst.js`, den Ton macht `laute.js` von selbst.
 
 ## Wettkampf und Bühne
 Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`, `garten.js` (`park()`), `hund.js` (`FELLE`)
@@ -103,9 +105,23 @@ Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`,
 - **Musik:** `wecke()` muss direkt beim Tipp auf „Los geht’s“ laufen und spielt beide Songs kurz stumm an, sonst bleibt der zweite auf dem iPhone still. Das Radio setzt danach wieder ein. Der Bühnen-Song beginnt mit 6,7 leisen Sekunden, die genau so lang sind wie der Auftritt: Wird der Auftritt länger oder kürzer, `ab` und `vorspiel` in `LIEDER` prüfen (der Test meckert).
 - **Bühne:** Boden ist y=0, vorne ist +z, `hoehe(x,z)` kennt Matte, Stufe, Wiese und Podest. Eigenes Holz `MAT.brett`, Farben an Nisis Bild ausgemessen. 13 bis 18 Draw Calls, mit drei Hunden 31.
 
+## Töne
+Dateien: `laute.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.js`, `musik.js`
+
+- **Die Stimme schaut nur zu:** `stimme.hoer(o, dt, hier)` bekommt jedes Bild dasselbe `o` wie `hund.js` und merkt selbst, was zu hören ist: `bellt`, `heult`, `winselt` (1 kurz, 2 bittend, 3 dringend), `gaehnen` einmal, `hecheln`, `kauen`, `trinken`, `schlaf` und die Haltung `schnueffelt`, solange es dauert. Neues Verhalten braucht darum keinen eigenen Tonaufruf. In `aktion.js` lässt `bell(n)` ihn nebenbei bellen, egal was er gerade tut.
+- **Nicht nerven:** Hecheln wird nach fünf Sekunden leiser, beim Schnarchen gibt es lange Pausen, mit Spielzeug in der Hand bellt er immer seltener, Heulen höchstens alle fünf Minuten. Ein gewöhnlicher Nachmittag wird in `pruefen.py toene` gezählt.
+- **Nebenan** ist er leiser und dumpfer (`NEBENAN`). Das Heulen ist etwas hallig und kommt nur, wenn er allein in einem anderen Zimmer ist (`T.zuDir`).
+- **Fiepen** bei leerem Napf ab Hunger oder Durst 0.6, alle halbe bis ganze Minute, bis jemand etwas hineintut. Welches Streicheln er nicht mag, verrät kein Ton.
+- **Zuschneiden:** Zeiten, Tempo und Entrauschen stehen in `SCHNITTE` (`tools/laute.py`), die Originale liegen nicht im Repo. Hecheln und Trinken sind auf das Tempo von Kiefer und Zunge in `hund.js` gezogen. Lautstärken stehen in `LAUTE`.
+- **iPhone:** Der Ton geht erst nach dem ersten Fingertipp an, und der Stummschalter an der Seite macht die Hundetöne stumm.
+- Für Tests und Film rechnet `laute.nimm(offlineContext, uhr)` alles ohne Lautsprecher in einen Tonspeicher.
+
 ## Testen: worauf achten
 - `mach("sitz")` gibt es nur in den Tests (`main()` in `pruefen.py`): Er bleibt stehen, wo er ist.
 - Vor der Spielzeugkiste trifft der Finger die Kiste statt den Hund.
+- Läuft sie im Test gegen die Haustür, geht das Wettkampf-Menü auf und liegt über allen Knöpfen: vorher `tuerMenue.zu()`.
+- Ausgabe nie mit `cut` oder `tail` kürzen, ohne auch den Rückgabewert anzusehen: So sah ein Abbruch schon zweimal wie „keine Ausgabe“ aus.
 - Vor `hundTipp()` das Spielzeug wegräumen: Liegt etwas vor ihm, trifft der Finger das statt ihn (so war es beim Tau, 29.12.).
 - Meckert ein Test nur manchmal: nicht einfach lockern, sondern die Stelle oft wiederholen und den Zustand mitschreiben, bis die Ursache klar ist.
+- Hängt ein Lauf (Browser bei 100 % CPU), steckt eine Endlosschleife im Spiel, nicht im Test: in einer Kopie Wächter einbauen, die nach 400 Runden im selben Bild einen Fehler mit Zustand werfen, und lange laufen lassen.
 - Mit `window.__ohneBild=1` rechnet `__spiel.bildschritt(dt)`, ohne zu zeichnen: So lassen sich zehn Minuten Spielzeit in Sekunden durchspielen.
