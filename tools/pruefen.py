@@ -117,7 +117,28 @@ async def beruehrung(pg):
         H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1])
     await js('()=>__spiel.hunde.druck("sitz")'); await lauf(90); ok(await js('__spiel.hunde.name')=='sitz', 'Sitz klappt nicht mehr'); await js('()=>__spiel.hunde.druck("pfote")'); await lauf(60)
     await knopf('ansehen'); ok(await js('__spiel.nah') and await pg.is_visible('#hundknopf'), 'Ansehen geht nicht')
-    await pg.tap('#hundknopf'); await lauf(30); ok(not await js('__spiel.nah'), 'Zurück geht nicht')
+    # Ansehen hört nur mit „Zurück“ auf (Nisi, 29.12.): kein Wischen, Antippen, Zwicken, keine Taste und auch er selbst beendet es nicht
+    vor=await js('()=>[__spiel.ich.x,__spiel.ich.z,__spiel.ort]'); schaut=lambda: js('__spiel.nah&&!document.getElementById("hundknopf").hidden')
+    for was,p,q in [('links oben',(60,300),(60,200)),('links seitlich',(60,600),(150,600)),('rechts',(330,600),(250,560)),('quer',(40,500),(350,420))]:
+        a=await js('[__spiel.sicht.w,__spiel.sicht.h]'); await finger('touchStart',(0,*p)); await finger('touchMove',(0,(p[0]+q[0])/2,(p[1]+q[1])/2)); await lauf(20); await finger('touchMove',(0,*q)); await lauf(20); await finger('touchEnd'); await lauf(20); b=await js('[__spiel.sicht.w,__spiel.sicht.h]')
+        ok(await schaut(), f'Wischen beendet das Ansehen: {was}'); ok(abs(a[0]-b[0])+abs(a[1]-b[1])>0.05, f'Wischen dreht beim Ansehen nicht: {was} {a} {b}')
+    d=await js('__spiel.sicht.d'); await finger('touchStart',(0,110,400)); await finger('touchStart',(0,110,400),(1,280,400))
+    for k in (0.3,0.6,1): await finger('touchMove',(0,110-60*k,400),(1,280+60*k,400))
+    await finger('touchEnd'); await lauf(10); ok(await schaut() and await js('__spiel.sicht.d')<d-0.2, 'Zwicken zoomt beim Ansehen nicht')
+    for x,y in [(40,120),(350,300),(40,420),(350,640),(195,740),(120,250)]: await pg.wait_for_timeout(60); await pg.touchscreen.tap(x,y); await lauf(20); ok(await schaut(), f'Antippen beendet das Ansehen: {x} {y}')
+    await js('()=>{document.getElementById("hundmenu").hidden=true; __spiel.tasten.KeyW=true}'); await lauf(60); await js('()=>{__spiel.tasten.KeyW=false}'); ok(await schaut() and await js('()=>[__spiel.ich.x,__spiel.ich.z,__spiel.ort]')==vor and not await js('!!__spiel.gang'), 'sie läuft beim Ansehen los')
+    # Spielzeug vor ihm stört das Antippen nicht. Er geht aus dem Zimmer: sie geht mit
+    await js('()=>{const s=__spiel,t=s.spielzeug.D.tau; s.sicht.d=2.2; s.spielzeug.nimm(t); s.spielzeug.leg({x:s.HUND.x+Math.sin(s.sicht.w)*0.3,z:s.HUND.z+Math.cos(s.sicht.w)*0.3}); s.hunde.mach("sitz")}'); await lauf(60)
+    H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1]); ok(await pg.is_visible('#hundmenu') and await js('__spiel.spielzeug.D.tau.wo==="raum"') and await schaut(), 'beim Ansehen trifft der Finger das Spielzeug statt ihn')
+    await js('()=>{document.getElementById("hundmenu").hidden=true}')
+    for ziel in ('kueche','schlaf','bad','wohnen'):
+        da=await js("""z=>{const s=__spiel,H=s.HUND,k=__kam.position.clone(); let weit=0, vorher=s.ort; window.__ohneBild=1; s.hunde.gen=(function*(){ yield* s.hunde.inZimmer(z,1.2); s.hunde.mach('sitz'); yield; })(); for(let i=0;i<60*60&&(s.ort!==z||H.ort!==z);i++){ s.bildschritt(1/60); if(!s.nah) return 'aus'; if(s.ort===vorher) weit=Math.max(weit,k.distanceTo(__kam.position)*60); vorher=s.ort; k.copy(__kam.position); } for(let i=0;i<60;i++) s.bildschritt(1/60); const p=s.welpe.objekt.position; return [s.ort===z&&H.ort===z&&s.nah, Math.round(weit*10)/10, Math.round(Math.hypot(s.ziel.x-p.x,s.ziel.z-p.z)*100)/100, Math.abs(s.ich.x)<s.zimmerAlle[z].B&&Math.abs(s.ich.z)<s.zimmerAlle[z].T]}""", ziel)
+        ok(da!='aus' and da[0] and da[1]<6 and da[2]<0.2 and da[3], f'geht er nach {ziel}, bleibt die Ansicht nicht bei ihm: {da}')
+    await pg.tap('#hundknopf'); await lauf(30); ok(not await js('__spiel.nah') and not await pg.is_visible('#hundknopf') and await js('__spiel.sicht.d')>=2.6, 'Zurück geht nicht')
+    a=await stand(); await finger('touchStart',(0,90,600)); await finger('touchMove',(0,90,540)); await lauf(30); await finger('touchEnd'); ok(weg(a,await stand())>0.2, 'nach dem Ansehen läuft sie nicht')
+    # lange zusehen: Durst, Hunger und Schlaf gehen vor, die Ansicht bleibt trotzdem
+    zus=await js("""()=>{const s=__spiel,H=s.HUND,z=s.stand.hund.zustand,orte=new Set(), tat=new Set(); window.__ohneBild=1; const alt={...z}; s.hunde.mach('umschauen'); s.nahAn(true); for(let i=0;i<60*600;i++){ if(i===60*200) z.durst=0.95; if(i===60*300) z.hunger=0.95; s.bildschritt(1/60); orte.add(s.ort); tat.add(s.hunde.name); if(!s.nah) return 'aus nach '+Math.round(i/60)+' s, '+s.hunde.name; } const e={zimmer:orte.size,durst:z.durst,hunger:z.hunger,tat:[...tat].join()}; s.nahAn(false); Object.assign(z,alt); return e}"""); info['zugesehen']=zus
+    ok(isinstance(zus,dict) and zus['zimmer']>1 and zus['durst']<0.7 and zus['hunger']<0.8, f'zehn Minuten zusehen klappt nicht: {zus}')
     # Radio: antippen öffnet das Menü, Song aussuchen, sie geht hin und schaltet ein; wechseln und ausschalten
     async def radio(): await tippe(-2.34,0.56,1.76)
     async def song(id): await pg.wait_for_timeout(420); await pg.tap(f'#radiomenu [data-song={id}]')
