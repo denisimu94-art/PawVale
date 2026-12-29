@@ -1,5 +1,6 @@
 # Prüft PawVale ohne Bildschirm.  python3 tools/pruefen.py          Türen, Knöpfe, Spielzeug, Eigenleben, Zufallslauf
 #                                 python3 tools/pruefen.py start    nur der Ladebildschirm
+#                                 python3 tools/pruefen.py warten   nur die Wartezeiten bei geschlossener App und zwei offene Fenster
 #                                 python3 tools/pruefen.py streicheln   nur Streicheln und Kuscheln
 #                                 python3 tools/pruefen.py leckerli nur Leckerli, Übelkeit, Wegwischen und Schlafen
 #                                 python3 tools/pruefen.py baden    nur Fell, Baden und die Rechnung, wie oft Baden nötig ist
@@ -915,7 +916,7 @@ async def tricks(pg):      # Trainieren mit echten Fingern
     # schnell hintereinander tippen: nur das letzte zählt, und nach sieben Mal ist der Knopf blass
     await los(); await kann({'sitz':0.5,'pfote':0.5}); await klappt(True); await tipp('sitz'); await lauf(20); await tipp('platz'); await tipp('pfote'); await fertig(); await lauf(30); await fertig(); t=await js('__spiel.stand.hund.training'); ok(t['sitz']['n']==6 and t['pfote']['n']==6 and 'platz' not in t, f'schnelles Tippen: {t}')
     for i in range(8): await tipp('sitz'); await lauf(8); await fertig()
-    s=await js('()=>{const b=document.querySelector("[data-trick=sitz]"); return [b.classList.contains("matt"),document.getElementById("trickname").textContent,b.getAttribute("aria-label")]}'); ok(s[0] and 'muss sacken' in s[1] and 'sacken' in s[2], f'Sacken sieht man nicht: {s}')
+    s=await js('()=>{const b=document.querySelector("[data-trick=sitz]"); return [b.classList.contains("matt"),document.getElementById("trickname").textContent,b.getAttribute("aria-label")]}'); ok(s[0] and 'muss sacken, noch 3 Std.' in s[1] and 'sacken' in s[2], f'Sacken sieht man nicht: {s}'); n=await js('__spiel.stand.hund.training.sitz.n'); await tipp('sitz'); await lauf(120); q=await js('[__spiel.stand.hund.training.sitz.n,__spiel.training.zeigt,__spiel.training.wartet]'); ok(q==[n,'',''], f'er übt trotz Pause: {n} {q}')
     await kann({'sitz':0.88,'pfote':0.6}); await tipp('sitz'); await lauf(8); await fertig(); ok('Sitz sitzt' in await text() , f'„sitzt“ wird nicht gemeldet: {await text()}'); await kann({'sitz':0.6,'pfote':0.53}); await tipp('pfote'); await lauf(8); await fertig(); ok('Neu zum Üben: Drehen, Verbeugung, Toter Hund' in await text() and await js('document.querySelectorAll("#trickreihe button").length')==7, f'Freischalten wird nicht gemeldet: {await text()}')
 
     # Notfälle: großer Durst oder Hunger geht immer vor, auch mitten im Sitz, dazu Müdigkeit
@@ -1140,7 +1141,7 @@ async def speichern(pg):
     await pg.tap('#stift'); await pg.fill('#namefeld', 'Testhund'); await pg.press('#namefeld', 'Enter'); ok(await pg.inner_text('#hundname')=='Testhund', 'Name ändern geht nicht'); await pg.tap('#pfoten [data-zu]')
     await js('()=>{window.__ohneBild=1; __spiel.merke()}'); a=await lies()
     keys=await js('()=>{const h=JSON.parse(localStorage.pawvale_haushalt), d=JSON.parse(localStorage.pawvale_hunde); return [Object.keys(localStorage).sort().join(), "muenzen" in h && !("zustand" in h), !!d.liste[0].zustand && !("muenzen" in d.liste[0])]}')
-    ok(keys==['pawvale_haushalt,pawvale_hunde,pawvale_tipp',True,True], f'Haushalt und Hund nicht getrennt: {keys}')
+    ok(keys==['pawvale_haushalt,pawvale_hunde,pawvale_offen,pawvale_tipp',True,True], f'Haushalt und Hund nicht getrennt: {keys}')
     await neu(); b=await lies(); ok(a==b, f'nach dem Neustart anders: {a} / {b}'); ok(not await pg.is_visible('#taufe'), 'fragt nochmal nach dem Namen')
 
     # auch Sofa, Schläfchen, Spielzeug in der Hand und in einem anderen Zimmer überstehen den Neustart
@@ -1203,6 +1204,31 @@ async def ladebild(p):
         await br.close()
     return info, fehler
 
+# Alle Wartezeiten laufen nach der Uhr und gelten auch, wenn die App zu ist (Nisi, 29.12.): kurz vorher noch gesperrt, kurz danach frei. Neue Wartezeit = neue Zeile in SPERREN
+UHR="(()=>{ const D=Date, jetzt=D.now.bind(D), v=()=>Number(sessionStorage.uhr||0); window.Date=class extends D{ constructor(...a){ if(a.length) super(...a); else super(jetzt()+v()); } static now(){ return jetzt()+v(); } }; })();"
+SPERREN={'Trick sackt':('T.matt(h,"laut")',210), 'Streicheln':('m.hatGenug(h)',180), 'Wettkampf-Start':('K.starts(h)<1',480), 'Tiefschlaf':('h.schlaf.bis>Date.now()',12), 'nach dem Wecken wach':('Date.now()<h.schlaf.wach',4), 'Übelkeit':('Date.now()<h.uebelBis&&h.zustand.magen>=1',10)}
+async def warten(p):
+    fehler=[]; info={}
+    def ok(b, t):
+        if not b: fehler.append('Warten: '+t)
+    br, pg, f = await starte(p, vor=UHR); js=pg.evaluate
+    async def neu(seite=pg): await seite.reload(); await seite.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000)
+    stelle='async()=>{ const T=await import("./tricks.js"), m=await import("./stand.js"), K=await import("./klassen.js"), s=__spiel, h=s.stand.hund; return {T,m,K,h}; }'
+    for name,(wahr,minuten) in SPERREN.items():
+        for ab,soll in ((0,True),(minuten-1.5,True),(minuten+1.5,False)):
+            await js("sessionStorage.uhr=0"); await js(f"""async()=>{{ const {{T,m,K,h}}=await ({stelle})(), s=__spiel; h.name='Testwelpe'; document.getElementById('taufe').hidden=true; h.training={{}}; h.schmuse={{satt:0,am:0}}; h.uebelBis=0; h.schlaf={{seit:0,bis:0,von:0,wach:0}}; Object.assign(h.zustand,{{energie:0.9,magen:0,laune:0.8,hunger:0.1,durst:0.1}}); h.wettkampf={{starts:2,am:Date.now()}}; s.hunde.mach('umschauen');
+              const n={name!r}; if(n==='Trick sackt') while(!T.matt(h,'laut')) T.uebt(h,'laut',true); if(n==='Streicheln'){{ m.geschmust(h); m.geschmust(h); }} if(n==='Wettkampf-Start'){{ K.starte(h); K.starte(h); }} if(n==='Tiefschlaf') h.schlaf={{seit:Date.now(),bis:Date.now()+12*6e4,von:0.2,wach:0}}; if(n==='nach dem Wecken wach') h.schlaf={{seit:0,bis:0,von:0,wach:Date.now()+4*6e4}}; if(n==='Übelkeit'){{ h.zustand.magen=1; h.uebelBis=Date.now()+10*6e4; }} s.merke(); }}""")
+            await js('ab=>{ __spiel.stand.speichere=()=>true; sessionStorage.uhr=ab*60000; }', ab); await neu(); ist=await js(f'async()=>{{ const {{T,m,K,h}}=await ({stelle})(); return !!({wahr}); }}'); ok(ist==soll, f'{name}: nach {ab} Minuten mit geschlossener App {"gesperrt" if ist else "frei"}')
+        info[name]=f'{minuten} Min.'
+    # ein alter Stand ohne Uhrzeit für die Pause (vor dem 29.12. abends) bekommt sie nachgetragen, Quatsch hält ihn nicht ewig auf
+    r=await js("""async()=>{ const T=await import('./tricks.js'), j=Date.now(), f=t=>{ const h={training:T.trainingAus({laut:t})}; return [T.matt(h,'laut'),T.pause(h,'laut')]; }; return [f({k:.2,f:.125,am:j-30*6e4,n:7,gut:5}), f({k:.2,f:.5,am:j,n:4,gut:3}), f({k:.2,f:.1,am:j,bis:j+9e12,n:7,gut:5}), f({k:.2,f:.1,am:j-9*36e5,n:7,gut:5})]; }"""); ok(r==[[True,180],[False,0],[True,240],[False,0]], f'alte Stände: {r}')
+    # zweimal offen: Das alte Fenster darf den neueren Stand nicht überschreiben und holt ihn sich, bevor es weitergeht
+    await js('()=>{sessionStorage.uhr=0; __spiel.stand.haus.muenzen=100}'); await neu(); b=await pg.context.new_page(); await b.add_init_script('window.__halt=true'); await b.goto('http://page.test/'); await b.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); await b.evaluate('()=>{const s=__spiel; s.stand.haus.muenzen=777; s.merke()}')
+    q=[await js('()=>{const s=__spiel; s.stand.haus.muenzen=5; return s.merke()}'), await js('JSON.parse(localStorage.pawvale_haushalt).muenzen')]; ok(q==[False,777], f'altes Fenster überschreibt: {q}'); await b.close()
+    async with pg.expect_navigation(): await js('()=>document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}))')
+    await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); q=await js('[__spiel.stand.haus.muenzen,__spiel.merke()]'); ok(q==[777,True], f'altes Fenster holt den neuen Stand nicht: {q}'); ok(not f, f'{f[:3]}'); await br.close()
+    return info, fehler
+
 async def main():
     async with async_playwright() as p:
         br, pg, fehler = await starte(p)
@@ -1214,6 +1240,7 @@ async def main():
             (W/'tools'/'bilder').mkdir(exist_ok=True)
             for r in ['wohnen','kueche','bad','schlaf']: (W/'tools'/'bilder'/f'{r}.png').write_bytes(png(await pg.evaluate(BILD, r)))
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
+        elif 'warten' in sys.argv: info, f2 = await warten(p); aus = {'warten':info, 'fehler':f2+fehler}
         elif 'start' in sys.argv: info, f2 = await ladebild(p); aus = {'start':info, 'fehler':f2+fehler}
         elif 'umstellen' in sys.argv: await pg.evaluate(ZIMMER); info, f2 = await pg.evaluate(UMSTELLEN); aus = {'umstellen':info, 'fehler':f2+await pinseln(pg)+fehler}
         elif 'streicheln' in sys.argv: info, f2 = await streicheln(pg); aus = {'streicheln':info, 'fehler':f2+fehler}
@@ -1226,7 +1253,7 @@ async def main():
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['fehler'] = aus.pop('fehler') + f14 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['fehler'] = aus.pop('fehler') + f14 + f15 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())

@@ -22,17 +22,18 @@ export const TRICKS = {
 };
 
 /* Lernen (Nisi, 29.12.: Champion nach 3 bis 4 Wochen, ein leichter Trick nach ein bis zwei Tagen).
-   Jeder Trick nimmt nur ein paar Übungen auf, dann muss er sacken: Jedes Üben kostet `kostet` von seiner Frische, in `sackt` Stunden ist sie wieder voll. Unter `matt` (nach sieben Mal) geht Üben weiter, bringt aber nichts.
+   Jeder Trick nimmt nur ein paar Übungen auf, dann muss er sacken: Jedes Üben kostet `kostet` von seiner Frische, in `sackt` Stunden ist sie wieder voll. Unter `matt` (nach sieben Mal) ist Pause, bis er wieder ganz frisch ist (etwa dreieinhalb Stunden). Das Ende steht als Uhrzeit in `bis`, gilt also auch, wenn die App zu ist (Nisi, 29.12.).
    je: so viel bringt eine frische, gelungene Übung je Stufe · daneben: Anteil, wenn es nicht klappt · schliff: über `sitzt` geht es langsamer, das ist der Feinschliff für die hohen Klassen */
 export const LERNEN = {je:[0,0.050,0.031,0.020,0.024], daneben:0.35, kostet:0.125, matt:0.2, sackt:4, schliff:0.16, kann:0.55, sitzt:0.9, kraft:[0,0.009,0.011,0.013,0.015], schnell:1.5, zuspaet:4.5, lob:0.25};
-const leer = () => ({k:0, f:1, am:0, n:0, gut:0});
+const leer = () => ({k:0, f:1, am:0, bis:0, n:0, gut:0});
 export const lernt = (hund,id) => hund.training[id] ??= leer();
 export const koennen = (hund,id) => hund.training[id]?.k||0;
 /* wie viel er von dem Trick gerade noch aufnimmt: 1 = frisch, 0 = muss erst sacken */
 export const frisch = (hund,id,jetzt=Date.now()) => { const t=hund.training[id]; return t ? klemm(t.f+Math.max(0,jetzt-t.am)/H/LERNEN.sackt) : 1; };
-/* matt: gerade bringt Üben nichts · pause: Minuten, bis er wieder ganz frisch ist */
-export const matt = (hund,id,jetzt) => frisch(hund,id,jetzt)<LERNEN.matt;
-export const pause = (hund,id,jetzt=Date.now()) => Math.ceil((1-frisch(hund,id,jetzt))*LERNEN.sackt*60);
+/* matt: dieser Trick macht gerade Pause · pause: noch so viele Minuten */
+export const matt = (hund,id,jetzt=Date.now()) => (hund.training[id]?.bis||0)>jetzt;
+export const pause = (hund,id,jetzt=Date.now()) => Math.max(0,Math.ceil(((hund.training[id]?.bis||0)-jetzt)/60000));
+const sacktBis = (f,am) => am+(1-f)*LERNEN.sackt*H;      // dann ist er wieder ganz frisch
 export const wort = k => k>=0.995 ? 'perfekt' : k>=LERNEN.sitzt ? 'sitzt' : k>=LERNEN.kann ? 'klappt oft' : k>=0.2 ? 'übt noch' : 'ganz neu';
 
 /* Was er schon lernen darf: Mittlere, wenn er zwei leichte oft schafft, schwere nach zwei mittleren, Kombos, wenn beide Teile sitzen */
@@ -49,12 +50,12 @@ export function versuch(hund,id,wuerfel=Math.random){ const k=koennen(hund,id), 
   return {id, klappt, k, art, statt:art==='anders'?andere[wuerfel()*andere.length|0]:undefined}; }
 /* Nach dem Versuch: er lernt. Gibt zurück, wie viel dazukam */
 export function uebt(hund,id,klappt,jetzt=Date.now()){ const t=lernt(hund,id), f=frisch(hund,id,jetzt), zaehlt=matt(hund,id,jetzt)?0:1, war=t.k;
-  t.k=klemm(t.k+zaehlt*menge(hund,id,f)*(klappt?1:LERNEN.daneben)); t.f=Math.max(0,f-zaehlt*LERNEN.kostet); t.am=jetzt; t.n++; if(klappt) t.gut++; hund.zustand.energie=klemm(hund.zustand.energie-LERNEN.kraft[TRICKS[id].stufe]); return {plus:t.k-war, f:zaehlt*f}; }
+  t.k=klemm(t.k+zaehlt*menge(hund,id,f)*(klappt?1:LERNEN.daneben)); t.f=Math.max(0,f-zaehlt*LERNEN.kostet); t.am=jetzt; if(zaehlt&&t.f<LERNEN.matt) t.bis=sacktBis(t.f,jetzt); t.n++; if(klappt) t.gut++; hund.zustand.energie=klemm(hund.zustand.energie-LERNEN.kraft[TRICKS[id].stufe]); return {plus:t.k-war, f:zaehlt*f}; }
 const menge = (hund,id,f) => LERNEN.je[TRICKS[id].stufe]*f*(0.75+0.05*hund.werte.lernfreude)*(koennen(hund,id)>=LERNEN.sitzt?LERNEN.schliff:1);
 /* Leckerli gleich nach dem gelungenen Trick: dieselbe Übung bringt gut das Dreifache (`lernt` in waren.js). Streicheln (sorte 'lob') hilft auch, aber viel weniger (Nisi, 29.12.). Kommt es zu spät, weiß er nicht mehr, wofür. nach: Sekunden seit dem Trick, f: Frische davor */
 export function belohnt(hund,id,sorte,nach,f){ if(nach>LERNEN.zuspaet) return 0; const t=lernt(hund,id), war=t.k, eile=nach<=LERNEN.schnell?1:1-0.6*(nach-LERNEN.schnell)/(LERNEN.zuspaet-LERNEN.schnell); t.k=klemm(t.k+menge(hund,id,f)*(sorte==='lob'?LERNEN.lob:LECKERLI[sorte].lernt)*eile); return t.k-war; }
 
 /* aus einem gespeicherten Stand: nur, was es gibt, und nur gültige Zahlen */
-export function trainingAus(roh){ const r={}; for(const id in TRICKS){ const t=roh?.[id]; if(!t||typeof t!=='object') continue; const z=(v,s)=>Number.isFinite(v)?v:s; r[id]={k:klemm(z(t.k,0)), f:klemm(z(t.f,1)), am:Math.min(Date.now(),z(t.am,0)), n:Math.max(0,z(t.n,0)|0), gut:Math.max(0,z(t.gut,0)|0)}; } return r; }
+export function trainingAus(roh){ const r={}, jetzt=Date.now(); for(const id in TRICKS){ const t=roh?.[id]; if(!t||typeof t!=='object') continue; const z=(v,s)=>Number.isFinite(v)?v:s, f=klemm(z(t.f,1)), am=Math.min(jetzt,z(t.am,0)); r[id]={k:klemm(z(t.k,0)), f, am, bis:Math.max(0,Math.min(sacktBis(0,jetzt),z(t.bis,f<LERNEN.matt?sacktBis(f,am):0))), n:Math.max(0,z(t.n,0)|0), gut:Math.max(0,z(t.gut,0)|0)}; } return r; }
 /* wie lange er etwas halten kann, in Sekunden: wächst mit dem Üben */
 export const haelt = k => 1.2+3.6*k;

@@ -408,7 +408,9 @@ function zurueck(){
   const sitzt=hier.tipp.find(t=>t.pose&&(t.id===W0.lage||t.art===W0.lage)); if(sitzt?.ziehen){ lage=sitzt; Object.assign(ich,{x:sitzt.pose.x,z:sitzt.pose.z,w:sitzt.pose.w}); stuhl=stuhlAblauf(sitzt,ich,{sofort:true, einhaendig:()=>!!spielzeug.hand}); } else if(sitzt){ lage=letzte=sitzt; weit=1; hin=2; } }
 setInterval(() => { if(!document.hidden) merke(); }, 3000);
 addEventListener('pagehide', merke);
-document.addEventListener('visibilitychange', () => { if(document.hidden){ wegSeit=Date.now(); merke(); } else if(wegSeit){ vergeht(meinHund,(Date.now()-wegSeit)/1000); wegSeit=0; } });
+const frisch = () => { if(speicherbar&&stand.veraltet){ location.reload(); return true; } };      // ein anderes Fenster hat weitergespielt: dessen Stand holen
+addEventListener('pageshow', frisch); addEventListener('pointerdown', frisch, true);
+document.addEventListener('visibilitychange', () => { if(!document.hidden&&frisch()) return; if(document.hidden){ wegSeit=Date.now(); merke(); } else if(wegSeit){ vergeht(meinHund,(Date.now()-wegSeit)/1000); wegSeit=0; } });
 const pfoten = pfotenMenue({stand, merke, rufe:()=>schlaeft(meinHund)?meldung(heisst()+' schläft tief'):hunde?.druck('rufen'), auf:()=>{ los(); menuesZu(); }});
 const tasche = taschenMenue({haus:stand.haus, auf:()=>{ los(); menuesZu(); }}), erklaert = hilfe({auf:()=>{ los(); menuesZu(); }});
 /* ---------- Pinsel-Modus: alles hält an, Mädchen und Hund gehen kurz raus; danach stehen beide irgendwo, wo Platz ist ---------- */

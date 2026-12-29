@@ -20,7 +20,7 @@ async def starte(p, breite=390, hoehe=780, dpr=1, halt=True, vor='', ohne=''):  
         await r.abort()
     if halt: await pg.add_init_script('window.__halt=true')
     if vor: await pg.add_init_script(vor)
-    await pg.route('**/*', route); await pg.goto('http://page.test/')
+    await pg.context.route('**/*', route); await pg.goto('http://page.test/')
     if ohne: return br, pg, fehler
     try: await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000)
     except Exception: print('STARTFEHLER', fehler[:6]); raise

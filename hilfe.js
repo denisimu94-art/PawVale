@@ -69,7 +69,7 @@ const THEMEN = [
     ['Üben','Tipp ihn an, dann auf das Trainieren-Symbol, dann auf einen Trick. Am Anfang klappt es noch nicht jedes Mal.'],
     ['Loben','Hat es geklappt, gib ihm gleich ein Leckerli oder streichle ihn. Mit Leckerli lernt er schneller.'],
     ['Ring um den Trick','So gut kann er ihn schon. Ist er grün, sitzt der Trick.'],
-    ['Trick ist blass','Davon hat er gerade genug geübt. Nach ein paar Stunden geht es weiter.'],
+    ['Trick ist blass','Davon hat er genug geübt, das muss jetzt sacken. Tipp ihn an, dann steht da, wie lange noch. Die Zeit läuft auch, wenn das Spiel zu ist.'],
     ['Neue Tricks','Kommen dazu, wenn die leichteren gut klappen.']]],
   [()=>bild(POKAL), 'Wettkampf', [
     ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Ihr habt höchstens zwei Starts, alle acht Stunden kommt einer dazu.'],

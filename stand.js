@@ -5,7 +5,7 @@ import {trainingAus} from './tricks.js';
 import {klassenAus} from './klassen.js';
 import {FELLE} from './felle.js';
 export const VERSION = 1;
-const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', KEINE='Das ist keine PawVale-Sicherung.';
+const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', OFFEN='pawvale_offen', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 export const klemm = v => Math.max(0, Math.min(1, v));
 
@@ -125,9 +125,14 @@ export function spielstand(){
     try{ const o=JSON.parse(t); if(o?.v>VERSION) gesperrt='Dein Spielstand ist neuer als diese Seite. Bitte neu laden.'; return o; }
     catch{ try{ sp.setItem(k+'_kaputt', t); }catch{ } return null; } };      // nichts Unlesbares einfach überschreiben
   const haus=haushaltAus(lies(HAUS)), hunde=hundeAus(lies(HUNDE));
+  /* Offen ist PawVale manchmal zweimal (Browser und App auf dem Home-Bildschirm). Nur das zuletzt geöffnete Fenster darf speichern, sonst überschreibt ein altes im Hintergrund alles Neue: Münzen, Tricks, Wartezeiten */
+  const ich=Date.now().toString(36)+Math.random().toString(36).slice(2,8); try{ sp?.setItem(OFFEN,ich); }catch{}
+  const alt = () => { try{ return !!sp&&sp.getItem(OFFEN)!==ich; }catch{ return false; } };
   const schreib = (h, d) => { sp.setItem(HAUS, JSON.stringify(h)); sp.setItem(HUNDE, JSON.stringify(d)); };
   return {haus, hunde, get hund(){ return hunde.liste.find(h=>h.id===hunde.aktiv); }, get gesperrt(){ return gesperrt; },
-    speichere(){ if(gesperrt) return false; haus.stand=Date.now(); try{ schreib(haus, hunde); return true; }catch{ return false; } },
+    /* wahr: inzwischen ist ein anderes Fenster dran. Dann neu laden, bevor hier weitergespielt wird */
+    get veraltet(){ return alt(); },
+    speichere(){ if(gesperrt||alt()) return false; haus.stand=Date.now(); try{ schreib(haus, hunde); return true; }catch{ return false; } },
     packe(){ return JSON.stringify({spiel:'PawVale', v:VERSION, am:Date.now(), haushalt:haus, hunde}); },
     ersetze(d){ try{ d.haushalt.stand=Date.now(); schreib(d.haushalt, d.hunde); gesperrt='wird neu geladen'; return true; }catch{ return false; } },   // danach Seite neu laden
   };

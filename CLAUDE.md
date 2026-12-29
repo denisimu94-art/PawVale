@@ -14,6 +14,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 | Du arbeitest an | Abschnitt |
 |---|---|
 | Ladebildschirm, neuen Dateien | Start und Ladebildschirm |
+| Spielstand, Wartezeiten | Speichern und Wartezeiten |
 | Möbeln, Zimmern, Türen, Hundeplätzen | Möbel und Räume |
 | Formen, Farben, Schatten, Draw Calls | Zeichnen und Licht |
 | Bewegung und Sitzen des Mädchens | Avatar: Haltungen und Gang |
@@ -94,6 +95,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 - **Zustände** stehen nur in `hund.zustand` (`stand.js`). hunger, durst, fell: 0 = gut; energie, laune, bindung: 1 = gut. **Bindung** nur über `binde()` bzw. `freut()`, neue Beschäftigung = neuer Eintrag in `BINDUNG`.
 - **Notfall:** Ab Durst oder Hunger 0.9 geht der Hund immer selbst zum Napf, egal was gerade läuft.
 - Preise und Wirkung nur in `waren.js`, Tempo von Hunger, Durst und Fell nur in `stand.js`.
+- **Wartezeiten** gelten auch bei geschlossener App und laufen dann weiter (Nisi, 29.12.): als Uhrzeit speichern, in `SPERREN` (`pruefen.py`) eintragen.
 - **Datei neu oder gelöscht:** `python3 tools/ladeliste.py`, sonst stimmt der Ladebalken nicht.
 - Eigene Netze mit `netz()` anlegen; jedes `Mesh` kostet einen Draw Call.
 - Menüs, die beim Antippen aufgehen, brauchen die Sperre wie in `oeffne()`, sonst trifft derselbe Tipp gleich einen Knopf.
@@ -101,9 +103,9 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
-- Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen.
+- Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 
 ## Offen
 - **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 6 sind fertig, als Nächstes 7, danach die kaufbaren Sachen (Spielzeug und Deko, im Shop noch blass), dann weiter mit 8.

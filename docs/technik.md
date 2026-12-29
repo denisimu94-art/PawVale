@@ -14,6 +14,12 @@ Dateien: `start.js`, `start/`, `tools/ladeliste.py`, `index.html` (`#start`), `s
 - **Fehlt etwas** (kein Internet, Datei weg), steht es in der Karte, mit einem Knopf zum Neuladen.
 - **Schnell halten:** Alles, was beim Einlesen einer Datei schon rechnet, verlängert den Start und hält den Balken an. `ctx.filter='blur'` nie vor vielen Formen setzen, sondern einmal auf das fertige Blatt (`garten.js`, das waren in Chrome 2,5 Sekunden).
 
+## Speichern und Wartezeiten
+Dateien: `stand.js`, `spiel.js` (`merke`, `frisch`)
+
+- **Wartezeiten immer als Uhrzeit speichern** (`…bis` oder `am`), nie als Restzeit oder nur im Speicher: Sie gelten auch bei geschlossener App und laufen dann weiter (Nisi, 29.12.). Beim Laden begrenzen, damit ein kaputter Wert nicht ewig sperrt. Jede steht in `SPERREN` in `pruefen.py warten`.
+- **Zwei Fenster:** Browser und App auf dem Home-Bildschirm teilen sich auf Android einen Stand. `pawvale_offen` merkt sich das zuletzt geöffnete Fenster, nur das darf speichern. Das ältere lädt neu, sobald es wieder nach vorn kommt oder angetippt wird. Vorher überschrieb es alles, was im neuen passiert war.
+
 ## Möbel und Räume
 Dateien: `moebel.js`, `raum.js`, `bad.js`, `kueche.js`, `schlaf.js`, `werk.js`, `pinsel.js`
 
@@ -98,7 +104,7 @@ Dateien: `streicheln.js`, `aktion.js`, `stand.js`
 Dateien: `tricks.js`, `kunst.js`, `training.js`, `trickbild.js`, `aktion.js` (`T.trainieren`), `hund.js`
 
 - **Aufteilung:** `tricks.js` rechnet nur (welche Tricks, Lernen, Chance, Freischalten), `kunst.js` macht die Bewegungen, `training.js` ist die Ego-Ansicht mit Knöpfen. Der Wettkampf benutzt `kunst.js` und `tricks.js` mit. Neuer Trick = Eintrag in `TRICKS`, Ablauf in `K` (`kunst.js`), Symbol in `TRICKBILD`; der Test nimmt ihn von selbst mit, wenn er in `ALLE` steht.
-- **Lernen** (Nisi, 29.12.: Champion nach 3 bis 4 Wochen, 6 bis 8 sind ihr zu lang): `hund.training[id] = {k: Können 0..1, f: Frische, am, n, gut}`. Jede Übung kostet Frische, nach sieben muss der Trick sacken (Knopf blass), nach 4 Stunden ist er wieder voll. Lob gleich nach dem **gelungenen** Trick hilft beim Lernen, nach 4,5 Sekunden nicht mehr: Leckerli viel (`lernt` in `waren.js`), Streicheln wenig (`LERNEN.lob`, ab 20 cm Fell, nicht an Stellen, die er nicht mag). Beides zählt je Trick einmal, auch zusammen. Über 0.9 (`sitzt`) kommt nur noch langsamer Feinschliff. Alle Zahlen in `LERNEN`, danach `pruefen.py tricks`.
+- **Lernen** (Nisi, 29.12.: Champion nach 3 bis 4 Wochen, 6 bis 8 sind ihr zu lang): `hund.training[id] = {k: Können 0..1, f: Frische, am, bis, n, gut}`. Jede Übung kostet Frische, nach sieben muss der Trick sacken: Knopf blass, dreieinhalb Stunden lang (`bis`, eine Uhrzeit), so lange übt er ihn nicht, beim Antippen steht da, wie lange noch (Nisi, 29.12.: Die Pause muss wirklich gelten. Vorher war der Knopf schon nach 18 Minuten wieder frei). Lob gleich nach dem **gelungenen** Trick hilft beim Lernen, nach 4,5 Sekunden nicht mehr: Leckerli viel (`lernt` in `waren.js`), Streicheln wenig (`LERNEN.lob`, ab 20 cm Fell, nicht an Stellen, die er nicht mag). Beides zählt je Trick einmal, auch zusammen. Über 0.9 (`sitzt`) kommt nur noch langsamer Feinschliff. Alle Zahlen in `LERNEN`, danach `pruefen.py tricks`.
 - **Ablauf:** `trainPlatz()` in `spiel.js` sucht eine Stelle, an der er sich drehen und wälzen kann. `training.phase`: `ruf` (beide gehen hin) → `da`. Der Hund holt sich das Kommando mit `auftrag()` (da fällt die Entscheidung, ob es klappt), danach `gezeigt()`. Tippt man schneller, zählt nur das letzte.
 - **Er steht schräg** (`SCHRAEG`), den Kopf zu dir gedreht: Genau von vorne sehen Sitz und Stehen gleich aus. `q.schau` in `kunst.js` ist der Winkel vom Körper zu dir.
 - **Notfall:** Durst, Hunger, Übelkeit und Erschöpfung beenden das Training sofort, auch mitten im Trick (`muss()` in `T.trainieren`).
