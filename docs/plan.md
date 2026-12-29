@@ -28,7 +28,7 @@ Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 | 5 ✓ | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 ✓ | Fell und Baden (Ego), Bürsten (Ego), Glanz, Fach „Pflege“ im Katalog | 1, 3, 6 |
 | 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
-| 8 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke. **Macht ihn schmutzig** (Nisi, 29.12.: nach jedem Spaziergang deutlich): am Ende `schmutzig(hund,'spaziergang')`, bei jeder Pfütze `schmutzig(hund,'pfuetze')`. **Ob er mitkommt:** vorher `keineLust(hund)` fragen ('' = ja, sonst der Satz, warum nicht, auch bei schlechter Laune), dazu die halbe Stunde Pause nach jedem Spaziergang (echte Zeit) | 3, 8 |
+| 8 | Karte, Spaziergang, **Hundespielwiese** (siehe unten), Boutique, Kleiderschrank, Fundstücke. Spielzeug in die Tasche packen (`tasche.js`, der Platz dafür ist schon da). **Macht ihn schmutzig** (Nisi, 29.12.: nach jedem Spaziergang deutlich): am Ende `schmutzig(hund,'spaziergang')`, bei jeder Pfütze `schmutzig(hund,'pfuetze')`. **Ob er mitkommt:** vorher `keineLust(hund)` fragen ('' = ja, sonst der Satz, warum nicht, auch bei schlechter Laune), dazu die halbe Stunde Pause nach jedem Spaziergang (echte Zeit) | 3, 8 |
 | 9 | Tierheim (beim Adoptieren gleich den Namen vergeben), 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
 | 10 | Frisbee-Wiese. **Macht ihn schmutzig:** `schmutzig(hund,'frisbee')` nach jedem Wettkampf oder Training dort | 9 |
 | 11 | Agility-Park und Mini-Hindernis im Wohnzimmer. **Der Park macht ihn schmutzig:** `schmutzig(hund,'agility')`, das Hindernis drinnen nicht | 3, 9 |
@@ -42,9 +42,20 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - **Preisgeld** für Platz 1: 30, 60, 120, 200, 350 je Klasse, für Platz 2 und 3 weniger. Klassen, die man schon geschafft hat, zahlen nur noch wenig. (Nicht 100 bis 1.000 wie in der Spezifikation.)
 - **Gerechnet** (`pruefen.py wettkampf`, zweimal am Tag, 4 Kekse): erster Sieg an Tag 2, Aufstiege an Tag 2, 4,5, 9 und 15,5, Champion an Tag 20 (17 bis 25), bis dahin etwa 3.500 Münzen aus 50 Starts. Einmal am Tag: Champion an Tag 27. Viermal am Tag bringt nichts extra, weil die Bindung Zeit braucht. **Preise für die kaufbaren Sachen danach richten:** Im Moment kosten alle einmaligen Sachen im Shop zusammen nur 85 Münzen.
 - **Bühne und Ablauf** (Nisi, 29.12., zwei Bilder): Er läuft hinauf, dann geht die Kamera so nah heran wie beim Training. Am Ende steht das Siegerpodest auf der Bühne, darauf sitzen die drei besten Hunde. Erst sieht man alle drei fröhlich, dann nah den ersten Platz, der Männchen macht und bellt, dann die Zusammenfassung (Namen der drei, Preisgeld, Aufstieg). „A Ribbon in the Grass“ spielt im Wettkampf, „Confetti on the Podium“ bei der Siegerehrung (Nisi, 29.12., ersetzt die ersten beiden: kein langes Intro, kein Gesang).
-- **Gegner** sind 15 erfundene Hunde aus dem Ort (`NACHBARN`), bis Paket 9 Labradore in anderen Fellfarben.
-- **Töne** (Nisi, 29.12., Freesound, alle CC0): Bellen, Heulen, Winseln, Hecheln, Fressen, Trinken, Schnüffeln, Gähnen, Schnarchen. Herkunft in `sounds/HERKUNFT.md`. Es fehlen noch: Fell ausschütteln, Spielknurren, Tapsen auf Holz.
+- **Gegner** (Nisi, 29.12.: mehr Hunde, nicht immer dieselben) sind 42 erfundene Hunde aus dem Ort (`NACHBARN`) in sieben Fellfarben, bis Paket 9 alles Labradore. Wer da war, kommt frühestens nach vier Wettkämpfen wieder.
+- **Töne** (Nisi, 29.12., Freesound, alle CC0): Bellen, Heulen, Winseln, Hecheln, Fressen, Trinken, Schnüffeln, Gähnen, Schnarchen. Herkunft in `sounds/HERKUNFT.md`. Schritte auf dem Teppich und das Schütteln sind selbst gerechnet (`klang.js`). **Es fehlen:** Trappeln auf Holz und auf Fliesen und die Wassertropfen beim Schütteln nach dem Baden (gerechnet klangen sie Nisi nicht echt genug, sie sucht Aufnahmen), Spielknurren ist kein Muss.
 - **Teil 3:** Pokale verdienen, sie stehen im Regal im Schlafzimmer (`pokalregal`, freie Plätze gibt es schon). `pokal()` und `gold()` in `buehne.js` lassen sich dafür nehmen.
+
+## Hundespielwiese (Nisi, 29.12., gehört zum Spaziergang, Paket 8)
+- Man erreicht sie auch beim Spaziergang. Dort spielt sie draußen mit ihm, mit dem Spielzeug, das sie in der **Tasche** dabeihat.
+- **Frisbee trainieren** geht dort auch, neben der reinen Trainingswiese (Paket 10). Auf der Spielwiese ist er aber manchmal von den anderen Hunden abgelenkt.
+- **Andere Hunde (NPC):** Welche da sind, wechselt jeden Tag (echtes Datum, `tag()` in `stand.js`). Mit ihnen kann er **Freundschaften schließen**, das dauert eine Weile. Wie lange, vorher ausrechnen und Nisi zeigen.
+- Es sind **dieselben Hunde wie im Wettkampf** (Nisi, 29.12.), also `NACHBARN` in `klassen.js`: 42 Stück, davon jeden Tag ein paar andere. Kommen neue Hunde dazu, gelten sie für beides.
+
+## Tierheim: welche Hunde da sind (Nisi, 29.12., gehört zu Paket 9)
+- Man sucht sich dort Hunde in verschiedenen **Fellfarben** aus, später auch andere Rassen. Die Farben sind dieselben wie bei den Hunden im Wettkampf (`felle.js`).
+- Welche da sind, **wechselt jeden Tag** (echtes Datum, `tag()` in `stand.js`, der Platz dafür ist `rotation.tierheim`).
+- **Manche Farben kommen seltener.** Wie selten, vorher ausrechnen und Nisi zeigen.
 
 ## Fell: wie oft baden? (Nisi, 29.12., gerechnet mit `pruefen.py baden`)
 Im Spiel gibt es keine Tage, alles läuft in echter Zeit. **Zu Hause** wird er nur langsam schmutzig: nach 5 Stunden mit offener App, 25 Stunden mit geschlossener, also etwa einmal am Tag baden. **Nach jedem Spaziergang** ist er schmutzig (0.65), mit zwei Pfützen sehr schmutzig, dazu je Frisbee 0.35 und Agility 0.30. Schmutzig sinkt die Laune in etwa einer Viertelstunde unter 40 %, Streicheln und Leckerli helfen dann kaum. Unter 40 % geht er nicht spazieren. Also vor jedem neuen Spaziergang erst baden.

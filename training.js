@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {TRICKS, LERNEN, offene, koennen, frisch, matt, pause, wort, versuch, uebt, belohnt, haelt} from './tricks.js';
 import {TRICKBILD} from './trickbild.js';
 import {LECKERLI, dabei, symbol} from './waren.js';
-import {nascht} from './stand.js';
+import {nascht, MAGEN} from './stand.js';
 import {happen} from './leckerli.js';
 import {egoFinger, wieErSchaut} from './ego.js';
 
@@ -29,7 +29,7 @@ export function trainingModus({kamera, szene, sicht, tier, haus, HUND, welpe, st
   function male(){ if(!ego) return; const l=offene(tier), neu=l.join();
     if(neu!==da){ const war=da.split(','); reihe.innerHTML=l.map(id=>`<button type="button" data-trick="${id}" class="${war[0]&&!war.includes(id)?'neu':''}">${ring}${bild(id)}</button>`).join(''); da=neu; }
     for(const b of reihe.children){ const id=b.dataset.trick, k=koennen(tier,id), m=matt(tier,id); { const c=b.querySelector('circle+circle'); c.setAttribute('stroke-dasharray',k*100+' 200'); c.style.opacity=k>0.01?1:0; } b.classList.toggle('sitzt',k>=LERNEN.sitzt); b.classList.toggle('matt',m); b.classList.toggle('dran',id===zeigt||id===dran); b.setAttribute('aria-label',TRICKS[id].name+', '+wort(k)+(m?', muss sacken':'')); }
-    const S=sorten(), flau=tier.zustand.magen>=0.6; wahl.innerHTML=S.map(id=>`<button type="button" data-happen="${id}" class="${flau?'matt':''}" aria-label="${LECKERLI[id].name} geben">${symbol(id)}<b>${dabei(haus,id)}</b></button>`).join(''); wahl.classList.toggle('hofft',!!S_.hofft);
+    const S=sorten(), flau=tier.zustand.magen>=MAGEN.flau; wahl.innerHTML=S.map(id=>`<button type="button" data-happen="${id}" class="${flau?'matt':''}" aria-label="${LECKERLI[id].name} geben">${symbol(id)}<b>${dabei(haus,id)}</b></button>`).join(''); wahl.classList.toggle('hofft',!!S_.hofft);
     document.body.style.setProperty('--leiste',huelle.offsetHeight+'px'); }
   function beschrifte(id){ const m=matt(tier,id), min=pause(tier,id); schild.innerHTML=`<b>${TRICKS[id].name}</b> ${m?'muss sacken, in etwa '+(min>75?Math.round(min/60)+' Std.':Math.max(1,min)+' Min.')+' weiter':wort(koennen(tier,id))}`; schild.hidden=false; schildT=4.5; }
   huelle.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||phase!=='da') return; if(b.dataset.trick) S_.sag(b.dataset.trick); else if(b.dataset.happen) S_.gib(b.dataset.happen); });
@@ -41,13 +41,13 @@ export function trainingModus({kamera, szene, sicht, tier, haus, HUND, welpe, st
   const kopf=v=>{ welpe.K.kopf.getWorldPosition(v); v.y+=0.14; return v; };
   const S_={runter:finger.runter, zieh:finger.zieh, hoch:finger.hoch, zoom:finger.zoom, platz:null, bereit:false, daheim:false,
     ruf(platz){ phase='ruf'; ego=false; S_.platz=platz; S_.bereit=S_.daheim=false; dran=zeigt=''; letzter=wurf=null; },
-    los(){ phase='da'; ego=true; da=''; huelle.hidden=false; schild.hidden=true; finger.leer(); male(); if(!Object.keys(tier.training).length){ schild.textContent='Tipp auf einen Trick'; schild.hidden=false; schildT=1e9; } },
+    los(){ phase='da'; ego=true; da=''; huelle.hidden=false; schild.hidden=true; finger.leer(); male(); },
     /* ein Kommando: solange er noch etwas zeigt, merkt er sich nur das letzte */
     sag(id){ if(phase!=='da'||!offene(tier).includes(id)) return; dran=id; beschrifte(id); male(); },
     /* holt sich der Hund: der Versuch steht fest, sobald er anfängt */
     auftrag(){ if(!dran||wurf) return null; const v=versuch(tier,dran), f=frisch(tier,dran); zeigt=dran; dran=''; letzter=null; v.f=f; v.halt=Math.min(haelt(v.k),0.8+1.2*v.k); male(); return v; },
     gezeigt(v){ const vor=offene(tier), k=koennen(tier,v.id), u=uebt(tier,v.id,v.klappt); zeigt=''; letzter={id:v.id, klappt:v.klappt, f:u.f, t:0, belohnt:false}; freut(v.klappt?0.012:-0.004, v.klappt?'tricks':undefined, 0.0006);
-      if(v.klappt) for(let i=0;i<4;i++) herzen.neu(kopf(V),false,0.14); if(!dran) beschrifte(v.id); weiter(vor,k,v.id); merke(); male(); if(v.klappt&&Object.values(tier.training).reduce((s,t)=>s+t.gut,0)<4) meldung('Das hat geklappt! Schnell ein Leckerli oder streicheln'); if(tier.zustand.energie<ENERGIE) S_.schluss('muede'); },
+      if(v.klappt) for(let i=0;i<4;i++) herzen.neu(kopf(V),false,0.14); if(!dran) beschrifte(v.id); weiter(vor,k,v.id); merke(); male(); if(v.klappt&&Object.values(tier.training).reduce((s,t)=>s+t.gut,0)<4) meldung('Das hat geklappt!'); if(tier.zustand.energie<ENERGIE) S_.schluss('muede'); },
     /* Leckerli: fliegt, sobald er fertig ist. Wie schnell man war, zählt ab dem Fingertipp */
     gib(id){ if(phase!=='da'||wurf||!dabei(haus,id)) return; if(tier.zustand.magen>=1) return; const t=haus.tasche; if(!--t[id]) delete t[id]; wurf={id, u:0, nach:letzter?letzter.t:zeigt?0:99, frueh:!!zeigt, obj:null}; male(); },
     get wurf(){ return wurf&&!zeigt ? wurf : null; },

@@ -1,6 +1,7 @@
 // Ein Hund auf der Bühne: läuft, springt die Stufe hoch und macht seine Tricks (kunst.js). Zu Hause steuert ihn aktion.js, hier gibt es keine Möbel und keinen eigenen Willen.
 import {kunststuecke} from './kunst.js';
 import {GR} from './aktion.js';
+import {FELLE} from './felle.js';
 
 const winkel=a=>Math.atan2(Math.sin(a),Math.cos(a)), klemm=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* modell: von ladeHund() · hoehe(x,z): wie hoch ist der Boden · stimme: aus laute.js */
@@ -15,11 +16,11 @@ export function darsteller(modell,{hoehe,stimme}){
   const S={H, kunst, warte, laufe, satz, dreheZu, setz(v){ o=v; }, get uhr(){ return uhr; }, get dt(){ return dt; }, objekt:modell.objekt, K:modell.K,
     stelle(x,z,w){ Object.assign(H,{x,z,w,y:0.022,v:0,geh:0}); wLetzt=w; luftY=null; neu=true; },
     /* gen: was er tun soll. Ist es vorbei, bleibt er fröhlich stehen */
-    tu(gen){ ablauf=gen; H.y=0.022; luftY=null; }, get fertig(){ return !ablauf; }, still(){ stimme?.still(); }, get bellt(){ return !!o.bellt; },
+    tu(gen){ ablauf=gen; H.y=0.022; luftY=null; }, get fertig(){ return !ablauf; }, wird(fell){ modell.faerbe(fell); if(stimme) stimme.hoehe=FELLE[fell].hoehe; }, still(){ stimme?.still(); }, get bellt(){ return !!o.bellt; },
     schritt(d){ dt=Math.max(1e-4,d); uhr+=dt; H.geh=0; o={}; if(ablauf&&ablauf.next().done) ablauf=null; if(!ablauf&&!Object.keys(o).length) o={froh:0.8};
       stimme?.hoer(o,dt); const c=Math.cos(H.w), s=Math.sin(H.w), lg=o.haltung==='liegt', si=lg||o.haltung==='sitzt'||o.haltung==='maennchen', r=neu?1:1-Math.exp(-30*dt); neu=false;
       [[1,lg?0.25:0.13],[-1,lg?0.25:0.13],[1,si?-0.015:-0.20],[-1,si?-0.015:-0.20]].forEach(([q,z],i)=>{ const x=q*0.10; let h=-9; for(const v of [-0.06,0.01,0.08]) h=Math.max(h,hoehe(H.x+x*c+(z+v)*s,H.z-x*s+(z+v)*c)); boden[i]+=(h-boden[i])*r; });
       const mitte=(boden[0]+boden[1]+boden[2]+boden[3])/4, fest=luftY===null, f=fest?1-Math.min(1,Math.max(0,(H.y-0.022)/0.08)):0; modell.objekt.position.set(H.x, fest?mitte+H.y-0.022:luftY, H.z); modell.objekt.rotation.y=H.w;
       const wd=winkel(H.w-wLetzt)/dt; wLetzt=H.w; drehV+=(klemm(wd*0.45,-1,1)-drehV)*Math.min(1,dt*8); if(o.zwang===undefined&&H.geh<0.2&&Math.abs(wd)>0.6&&(!o.haltung||o.haltung==='steht')) H.geh=Math.max(H.geh,0.32);
-      modell.bewege(dt,{...o, boden:boden.map(h=>(h-mitte)*f/GR), bodenHoch:(Math.max(...boden)-mitte)*f/GR, tempo:H.geh/GR, drehung:H.geh>0.1||o.zwang?drehV:0}); }};
+      modell.bewege(dt,{...o, boden:boden.map(h=>(h-mitte)*f/GR), bodenHoch:(Math.max(...boden)-mitte)*f/GR, tempo:H.geh/GR, drehung:H.geh>0.1||o.zwang?drehV:0}); const y=hoehe(H.x,H.z); stimme?.tritt(modell.bewege.tritte,H.geh,y<-0.4?'gras':y>0.005&&y<0.1?'weich':'holz'); }};
   return S; }

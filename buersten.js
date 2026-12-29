@@ -19,7 +19,7 @@ const BUERSTE={
 };
 
 /* phase: '' aus · 'ruf' sie hat die Bürste, er kommt · 'hin' sie stellt sich vor ihn · 'da' bürsten · 'fertig' er schüttelt sich */
-export function buerstModus({kamera, szene, sicht, HUND, tier, fell:F, herzen, zeig, meldung}){
+export function buerstModus({kamera, szene, sicht, HUND, tier, fell:F, herzen, zeig}){
   const da={}, strahl=new THREE.Raycaster(), maus=new THREE.Vector2(), H=new THREE.Vector3(), N=new THREE.Vector3(), V=new THREE.Vector3(), D=new THREE.Vector3(), R=new THREE.Vector3(), U=new THREE.Vector3(), X=new THREE.Vector3(), Y=new THREE.Vector3(), Z=new THREE.Vector3(), Q=new THREE.Quaternion(), M=new THREE.Matrix4(), hoch=new THREE.Vector3(0,1,0), ort=new THREE.Vector3(), lage=new THREE.Quaternion();
   let phase='', ego=false, id='buerste', g=null, fort=0, bisher=0, still=0, ruhe=0, wohl=0, zone='', seite=1, dreht=0, zaehlt=[], t=0, staubig=0, funkelt=0, zieht=0;
   const treff=(x,y)=>{ strahl.setFromCamera(maus.set(x/innerWidth*2-1,1-y/innerHeight*2),kamera); return F.trifft(strahl.ray); };
@@ -37,7 +37,7 @@ export function buerstModus({kamera, szene, sicht, HUND, tier, fell:F, herzen, z
     if(f){ k=treff(f.x,f.y); if(k>=0){ const a=k*3; H.set(F.p[a],F.p[a+1],F.p[a+2]); N.set(F.n[a],F.n[a+1],F.n[a+2]); weg=Math.min(f.weg*meterJePixel(),dt*1.7+0.004); if(weg>0.0004){ ruhe=0; wohl=0.45; } zone=F.gesicht(k)?'gesicht':F.punkte[k].zone; if(Math.abs(F.p0[a])>0.03) seite=Math.sign(F.p0[a]); streiche(k,weg); } f.weg=0; }
     halte(dt,k,weg); const q=F.anteile(zaehlt,i=>Math.min(1,F.glatt[i]/0.6)); fort=q.ganz; if(fort>bisher+0.008){ bisher=fort; still=0; } else if(k>=0) still+=dt;
     const e=winkel(sicht.w-HUND.w)<0?-1:1; if((dreht-=dt)<=0&&(q.seite(e)>0.86||still>1.1&&q.seite(e)>0.6)&&q.seite(-e)<0.80&&Math.abs(winkel(S.w-HUND.w))<0.15){ S.w=sicht.w+SCHRAEG*e; dreht=2.2; still=0; }      // eine Seite ist fertig: er dreht sich um
-    if(ruhe>2.6&&ruhe-dt<=2.6) meldung('Wisch mit der Bürste über sein Fell, daneben wischen dreht'); zeig(id,klemm(fort/STRICH.genug));
+    zeig(id,klemm(fort/STRICH.genug));
     if(fort>=STRICH.genug||still>2.4&&q.seite(1)>0.62&&q.seite(-1)>0.62) S.raus(true); }
   function haltung(){ const o={haltung:'steht', froh:0.75, blick:[klemm(winkel(sicht.w-HUND.w),-1.1,1.1),0.40], hecheln:ruhe>1.2||fort>0.5?0.8:0}; return wohl>0 ? wieErSchaut(o, zone, seite, tier.petDislikeZones?.includes(zone)) : o; }
 

@@ -48,6 +48,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 **Das will Nisi nicht:**
 - Joystick, Zoom-Knöpfe, viele Menüpunkte, Emojis beim Antippen
+- Erklärungen direkt im Bild: Alles steht beim Fragezeichen (`hilfe.js`), Neues bekommt dort eine Zeile
 - dass das Mädchen winkt, dauerhaft gebeugte Knie hat, langsamer rennt als jetzt (3,5 m/s) oder sich direkt ins Bett wirft
 - dass man den Hund wegschieben kann
 - dass irgendwo steht, welches Streicheln er mag oder nicht mag (auch nicht nach dem Entdecken)
@@ -62,10 +63,13 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `spiel.js`, `blick.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel · Kamera weicht beim Ansehen Möbeln aus |
 | `stand.js` | Spielstand: Haushalt und Hunde getrennt, Sicherungsdatei, was passiert, während die App zu war (`vergeht`) |
 | `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
+| `tasche.js` | Tasche neben dem Pinsel: Leckerli, später Spielzeug für unterwegs |
+| `hilfe.js` | das Fragezeichen: so geht das Spiel (`THEMEN`) |
 | `waren.js`, `laden.js` | Waren mit Preis, Wirkung und Symbol, Vorrat, Kaufen · Katalog (Shop) und Napf-Menü |
 | `napf.js`, `leckerli.js` | Näpfe füllen · Leckerli einstecken und geben, Fleck, Wischmopp, Zzz |
 | `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Bewegung |
+| `felle.js` | Fellfarben der anderen Hunde |
 | `figur.js`, `figur/`, `stuhl.js` | Avatar (Mädchen): Netz, Bilder, Knochen, Bewegung · Stuhl am Tisch |
 | `streicheln.js`, `baden.js`, `buersten.js`, `training.js`, `ego.js` | die Ego-Ansichten · Finger und Blick darin |
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |
@@ -73,7 +77,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
 | `fell.js`, `wanne.js` | Fell Stelle für Stelle, Schaum, Tropfen, Staub · Badewanne |
 | `spielzeug.js`, `radio.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio (`SONGS`) · alle Töne, Herkunft in `HERKUNFT.md` |
-| `laute.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` |
+| `laute.js`, `klang.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` · gerechnete Geräusche: Schritte auf dem Teppich, Schütteln |
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer die Hülle und `STUECKE` (Möbel) |
 | `moebel.js`, `werk.js` | alle Stücke, Anstoßen, Wegekarte, Plätze, was wohin passt · `werk()` baut Wände, Fenster, Durchgänge, Boden |
 | `pinsel.js`, `foto.js` | Umstellen und Lager; kleine Bilder fürs Lager |

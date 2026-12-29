@@ -47,9 +47,8 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
     s.obj.position.set(s.x,s.y,s.z); if(s.rollt&&v>0.01){ const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(s.vz/v,0,-s.vx/v),v*dt/s.r); s.obj.quaternion.premultiply(q); } else if(!s.liegt){ if(s.y>boden+0.03) s.obj.rotation.set(s.obj.rotation.x+dt*5,s.obj.rotation.y+dt*3,0); else s.obj.rotation.set(0,s.obj.rotation.y+v*dt*2,0); } }
 
   /* ---------- in deiner Hand ---------- */
-  let hand=null, gesagt=false;
-  const hinweis=()=>{ if(!gesagt){ gesagt=true; meldung('Wisch nach oben zum Werfen, tipp auf den Boden zum Hinlegen 🎾'); } };
-  function nimm(s){ if(hand&&hand!==s) leg(); hand=s; s.wo='hand'; hinweis(); }
+  let hand=null;
+  function nimm(s){ if(hand&&hand!==s) leg(); hand=s; s.wo='hand'; }
   function leg(ziel){ if(!hand) return; const s=hand, p=ziel?{x:ziel.x,z:ziel.z}:{x:ich.x+Math.sin(ich.w)*0.5,z:ich.z+Math.cos(ich.w)*0.5}, o=s.obj.position; raeume()[ichOrt()].frei(p,s.r+0.05); hand=null; wirf(s,o.x,o.y,o.z,p.x,p.z,ichOrt(),0.4); s.sanft=true; }      // sanft: bleibt liegen, wo er aufkommt
   function wurf(richtung=ich.w, weite=2.7){ if(!hand) return null; const s=hand, ort=ichOrt(), o=s.obj.position; let ziel=null;
     for(const a of [0,0.25,-0.25,0.55,-0.55,1.1,-1.1,3.14]){ for(let d=weite; d>=0.55&&!ziel; d*=0.85){ const x=ich.x+Math.sin(richtung+a)*d, z=ich.z+Math.cos(richtung+a)*d; if(!zu(ort,x,z,0.2)) ziel={x,z,d}; } if(ziel) break; }

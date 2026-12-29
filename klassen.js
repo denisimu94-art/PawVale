@@ -1,7 +1,7 @@
 // Gehorsams-Wettkampf: fünf Klassen, Noten, Konkurrenz, Preisgeld, Aufstieg, wie oft er starten darf. Nur Rechnen, keine Bilder.
 // Wie es auf der Bühne abläuft, steht in wettkampf.js, die Bühne selbst in buehne.js. Nach Änderungen an den Zahlen `pruefen.py wettkampf` rechnen lassen.
 import {TRICKS, LERNEN, koennen, chance, offen} from './tricks.js';
-import {schlaeft, glaenzt, FELL} from './stand.js';
+import {schlaeft, glaenzt, FELL, MAGEN} from './stand.js';
 
 const klemm = (v,a=0,b=1) => Math.max(a, Math.min(b, v)), H = 3.6e6;
 
@@ -23,7 +23,7 @@ export const naechsterStart = (hund,jetzt=Date.now()) => { const v=stand_(hund,j
 export function starte(hund,jetzt=Date.now()){ if(starts(hund,jetzt)<1) return false; const w=hund.wettkampf; w.starts=stand_(hund,jetzt)-1; w.am=jetzt; hund.zustand.energie=klemm(hund.zustand.energie-WETTKAMPF.kraft); return true; }
 
 /* ---------- Darf er? Nur, wenn es ihm richtig gut geht. Gibt je Punkt [Name, ist gut?] ---------- */
-export const pruefliste = hund => { const z=hund.zustand; return [['satt',z.hunger<=0.55],['nicht durstig',z.durst<=0.55],['ausgeruht',!schlaeft(hund)&&z.energie>=0.4],['gute Laune',z.laune>=0.5],['Magen in Ordnung',z.magen<0.6],['sauber',z.fell<FELL.schmutzig]]; };
+export const pruefliste = hund => { const z=hund.zustand; return [['satt',z.hunger<=0.55],['nicht durstig',z.durst<=0.55],['ausgeruht',!schlaeft(hund)&&z.energie>=0.4],['gute Laune',z.laune>=0.5],['Magen in Ordnung',z.magen<MAGEN.flau],['sauber',z.fell<FELL.schmutzig]]; };
 /* Was er für die Klasse schon üben muss: alle Tricks, die drankommen können */
 export const vorrat = k => Object.keys(TRICKS).filter(id=>KLASSEN[k].pflicht[TRICKS[id].stufe-1]>0);
 export const fehlt = (hund,k) => vorrat(k).filter(id=>!offen(hund,id)||koennen(hund,id)<=0);
@@ -52,20 +52,26 @@ export const RICHTER = [{name:'Frau Ahorn', achtet:'Genauigkeit', g:[0.50,0.20,0
 export const rund = v => Math.round(v*100)/100;
 export function werten(hund,{pflicht:p,halten,kuer},w=Math.random){ const n=[p.reduce((s,x)=>s+x,0)/(p.length||1), noteHalten(halten), noteKuer(kuerPunkte(kuer)), noteHerz(hund)], b=bonus(hund); const noten=RICHTER.map(r=>rund(klemm(r.g.reduce((s,g,i)=>s+g*n[i],0)+b+streut(w,0.15),0,10))); return {noten, teile:n.map(rund), summe:rund(noten.reduce((s,x)=>s+x,0)/3)}; }
 
-/* ---------- Die Konkurrenz: Hunde aus dem Ort, die man immer wieder trifft. fell: Ton des Fells (buehne.js) ---------- */
-export const NACHBARN = [
-  ['Mokka','Frau Sommer','schoko'],['Lakritz','Herr Bohne','schwarz'],['Flöckchen','Familie Winter','creme'],['Rosti','Frau Käsbier','fuchs'],['Biscuit','Opa Henning','gelb'],['Praline','Frau Zucker','schoko'],
-  ['Kohle','Herr Schmied','schwarz'],['Vanille','Lotte','creme'],['Karamell','Frau Butterblum','fuchs'],['Pünktchen','Familie Klee','gelb'],['Brownie','Herr Ofen','schoko'],['Holunder','Frau Beere','schwarz'],
-  ['Schneeball','Jonte','creme'],['Zimt','Frau Stern','fuchs'],['Krümel','Bäcker Korn','gelb'],
-].map(([name,mensch,fell])=>({name,mensch,fell}));
+/* ---------- Die Konkurrenz: 42 Hunde aus dem Ort, die man immer wieder trifft, später auch auf der Spielwiese. Farben: felle.js. Je Farbe sechs: So bleiben auch nach vier Wettkämpfen ohne Wiederholung (FRISCH) noch genug übrig ---------- */
+export const NACHBARN = Object.entries({
+  schoko:  'Mokka · Frau Sommer, Praline · Frau Zucker, Brownie · Herr Ofen, Nougat · Herr Mandel, Kakao · Mila, Kastanie · Förster Buche',
+  schwarz: 'Lakritz · Herr Bohne, Kohle · Herr Schmied, Holunder · Frau Beere, Espresso · Herr Kanne, Mohn · Frau Feld, Käpten · Opa Hansen',
+  creme:   'Flöckchen · Familie Winter, Vanille · Lotte, Schneeball · Jonte, Wolke · Frau Himmel, Kokos · Familie Palm, Milchreis · Ben',
+  fuchs:   'Rosti · Frau Käsbier, Karamell · Frau Butterblum, Zimt · Frau Stern, Paprika · Herr Pfeffer, Rübe · Bauer Krause, Mango · Ida',
+  honig:   'Biscuit · Opa Henning, Pünktchen · Familie Klee, Krümel · Bäcker Korn, Waffel · Tante Erna, Nudel · Familie Rossi, Toffee · Frau Sahne',
+  milch:   'Latte · Frau Becher, Nüsschen · Herr Eichhorn, Sandy · Familie Strand, Cappu · Herr Röst, Muffin · Oma Rosi, Cookie · Paul',
+  silber:  'Nebel · Frau Morgen, Luna · Frau Mond, Wolfi · Opa Wolf, Kiesel · Herr Bach, Flanell · Frau Faden, Stups · Nele',
+}).flatMap(([fell,l])=>l.split(', ').map(x=>{ const [name,mensch]=x.split(' · '); return {name,mensch,fell}; }));
+const FRISCH = 4;      // wer da war, kommt frühestens nach so vielen Wettkämpfen wieder (Nisi, 29.12.: nicht immer gegen dieselben)
 const normal = w => { let s=0; for(let i=0;i<6;i++) s+=w(); return (s-3)*1.414; };
-export function konkurrenz(k,eigener,w=Math.random){ const l=NACHBARN.filter(n=>n.name.toLowerCase()!==String(eigener).toLowerCase()), aus=[]; const [m,s]=KLASSEN[k].gegner; for(let i=0;i<WETTKAMPF.gegner;i++){ const rest=l.filter(n=>!aus.some(q=>q.fell===n.fell)), n=(rest.length?rest:l)[w()*(rest.length||l.length)|0]; l.splice(l.indexOf(n),1); aus.push({...n, summe:rund(klemm(m+s*normal(w),1,9.95))}); } return aus; }      // jeder in einer anderen Fellfarbe, sonst sehen zwei auf dem Podest gleich aus
+/* zuletzt: die Namen aus den letzten Wettkämpfen (merkt sich `abrechnen`) */
+export function konkurrenz(k,eigener,zuletzt=[],w=Math.random){ const l=NACHBARN.filter(n=>n.name.toLowerCase()!==String(eigener).toLowerCase()&&!zuletzt.includes(n.name)), aus=[], [m,s]=KLASSEN[k].gegner; while(aus.length<WETTKAMPF.gegner){ const rest=l.filter(n=>!aus.some(q=>q.fell===n.fell)); { const L=rest.length?rest:NACHBARN; aus.push({...L[w()*L.length|0], summe:rund(klemm(m+s*normal(w),1,9.95))}); } } return aus; }      // jeder in einer anderen Fellfarbe, sonst sehen zwei auf dem Podest gleich aus
 
 /* ---------- Ergebnis: Rangliste, Preisgeld, Punkte, Aufstieg. Trägt alles beim Hund und im Haushalt ein ---------- */
 export function abrechnen(haus,hund,k,summe,gegner){ const ich={name:hund.name||'Welpe', eigen:true, fell:'gelb', summe}, liste=[...gegner,ich].sort((a,b)=>b.summe-a.summe||(a.eigen?-1:b.eigen?1:0)), platz=liste.indexOf(ich)+1, g=hund.klassen.gehorsam??={k:0,p:0,champion:false,siege:0,starts:0}, vorher={k:g.k,p:g.p}, alt=k<g.k||(k===KLASSEN.length-1&&g.champion);
-  const voll=KLASSEN[k].preis[platz-1]||0, geld=alt?Math.round(voll*WETTKAMPF.geschafft):voll; haus.muenzen+=geld; g.starts++; if(platz===1) g.siege++;
+  const voll=KLASSEN[k].preis[platz-1]||0, geld=alt?Math.round(voll*WETTKAMPF.geschafft):voll; haus.muenzen+=geld; g.starts++; if(platz===1) g.siege++; g.zuletzt=[...gegner.map(q=>q.name),...(g.zuletzt??[])].slice(0,FRISCH*WETTKAMPF.gegner);
   let auf=false, champion=false; if(k===g.k){ if(k===KLASSEN.length-1){ if(platz===1&&!g.champion) champion=g.champion=true; } else { g.p+=[3,2,1][platz-1]||0; if(g.p>=KLASSEN[k].punkte){ g.k++; g.p=0; auf=true; } } }
   return {liste, platz, geld, alt, auf, champion, k, neu:g.k, punkte:auf?KLASSEN[k].punkte:g.p, vorher:vorher.p}; }
 /* aus einem gespeicherten Stand */
-export function klassenAus(roh){ const g=roh?.gehorsam, z=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0; if(!g||typeof g!=='object') return {...(roh&&typeof roh==='object'&&!Array.isArray(roh)?roh:{}), gehorsam:undefined}; return {...roh, gehorsam:{...g, k:Math.min(KLASSEN.length-1,z(g.k)), p:z(g.p), champion:!!g.champion, siege:z(g.siege), starts:z(g.starts)}}; }
+export function klassenAus(roh){ const g=roh?.gehorsam, z=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0; if(!g||typeof g!=='object') return {...(roh&&typeof roh==='object'&&!Array.isArray(roh)?roh:{}), gehorsam:undefined}; return {...roh, gehorsam:{...g, k:Math.min(KLASSEN.length-1,z(g.k)), p:z(g.p), champion:!!g.champion, siege:z(g.siege), starts:z(g.starts), zuletzt:(Array.isArray(g.zuletzt)?g.zuletzt:[]).filter(n=>NACHBARN.some(q=>q.name===n)).slice(0,FRISCH*WETTKAMPF.gegner)}}; }
 export {chance, LERNEN};

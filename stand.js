@@ -17,7 +17,7 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
   zustand:{hunger:0.4, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0, glanz:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
-  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, tricks:[], training:{}, klassen:{}, wettkampf:{starts:2, am:0}, wo:null});
+  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, uebelBis:0, tricks:[], training:{}, klassen:{}, wettkampf:{starts:2, am:0}, wo:null});
 
 const objekt = o => !!o && typeof o==='object' && !Array.isArray(o);
 /* was fehlt oder nicht passt, kommt aus dem Muster; Unbekanntes bleibt erhalten */
@@ -35,7 +35,7 @@ export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.na
 const hundeAus = roh => {
   const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16);
     for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]);
-    h.training=trainingAus(h.training); h.klassen=klassenAus(h.klassen); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(2,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
+    h.training=trainingAus(h.training); h.klassen=klassenAus(h.klassen); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(2,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};
 };
 
@@ -54,7 +54,7 @@ export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5);
 export const ZEHRT = {spiel:{hunger:0.24, durst:0.36, fell:0.10, glanz:0.12}, weg:{hunger:0.08, durst:0.12, fell:0.02, glanz:0.04}};
 export const letztesMahl = hund => FUTTER[hund.mahl]??FUTTER.basis;
 export const launeZiel = z => z.fell>=FELL.juckt ? 0.2 : z.fell>=FELL.schmutzig ? 0.3 : z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : glaenzt(z) ? 0.65 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer, schmutzig am tiefsten, glänzend ein bisschen höher
-export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); if(z.magen<1) z.magen=klemm(z.magen-h*MAGEN.ruhe); staubt(hund, h, wann); }
+export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); if(z.magen<1) z.magen=klemm(z.magen-h*MAGEN.ruhe); else if(!hund.uebelBis) hund.uebelBis=Date.now()+MAGEN.krank*60000; else if(Date.now()>hund.uebelBis) beruhigt(hund); staubt(hund, h, wann); }
 /* Zeit, in der die App zu war: er ruht sich aus, Hunger und Durst wachsen sanft, höchstens bis „hungrig“ und „durstig“ */
 export function vergeht(hund, sek){
   const z=hund.zustand, h=Math.max(0, sek/3600)||0, hu=z.hunger, du=z.durst; zehrt(hund, sek, 'weg'); z.hunger=Math.max(hu, Math.min(0.7, z.hunger)); z.durst=Math.max(du, Math.min(0.7, z.durst));
@@ -86,10 +86,10 @@ const STAUB=0.1, GLATT=0.6;      // so viel löst die Bürste höchstens · an g
 export const buerstLohn = glanz => klemm(1-glanz), loestStaub = z => Math.min(z.fell, STAUB*buerstLohn(z.glanz));
 export function gebuerstet(hund, anteil, fertig, freut, id='buerste'){ const z=hund.zustand, l=buerstLohn(z.glanz), w=PFLEGE[id]; z.fell-=loestStaub(z)*klemm(anteil); z.glanz=fertig?1:klemm(z.glanz+l*0.6*klemm(anteil)); if(fertig){ hund.pflege.matt=w.matt; freut(w.laune*l, 'buersten', BINDUNG.buersten*l); } return fertig?l:0; }
 
-/* ---------- Leckerli: jedes füllt den Magen, er leert sich langsam. Ab `flau` merkt man es ihm an, ab `uebel` steht der Magen auf 1 und bleibt da, bis der Fleck weggewischt ist ---------- */
-export const MAGEN = {flau:0.6, uebel:0.95, ruhe:0.5, danach:0.5};      // ruhe: so viel beruhigt er sich je Stunde · danach: so voll ist er nach dem Wegwischen noch
-export function nascht(hund, id, freut){ const z=hund.zustand, w=LECKERLI[id], platz=1-z.magen; freut(w.laune*platz, 'leckerli', w.bindung*platz); z.magen+=w.magen; if(z.magen>=MAGEN.uebel) z.magen=1; }
-export const beruhigt = hund => { if(hund.zustand.magen>MAGEN.danach) hund.zustand.magen=MAGEN.danach; };
+/* ---------- Leckerli: jedes füllt den Magen, er leert sich langsam. Ab `flau` merkt man es ihm an (nach dem achten Keks), ab `uebel` steht der Magen auf 1, bis der Fleck weggewischt ist, längstens zehn Minuten (Nisi, 29.12.) ---------- */
+export const MAGEN = {flau:0.7, uebel:0.95, ruhe:1.2, danach:0.5, krank:10};      // ruhe: so viel beruhigt er sich je Stunde, flau ist ihm damit höchstens etwa zehn Minuten · krank: Minuten, bis es auch ohne Wischen vorbei ist · danach: so voll ist er nach dem Wegwischen noch
+export function nascht(hund, id, freut){ const z=hund.zustand, w=LECKERLI[id], platz=1-z.magen; freut(w.laune*platz, 'leckerli', w.bindung*platz); z.magen+=w.magen; if(z.magen>=MAGEN.uebel){ z.magen=1; hund.uebelBis=Date.now()+MAGEN.krank*60000; } }
+export const beruhigt = hund => { hund.uebelBis=0; if(hund.zustand.magen>MAGEN.danach) hund.zustand.magen=MAGEN.danach; };
 
 /* ---------- Tiefschlaf in echter Zeit (Nisi, 28.12.: 10 bis 15 Minuten): je erschöpfter, desto länger. Gerechnet wird nach der Uhr, darum läuft er auch weiter, wenn die App zu ist ---------- */
 const MIN=60000;

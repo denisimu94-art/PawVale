@@ -1,11 +1,10 @@
 // Der Welpe: ein Netz mit Knochen. Form und Fell kommen aus hund/welpe.bin und hund/fell.webp (gebaut aus Nisis Zielbildern).
 import * as THREE from 'three';
+import {FELLE} from './felle.js';
 
 const PAAR = new Set(['ohrA','ohrB','oberarm','unterarm','vpfote','schenkel','schienbein','mittelfuss','hpfote']);
 const klemm = (x,a=0,b=1) => Math.max(a,Math.min(b,x)), misch = (a,b,t) => a+(b-a)*t, weichT = (a,b,x) => { x=klemm((x-a)/(b-a)); return x*x*(3-2*x); };
 
-/* Fellfarben: Ton je Farbe (linear), gelb ist sein gemaltes Fell. Fürs Podest (buehne.js), später für die anderen Farben */
-const FELLE={gelb:null, schoko:[0.150,0.066,0.034], schwarz:[0.030,0.027,0.029], creme:[0.80,0.68,0.52], fuchs:[0.44,0.165,0.058]};
 let daten=null;      // Netz und Fellbild lädt nur der erste, die Hunde auf dem Podest benutzen beides mit (spart 12 MB Bild je Hund)
 export async function ladeHund(farbe='gelb'){
   const basis = new URL('./hund/', import.meta.url);
@@ -84,8 +83,7 @@ export async function ladeHund(farbe='gelb'){
       eP.push(w.x*s-kopf.x,w.y-kopf.y,w.z-kopf.z); eN.push(d.x*s,d.y,d.z); eA.push(A.r*th*Math.cos(ph)*1000,A.r*th*Math.sin(ph)*1000); eS.push(s); }
     for(let r=0;r<R;r++) for(let k=0;k<S;k++){ const a=o+r*S+k,b=o+r*S+(k+1)%S,c=a+S,d=b+S; s>0?eX.push(a,c,b,b,c,d):eX.push(a,b,c,b,d,c); } }
   const eg=new THREE.BufferGeometry(); eg.setAttribute('position',new THREE.Float32BufferAttribute(eP,3)); eg.setAttribute('normal',new THREE.Float32BufferAttribute(eN,3)); eg.setAttribute('aA',new THREE.Float32BufferAttribute(eA,2)); eg.setAttribute('aS',new THREE.Float32BufferAttribute(eS,1)); eg.setIndex(eX);
-  const lid=FELLE[farbe]?.map((v,i)=>Math.pow(v*0.9,1/2.2))??A.lid; hautW.value.set(...lid); if(FELLE[farbe]) fellW.value.set(...FELLE[farbe],1);
-  const eu={uBlick:{value:new THREE.Vector2()}, uLid:lidW, uUnten:{value:0}, uHaut:{value:new THREE.Vector3(...lid)}, uTon:ton, uOffen:offenU, uRolle:rolleU, uLidNass:fellU.uLidNass, ...tor};
+  const eu={uBlick:{value:new THREE.Vector2()}, uLid:lidW, uUnten:{value:0}, uHaut:{value:new THREE.Vector3()}, uTon:ton, uOffen:offenU, uRolle:rolleU, uLidNass:fellU.uLidNass, ...tor};
   const auge=new THREE.Mesh(eg,new THREE.ShaderMaterial({uniforms:eu, vertexShader:TV+`attribute vec2 aA; attribute float aS; varying vec2 vA; varying float vS; varying vec3 vN; varying vec3 vV;
       void main(){ vA=aA; vS=aS; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.); vV=-m.xyz; vWe=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*m; }`,
     fragmentShader:TF+`varying vec2 vA; varying float vS; varying vec3 vN; varying vec3 vV; uniform vec2 uBlick; uniform float uLid,uUnten,uLidNass; uniform vec3 uHaut,uTon;
@@ -114,8 +112,10 @@ export async function ladeHund(farbe='gelb'){
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.52),new THREE.MeshBasicMaterial({map:Object.assign(new THREE.CanvasTexture(c),{colorSpace:THREE.SRGBColorSpace}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})); fl.rotation.x=-Math.PI/2; fl.position.set(0,0.004,-0.015); fl.renderOrder=2; hund.add(fl);
   fl.material.onBeforeCompile = s => { Object.assign(s.uniforms,tor); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+TV).replace('#include <project_vertex>','#include <project_vertex>\nvWe=(modelMatrix*vec4(transformed,1.)).xyz;'); s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+TF).replace('#include <map_fragment>','torblick();\n#include <map_fragment>\nif(uTorN.w>0.&&dot(vWe-uTorA.xyz,uTorN.xyz)>0.) diffuseColor.a=min(.8,diffuseColor.a*1.7);'); };
   netz.renderOrder=auge.renderOrder=2;                      // nach dem Blick durch die Tür malen
-  const bw=bewegung(K,eu), bewege=(dt,o)=>{ bw(dt,o); const l=o?.luft||0; fl.visible=l<0.05; const liegt=o?.haltung==='schlaeft'||o?.haltung==='liegt'; fl.position.y=(hund.position.y>0.05?0.016:0.0025)+(o?.bodenHoch||0)+(o?.sinkt||0)/1.5; fl.position.x+=((o?.haltung==='schlaeft'?-(o.seite||1)*0.065:0)-fl.position.x)*Math.min(1,dt*3); fl.material.opacity+=((liegt?1.55:1)-fl.material.opacity)*Math.min(1,dt*3); const seit=o?.haltung==='schlaeft', g=fl.scale.x+((seit?1.95:liegt?1.45:1)-fl.scale.x)*Math.min(1,dt*3); fl.scale.set(g,1+(g-1)*0.36,1); }; bewege.sofort=bw.sofort;
-  return {objekt:hund, netz, K, augen:eu, licht, ton, schatten:fl, tor, fell:fellU, bewege};
+  const bw=bewegung(K,eu), bewege=(dt,o)=>{ bw(dt,o); bewege.tritte=bw.tritte; const l=o?.luft||0; fl.visible=l<0.05; const liegt=o?.haltung==='schlaeft'||o?.haltung==='liegt'; fl.position.y=(hund.position.y>0.05?0.016:0.0025)+(o?.bodenHoch||0)+(o?.sinkt||0)/1.5; fl.position.x+=((o?.haltung==='schlaeft'?-(o.seite||1)*0.065:0)-fl.position.x)*Math.min(1,dt*3); fl.material.opacity+=((liegt?1.55:1)-fl.material.opacity)*Math.min(1,dt*3); const seit=o?.haltung==='schlaeft', g=fl.scale.x+((seit?1.95:liegt?1.45:1)-fl.scale.x)*Math.min(1,dt*3); fl.scale.set(g,1+(g-1)*0.36,1); }; bewege.sofort=bw.sofort;
+  function faerbe(f){ const t=FELLE[f]?.ton, lid=t?.map(v=>Math.pow(v*0.9,1/2.2))??A.lid; hautW.value.set(...lid); eu.uHaut.value.set(...lid); fellW.value.set(...(t??[0,0,0]),t?1:0); }      // geht jederzeit, auch bei einem Hund, der schon da ist
+  faerbe(farbe);
+  return {objekt:hund, netz, K, faerbe, augen:eu, licht, ton, schatten:fl, tor, fell:fellU, bewege};
 }
 
 /* ====================== Bewegung ======================
@@ -156,7 +156,7 @@ function bewegung(K,eu){
   const zwei=(sy,sz,ty,tz,a,b,knick)=>{ // zwei Glieder: Winkel von oben nach unten; knick -1: Gelenk nach hinten
     const dy=sy-ty, dz=tz-sz, d=klemm(Math.hypot(dy,dz),Math.abs(a-b)+1e-4,(a+b)*0.9995), r=Math.atan2(dz,dy), c=Math.acos(klemm((a*a+d*d-b*b)/(2*a*d),-1,1)), e=Math.acos(klemm((a*a+b*b-d*d)/(2*a*b),-1,1)); const w1=r+knick*c; return [w1, w1-knick*(Math.PI-e)]; };
 
-  let uhr=0, ph=0, geh=0, tempoW=0, froh=0, hech=0, wed=0, blinz=2, lid=0, offen=0, zeitS=0, schuettel=0, zunge=0, gaehn=0, pfo=0, luft=0, genuss=0, wuerg=0, anl=0, lehn=0, stramp=0, padd=0, tripp=0, wau=0;
+  let uhr=0, ph=0, geh=0, tempoW=0, froh=0, hech=0, wed=0, blinz=2, lid=0, offen=0, zeitS=0, schuettel=0, zunge=0, gaehn=0, pfo=0, luft=0, genuss=0, wuerg=0, anl=0, lehn=0, stramp=0, padd=0, tripp=0, wau=0, luftVor=0, tripVor=0; const auf_={VL:0,HR:0,VR:0,HL:0};
   const kopfZ={y:0,x:0,z:0}, ohr={a:0,va:0,x:0,vx:0}, letzte={y:0,p:0,yaw:0}, auge={x:0,y:0,tx:0,ty:0,t:1}, kur={w:0,alt:null};
   const ziel=(o,k,d=0)=>o[k]??d, zu=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-r*dt));
   /* o: tempo, haltung, froh 0..1, hecheln 0..1, blick [links/rechts, hoch], kipp, maul 0..1, schlaf, schuetteln 0..1, gaehnen 0..1, pfote 0..1, luft 0..1 (Sprung), kauen, trinken, schleck, drehung,
@@ -176,6 +176,8 @@ function bewegung(K,eu){
     const stand=misch(0.58,0.36,gal), weit=klemm(v*stand/Math.max(takt,0.1),0,0.135)*geh, heb=misch(0.020+0.014*klemm(v),0.036,gal)*geh;
     const off={VL:misch(0,0,gal), HR:misch(0.03,0.58,gal), VR:misch(0.5,0.14,gal), HL:misch(0.53,0.46,gal)};
     const schritt=(k)=>{ const t=(ph+off[k])%1; if(t<stand){ const u=t/stand; return [weit*(0.5-u),0,0]; } const u=(t-stand)/(1-stand), g=u*u*(3-2*u); return [weit*(g-0.5), heb*Math.sin(Math.PI*u), Math.sin(Math.PI*u)]; };
+    let tritte=0; for(const k in off){ const t=(ph+off[k])%1; if(t<auf_[k]-0.5&&geh>0.35&&luft<0.2) tritte++; auf_[k]=t; }      // so viele Pfoten setzen in diesem Bild auf (für die Schritte in laute.js)
+    if(luftVor>0.25&&luft<=0.25) tritte+=3; luftVor=luft; const tv=Math.sin(uhr*11)>0; if(tripp>0.4&&tv!==tripVor) tritte++; tripVor=tv; bewege.tritte=tritte;
     const zwP=ph*Math.PI*2, hops=misch(Math.abs(Math.sin(zwP))*0.0055, Math.max(0,Math.sin(zwP+0.4))*0.026, gal)*geh, galN=Math.sin(zwP+1.9)*0.13*gal*geh;
     const atemT=schlaf?1.5:hech>0.3?4.6*Math.PI*2*0.5:2.4, atem=Math.sin(uhr*atemT)*(schlaf?1:0.55+hech*0.8);
     const wackel=Math.sin(zwP)*0.05*geh*(1-gal), schue=Math.sin(uhr*34)*schuettel;

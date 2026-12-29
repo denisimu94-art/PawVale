@@ -82,7 +82,7 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
     if(s.d.art==='wand'){ const L={hinten:z().B,vorne:z().B,links:z().T,rechts:z().T}; for(const seite of Object.keys(WAND).sort((a,b)=>z().wand[b].visible-z().wand[a].visible)) if((l=moebel.naechste(s,{ort:o,wand:seite,u:0,y:s.d.start.y},L[seite]))) break; }
     else l=moebel.naechste(s,{ort:o,x:soll.x,z:soll.z,w},7);
     if(!l) return meldung('Hier ist kein Platz dafür. Räum erst etwas weg 🐾'); s.lage=l; moebel.setze(s); lager.hidden=true; uebernimm(v); waehle(s); rest.set(0,s.d.art==='wand'?0:0.35,0); }
-  function maleLager(){ const l=imLager(), liste=lager.querySelector('.liste'); liste.innerHTML=''; if(!l.length) liste.innerHTML='<p>Noch leer. Tippe im Zimmer etwas an und dann auf „Ins Lager“. Hier holst du es wieder heraus, auch in einem anderen Zimmer.</p>';
+  function maleLager(){ const l=imLager(), liste=lager.querySelector('.liste'); liste.innerHTML=''; if(!l.length) liste.innerHTML='<p>Noch leer</p>';
     for(const s of l){ moebel.hol(s); const b=document.createElement('button'), i=document.createElement('img'), n=document.createElement('b'), k=document.createElement('small'), drauf=moebel.inhalt(s); b.type='button'; i.alt=''; i.src=s.bild??=foto(rd,s.g,0.75,[0,s.d.art==='wand'?-0.25:-0.55,0]); n.textContent=s.name; k.textContent=s.lage.auf?'auf: '+moebel.alle[s.lage.auf].name:drauf.length?'mit '+drauf.map(q=>q.name).join(', '):''; b.append(i,n,k); b.addEventListener('click',()=>ausLager(s)); liste.append(b); } }
 
   /* ---------- Kamera ---------- */

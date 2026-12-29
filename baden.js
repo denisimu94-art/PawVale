@@ -33,7 +33,7 @@ function werkzeug(szene){
   const g=new THREE.Group(); g.add(schwamm,brause,hose,strahlen); g.visible=false; szene.add(g); return {g, schwamm, brause, hose, hu, strahlen}; }
 
 /* phase: '' aus · 'ein' Wasser läuft ein, er kommt und wartet · 'da' er steht in der Wanne · 'raus' er springt hinaus und schüttelt sich. zug: schwamm → wechsel → brause */
-export function badeModus({kamera, szene, sicht, HUND, tier, fell:F, wanne, zeig, meldung}){
+export function badeModus({kamera, szene, sicht, HUND, tier, fell:F, wanne, zeig}){
   const W=werkzeug(szene), strahl=new THREE.Raycaster(), maus=new THREE.Vector2(), hoch=new THREE.Vector3(0,1,0), H=new THREE.Vector3(), N=new THREE.Vector3(), V=new THREE.Vector3(), D=new THREE.Vector3(), R=new THREE.Vector3(), U=new THREE.Vector3(), Q=new THREE.Quaternion(), M=new THREE.Matrix4(), X=new THREE.Vector3(), Y=new THREE.Vector3(), Z=new THREE.Vector3();
   let phase='', zug='schwamm', ego=false, fort=0, t=0, seit=0, ruhe=0, wohl=0, zone='', seite=1, zaehlt=[], seif=null, wasser=0.45, an=0, plumps=0, dreht=0, sauber=false, still=0, bisher=0; const ort=new THREE.Vector3(), dreh_=new THREE.Quaternion(), schwimmt=new THREE.Vector3();
   const treff=(x,y)=>{ strahl.setFromCamera(maus.set(x/innerWidth*2-1,1-y/innerHeight*2),kamera); return F.trifft(strahl.ray); };
@@ -68,13 +68,12 @@ export function badeModus({kamera, szene, sicht, HUND, tier, fell:F, wanne, zeig
   function platsch(x,z,zahl,stark){ wanne()?.welle(x,z,stark); for(let i=0;i<zahl;i++){ const a=Math.random()*6.283, v=(0.35+Math.random()*0.9)*stark; F.wirf(x+Math.cos(a)*0.12*stark,wasser+0.01,z+Math.sin(a)*0.12*stark,Math.cos(a)*v,(0.9+Math.random()*1.5)*stark,Math.sin(a)*v,{g:0.012+Math.random()*0.016,unten:wasser-0.04,T:1.3}); } }
 
   function schritt(dt){ if(!phase) return; t+=dt; seit+=dt; if(phase!=='da'){ W.g.visible=false; return; }
-    wohl=Math.max(0,wohl-dt); ruhe+=dt; W.g.visible=ego; const f=finger.hand; let k=-1; if(zug==='wechsel'){ if(seit<0.75) schuettelt(0.7,false); if(seit>1.15){ zug='brause'; seit=ruhe=fort=bisher=still=0; meldung('Jetzt mit der Brause abspülen'); } }
+    wohl=Math.max(0,wohl-dt); ruhe+=dt; W.g.visible=ego; const f=finger.hand; let k=-1; if(zug==='wechsel'){ if(seit<0.75) schuettelt(0.7,false); if(seit>1.15){ zug='brause'; seit=ruhe=fort=bisher=still=0; } }
     else if(f){ k=treff(f.x,f.y); if(k>=0){ const a=k*3; H.set(F.p[a],F.p[a+1],F.p[a+2]); N.set(F.n[a],F.n[a+1],F.n[a+2]); if(H.y<wasser){ H.y=wasser; N.set(0,1,0); } const weg=Math.min(f.weg*meterJePixel(),dt*1.7+0.004); ruhe=0; if(weg>0.0004||zug==='brause') wohl=0.4; zone=F.gesicht(k)?'gesicht':F.punkte[k].zone; if(Math.abs(F.p0[a])>0.03) seite=Math.sign(F.p0[a]);
         if(zug==='schwamm') seife(k,weg); else spuele(k,dt); } f.weg=0; }
     halte(dt,k); const q=stand(), w=wanne(); if(fort>bisher+0.008){ bisher=fort; still=0; } else if(k>=0) still+=dt; const eben=zug==='schwamm'?0.6*fort:0.6+0.4*fort; w?.schaum(zug==='schwamm'?0.34*fort:0.34+0.42*(zug==='brause'?fort:0));
     for(let i=0;i<F.N;i++) if(F.p[i*3+1]<wasser+0.015){ F.nass[i]=1; F.schaum[i]=0; hoechstens(F.rein,i,eben); }      // was im Wasser steht, weicht von selbst ein
     if(zug!=='wechsel'){ const cam=winkel(sicht.w-HUND.w), e=cam<0?-1:1; if((dreht-=dt)<=0&&(q(e)>0.86||still>1.1&&q(e)>0.6)&&q(-e)<0.80&&Math.abs(winkel(S.w-HUND.w))<0.15){ S.w=sicht.w+SCHRAEG*e; dreht=2.2; still=0; wanne()?.welle(HUND.x,HUND.z,0.5); }      // eine Seite ist fertig: er dreht sich um
-      if(ruhe>2.6&&ruhe-dt<=2.6) meldung(zug==='schwamm'?'Seife ihn mit dem Schwamm ein, daneben wischen dreht':'Spül den Schaum mit der Brause ab, daneben wischen dreht');
       const fast=still>2.4&&q(1)>0.62&&q(-1)>0.62;      // kommt sie an die letzten Stellen nicht heran, reicht es auch so
       if(zug==='schwamm'&&(fort>=SEIFT.genug||fast)){ zug='wechsel'; seit=0; plumps=0; finger.tot(); schwimmt.set(HUND.x+Math.sin(sicht.w+1.25)*0.36,wasser,HUND.z+Math.cos(sicht.w+1.25)*0.20); }
       else if(zug==='brause'&&(sauber||fort>=SPUELT.genug||fast)){ for(let i=0;i<F.N;i++) F.schaum[i]=Math.max(0,F.schaum[i]-dt*1.4); if((sauber||=0.0001)&&(sauber+=dt)>0.9) return S.raus(true); F.neu(); } }
