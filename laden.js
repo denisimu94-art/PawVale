@@ -11,9 +11,9 @@ export function katalog({haus, gekauft, auf}){
 
   function male(){ const F=FAECHER[fach]; geld.textContent=haus.muenzen; for(const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.fach===fach);
     kasse.hidden=!!F.bald; if(F.bald){ liste.innerHTML=`<p>${F.name} kommt später in den Katalog.</p>`; return; }
-    liste.innerHTML=Object.entries(F.waren).map(([id,w])=>{ const n=vorrat(haus,fach,id), gratis=!w.preis, mit=fach==='leckerli'?dabei(haus,id):0; return `<button type="button" data-ware="${id}"${gratis?' disabled':''} aria-pressed="${id===wahl}"><i>${symbol(id)}</i><span><b>${w.name}</b><small>${w.text}</small><small class="da">${gratis?'Immer im Vorrat':mit?`Vorrat: ${n}, ${mit} in der Tasche`:n?`Vorrat: ${n}`:'Noch nichts im Vorrat'}</small></span><em>${gratis?'gratis':w.preis+MUENZE}</em></button>`; }).join('');
+    liste.innerHTML=Object.entries(F.waren).map(([id,w])=>{ const n=vorrat(haus,fach,id), gratis=!w.preis, mit=fach==='leckerli'?dabei(haus,id):0; return `<button type="button" data-ware="${id}"${gratis?' disabled':''} aria-pressed="${id===wahl}"><i>${symbol(id)}</i><span><b>${w.name}</b><small>${w.text}</small><small class="da">${w.einmal?(gratis?'Hast du immer':n?'Gehört dir':'Hast du noch nicht'):gratis?'Immer im Vorrat':mit?`Vorrat: ${n}, ${mit} in der Tasche`:n?`Vorrat: ${n}${w.art==='shampoo'?n>1?' Bäder':' Bad':''}`:'Noch nichts im Vorrat'}</small></span><em>${gratis?'gratis':w.preis+MUENZE}</em></button>`; }).join('');
     const w=F.waren[wahl], m=kaufbar(haus,fach,wahl); zahl=Math.max(1,Math.min(zahl,m)); zahlFeld.textContent=zahl; kasse.querySelector('[data-mal="-1"]').disabled=zahl<=1; kasse.querySelector('[data-mal="1"]').disabled=zahl>=m;
-    knopf.disabled=m<1; knopf.innerHTML = m>0 ? `Kaufen <span>${w.preis*zahl}${MUENZE}</span>` : vorrat(haus,fach,wahl)>=HOECHSTENS ? 'Der Vorrat ist voll' : 'Zu wenig Münzen'; }
+    knopf.disabled=m<1; knopf.innerHTML = m>0 ? `Kaufen <span>${w.preis*zahl}${MUENZE}</span>` : w.einmal&&vorrat(haus,fach,wahl) ? 'Hast du schon' : vorrat(haus,fach,wahl)>=HOECHSTENS ? 'Der Vorrat ist voll' : 'Zu wenig Münzen'; }
   function zeige(f,id){ clearTimeout(dankT); fach=f; const W=FAECHER[f].waren; wahl = W?.[id]?.preis ? id : W ? Object.keys(W).find(k=>W[k].preis) : null; zahl=1; male(); }
 
   const zu = () => { huelle.hidden=true; };
@@ -25,10 +25,10 @@ export function katalog({haus, gekauft, auf}){
   return {oeffne(f='futter',id){ auf?.(); zeige(f,id); huelle.hidden=false; seit=performance.now(); }, zu, get offen(){ return !huelle.hidden; }};
 }
 
-/* Am Futternapf und am Leckerli-Glas: ein Kreis je Sorte, die im Vorrat ist, dazu „+“ zum Nachkaufen. Sieht aus wie das Hund-Menü und schwebt darüber */
+/* Am Futternapf, am Leckerli-Glas, an der Wanne und am Pflegeschrank: ein Kreis je Sorte, die im Vorrat ist, dazu „+“ zum Nachkaufen. art: nur Shampoo oder nur Bürsten. Sieht aus wie das Hund-Menü und schwebt darüber */
 export function napfMenue({haus, waehle, nachkaufen}){
-  const m=$('napfmenu'); let seit=0, fach='futter';
-  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; m.hidden=true; if(b.dataset.sorte) waehle(fach,b.dataset.sorte); else nachkaufen(fach); });
-  return {oeffne(f){ fach=f; const W=FAECHER[f].waren; m.innerHTML=Object.keys(W).filter(id=>vorrat(haus,f,id)>0).map(id=>{ const n=vorrat(haus,f,id); return `<button type="button" data-sorte="${id}" aria-label="${W[id].name}">${symbol(id)}${n===Infinity?'':`<b>${n}</b>`}</button>`; }).join('')+`<button type="button" data-mehr aria-label="Nachkaufen">${symbol('mehr')}</button>`; m.hidden=false; seit=performance.now(); },
-    zu(){ m.hidden=true; }, get offen(){ return !m.hidden; }, get fach(){ return fach; }, set ort([x,y]){ m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`; }, get breit(){ return m.offsetWidth; }};
+  const m=$('napfmenu'); let seit=0, fach='futter', art;
+  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; m.hidden=true; if(b.dataset.sorte) waehle(fach,b.dataset.sorte); else nachkaufen(fach,art); });
+  return {oeffne(f,a){ fach=f; art=a; const W=FAECHER[f].waren; m.innerHTML=Object.keys(W).filter(id=>vorrat(haus,f,id)>0&&(!a||W[id].art===a)).map(id=>{ const n=W[id].einmal?Infinity:vorrat(haus,f,id); return `<button type="button" data-sorte="${id}" aria-label="${W[id].name}">${symbol(id)}${n===Infinity?'':`<b>${n}</b>`}</button>`; }).join('')+`<button type="button" data-mehr aria-label="Nachkaufen">${symbol('mehr')}</button>`; m.hidden=false; seit=performance.now(); },
+    zu(){ m.hidden=true; }, get offen(){ return !m.hidden; }, get fach(){ return fach; }, get art(){ return art; }, set ort([x,y]){ m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`; }, get breit(){ return m.offsetWidth; }};
 }

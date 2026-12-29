@@ -4,15 +4,15 @@ Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist l
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
 ## Schon da (Stand 29.12.)
-Paket 6, Teil 1: Fell wird schmutzig (`FELL`, `SCHMUTZ` in `stand.js`), Zustand im Pfoten-Menü, am Hund nur dezent. Baden: Wanne antippen, Wasser läuft ein, er springt hinein, Ego-Ansicht, erst Schwamm, dann Brause, danach springt er hinaus und schüttelt sich. Teil 2 (Bürsten, Glanz, Fach „Pflege“) fehlt noch.
-Paket 5: Shop über den Katalog auf dem Bücherregal (Futter und Leckerli, Rest noch blass), Futternapf antippen und Futter aussuchen, Wassernapf auffüllen, Hunger und Durst wachsen jetzt über Stunden statt Minuten. Leckerli aus dem Glas auf dem Futterschränkchen einstecken (bis zu 10 von einer Sorte) und überall in der Wohnung geben (Nisi, 29.12.), bei zu vielen wird ihm schlecht und Nisi wischt den Fleck weg. Tiefschlaf 10 bis 15 Minuten in echter Zeit (Nisi, 28.12., kürzer als in der Spezifikation), auch wenn die App zu ist, früher wecken kostet Laune.
+Paket 6: Fell wird schmutzig (`FELL`, `SCHMUTZ` in `stand.js`), Zustand im Pfoten-Menü (Glänzend bis Sehr schmutzig), am Hund nur dezent. Baden: Wanne antippen, Wasser läuft ein, er springt hinein, Ego-Ansicht, erst Schwamm, dann Brause, danach springt er hinaus und schüttelt sich. Bürsten: Pflegeschrank antippen, er kommt, Ego-Ansicht, Staub löst sich, das Fell glänzt. Fach „Pflege“ im Katalog mit drei Shampoos und drei Bürsten, je eins davon immer gratis; hat man mehrere, sucht man an der Wanne oder am Schrank aus.
+Paket 5: Shop über den Katalog auf dem Bücherregal (Futter und Leckerli, seit Paket 6 auch Pflege, Rest noch blass), Futternapf antippen und Futter aussuchen, Wassernapf auffüllen, Hunger und Durst wachsen jetzt über Stunden statt Minuten. Leckerli aus dem Glas auf dem Futterschränkchen einstecken (bis zu 10 von einer Sorte) und überall in der Wohnung geben (Nisi, 29.12.), bei zu vielen wird ihm schlecht und Nisi wischt den Fleck weg. Tiefschlaf 10 bis 15 Minuten in echter Zeit (Nisi, 28.12., kürzer als in der Spezifikation), auch wenn die App zu ist, früher wecken kostet Laune.
 Paket 4: Streicheln in der Ego-Ansicht (9 Zonen, 1 bis 3 Abneigungen pro Hund, nur an seiner Reaktion zu erkennen, Hecheln, Bauch zeigen, Freudensprung) und Kuscheln auf dem Sofa und im Bett (auch über Rufen). Beides hebt Laune und Bindung, aber begrenzt (höchstens 5 Punkte Bindung am Tag, nach zweimal Streicheln hat er drei Stunden genug). Der Hund lässt sich nicht mehr wegschieben. Abneigungen werden noch rein zufällig verteilt, die Persönlichkeit kommt mit Paket 9 dazu.
 Paket 3: Pinsel-Knopf oben neben der Pfote. Jedes Möbel, jeder Teppich und alles an der Wand lässt sich verschieben und drehen, Kleinigkeiten auch auf Tische, Regale und Fensterbänke stellen. In andere Zimmer geht es übers Lager. Für den Shop (Paket 5): neue Möbel sind Einträge in `STUECKE`, gekauft heißt „liegt im Lager“ (`lage={lager:true}`). Noch offen: mehrere Stücke derselben Sorte, Tapeten und Böden tauschen (Abschnitt 7).
 Hund-Menü (Nisi, 28.12.): nur **Streicheln, Trainieren, Ansehen**, dazu **Leckerli**, solange sie welche dabeihat. Sitz- und Pfötchen-Animation bleiben fürs Trainieren.
 Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Zustände, Rassen-Werte, Rufen, Spielstand). Persönlichkeit ist noch leer (Paket 9).
 4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, leeres Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · neuer Avatar (Mädchen, ersetzt den DreamVale-Avatar) · Paket 1: unsichtbare Split-Steuerung, Antippen (Hund-Menü mit Sitz/Pfote/Ansehen, Sofa, Bett, Näpfe, Körbchen, Radio) · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 
-Fehlt komplett: Ego-Ansichten fürs Bürsten und Trainieren, Spaziergang, Wettkämpfe, Tierheim.
+Fehlt komplett: Ego-Ansicht fürs Trainieren, Spaziergang, Wettkämpfe, Tierheim.
 
 ## Pakete
 **Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug und Deko, siehe unten), dann weiter mit 8.**
@@ -24,7 +24,7 @@ Fehlt komplett: Ego-Ansichten fürs Bürsten und Trainieren, Spaziergang, Wettk�
 | 3 ✓ | Umdekorieren: **alle** Gegenstände frei verschieben und drehen, auch in andere Zimmer (Lager). Jedes Möbel wird ein eigenes Objekt mit eigener Klickbox; Hundeplätze (`plaetze`), `block()` und feste Orte im Code (`napf()` → Küche, Spielzeugkiste → Wohnzimmer) wandern mit, Licht nach dem Umstellen neu backen. Kamera 360° und Zoom (gibt es schon). Fest bleiben nur Türen, Fenster, Haustür | 2, 7 |
 | 4 ✓ | Streicheln (Ego, Zonen, Abneigungen, Freudensprung, Hecheln), Kuscheln auf dem Sofa | 3, 5 |
 | 5 ✓ | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
-| 6 | Teil 1 ✓: Fell und Baden (Ego). Teil 2: Bürsten (Ego), Glanz, Fach „Pflege“ im Katalog | 1, 3, 6 |
+| 6 ✓ | Fell und Baden (Ego), Bürsten (Ego), Glanz, Fach „Pflege“ im Katalog | 1, 3, 6 |
 | 7 | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
 | 8 | Karte, Spaziergang, Boutique, Kleiderschrank, Fundstücke. **Macht ihn schmutzig** (Nisi, 29.12.: nach jedem Spaziergang deutlich): am Ende `schmutzig(hund,'spaziergang')`, bei jeder Pfütze `schmutzig(hund,'pfuetze')`. **Ob er mitkommt:** vorher `keineLust(hund)` fragen ('' = ja, sonst der Satz, warum nicht, auch bei schlechter Laune), dazu die halbe Stunde Pause nach jedem Spaziergang (echte Zeit) | 3, 8 |
 | 9 | Tierheim (beim Adoptieren gleich den Namen vergeben), 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
@@ -34,10 +34,13 @@ Fehlt komplett: Ego-Ansichten fürs Bürsten und Trainieren, Spaziergang, Wettk�
 Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht: nichts hat einen festen Platz (Nisi, 27.12.).
 
 ## Fell: wie oft baden? (Nisi, 29.12., gerechnet mit `pruefen.py baden`)
-Im Spiel gibt es keine Tage, alles läuft in echter Zeit. **Zu Hause** wird er nur langsam schmutzig: nach 5 Stunden mit offener App, 25 Stunden mit geschlossener, also etwa einmal am Tag baden. **Nach jedem Spaziergang** ist er schmutzig (0.65), mit zwei Pfützen sehr schmutzig, dazu je Frisbee 0.35 und Agility 0.30. Schmutzig sinkt die Laune in etwa einer Viertelstunde unter 40 %, Streicheln und Leckerli helfen dann kaum. Unter 40 % geht er nicht spazieren. Also vor jedem neuen Spaziergang erst baden. Die Werte prüfen, wenn Paket 8, 10 und 11 sie wirklich benutzen.
+Im Spiel gibt es keine Tage, alles läuft in echter Zeit. **Zu Hause** wird er nur langsam schmutzig: nach 5 Stunden mit offener App, 25 Stunden mit geschlossener, also etwa einmal am Tag baden. **Nach jedem Spaziergang** ist er schmutzig (0.65), mit zwei Pfützen sehr schmutzig, dazu je Frisbee 0.35 und Agility 0.30. Schmutzig sinkt die Laune in etwa einer Viertelstunde unter 40 %, Streicheln und Leckerli helfen dann kaum. Unter 40 % geht er nicht spazieren. Also vor jedem neuen Spaziergang erst baden.
+**Bürsten** macht ihn etwa einen halben Tag glänzend (mit der Profi-Bürste einen ganzen), an glattem Fell bleibt weniger Staub hängen: Wer zweimal am Tag bürstet, badet zu Hause nur jeden zweiten Tag. Ab „Schmutzig“ muss er erst baden.
+**100 Münzen** sind 12 Bäder mit Glanzshampoo (8) oder 20 mit Hafershampoo (5), oder die weiche Bürste (25) und der Rest für Shampoo, oder die Profi-Bürste (60) und 5 Glanzbäder. Nötig ist nichts davon, die einfachen Sachen sind gratis. Preise prüfen, wenn es in Paket 7 Münzen gibt.
+**Für Paket 7:** Glänzend (`glaenzt()`) und gute Laune geben im Wettkampf nur einen winzigen Bonus (Abschnitt 9). Die Werte prüfen, wenn Paket 8, 10 und 11 sie wirklich benutzen.
 
 ## Kaufbare Sachen (Nisi, 28.12.)
-Neues Spielzeug und neue Deko werden gemeinsam mit Nisi designt, als eigener Schritt nach Paket 7 (Nisi, 29.12.): Dann gibt es Münzen dafür. **Jedes Stück steht einzeln im Katalog** (eigenes Bild, eigener Preis), keine Sets. Pflege-Sachen kommen mit Paket 6, Teil 2.
+Neues Spielzeug und neue Deko werden gemeinsam mit Nisi designt, als eigener Schritt nach Paket 7 (Nisi, 29.12.): Dann gibt es Münzen dafür. **Jedes Stück steht einzeln im Katalog** (eigenes Bild, eigener Preis), keine Sets.
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:

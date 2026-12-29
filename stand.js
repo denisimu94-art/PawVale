@@ -1,6 +1,6 @@
 // Der Spielstand. Haushalt (geteilt) und Hunde (jeder für sich) liegen unter getrennten Schlüsseln.
 // DreamVale wohnt auf derselben Adresse: Schlüssel immer mit pawvale_, nie localStorage.clear().
-import {FUTTER, LECKERLI, HOECHSTENS, TASCHE} from './waren.js';
+import {FUTTER, LECKERLI, PFLEGE, HOECHSTENS, TASCHE} from './waren.js';
 export const VERSION = 1;
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -14,8 +14,8 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
-  zustand:{hunger:0.4, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
-  heute:{tag:'', bindung:{}}, mahl:'basis', schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, tricks:[], training:{}, klassen:{}, wettkampf:{tag:'', zahl:0}, wo:null});
+  zustand:{hunger:0.4, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0, glanz:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
+  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, tricks:[], training:{}, klassen:{}, wettkampf:{tag:'', zahl:0}, wo:null});
 
 const objekt = o => !!o && typeof o==='object' && !Array.isArray(o);
 /* was fehlt oder nicht passt, kommt aus dem Muster; Unbekanntes bleibt erhalten */
@@ -26,7 +26,7 @@ function fuelle(muster, roh){
   return typeof roh===typeof muster && (typeof roh!=='number'||Number.isFinite(roh)) ? roh : muster;
 }
 const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
-  for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI]]) for(const id in waren) if(id!=='basis'&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
+  for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI],['pflege',PFLEGE]]) for(const id in waren) if(waren[id].preis&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(waren[id].einmal?1:HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
   { const t=h.tasche; if(!LECKERLI[t.sorte]) Object.assign(t,{sorte:'keks',zahl:0}); t.zahl=Math.max(0, Math.min(TASCHE, Math.floor(t.zahl))); }
   if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
@@ -39,7 +39,7 @@ const hundeAus = roh => {
 
 /* Bindung wächst langsam (Nisi, 28.12.: nichts zu leicht, das Spiel soll lange Spaß machen). Jede Beschäftigung zählt am Tag nur bis zu ihrer Grenze, alles zusammen nur bis `ganz`,
    und je mehr Bindung schon da ist, desto zäher geht es. Von 10 auf 100 % dauert es so mindestens vier Wochen, auch wenn man jeden Tag alles ausschöpft. */
-export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004, baden:0.008};
+export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004, baden:0.008, buersten:0.006};
 export function binde(hund, was, wert){ const h=hund.heute; if(h.tag!==tag()){ h.tag=tag(); h.bindung={}; }
   const war=k=>Number(h.bindung[k])||0, summe=Object.keys(h.bindung).reduce((s,k)=>s+war(k),0), zaehlt=Math.max(0, Math.min(wert, (BINDUNG[was]||0)-war(was), BINDUNG.ganz-summe));
   h.bindung[was]=war(was)+zaehlt; const plus=zaehlt*(1-0.6*hund.zustand.bindung); hund.zustand.bindung=klemm(hund.zustand.bindung+plus); return plus; }
@@ -49,9 +49,9 @@ export const hatGenug = hund => schmusesatt(hund)>0.501;
 export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5); hund.schmuse.am=Date.now(); }
 
 /* Hunger und Durst je Stunde: solange gespielt wird und solange die App zu ist. Gutes Futter hält länger satt (`satt` in waren.js). Satt nach dem Fressen ist er bei 0, ab 0.55 „hungrig“, ab 0.9 geht er sicher selbst. */
-export const ZEHRT = {spiel:{hunger:0.24, durst:0.36, fell:0.10}, weg:{hunger:0.08, durst:0.12, fell:0.02}};
+export const ZEHRT = {spiel:{hunger:0.24, durst:0.36, fell:0.10, glanz:0.12}, weg:{hunger:0.08, durst:0.12, fell:0.02, glanz:0.04}};
 export const letztesMahl = hund => FUTTER[hund.mahl]??FUTTER.basis;
-export const launeZiel = z => z.fell>=FELL.juckt ? 0.2 : z.fell>=FELL.schmutzig ? 0.3 : z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer, schmutzig am tiefsten
+export const launeZiel = z => z.fell>=FELL.juckt ? 0.2 : z.fell>=FELL.schmutzig ? 0.3 : z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : glaenzt(z) ? 0.65 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer, schmutzig am tiefsten, glänzend ein bisschen höher
 export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); if(z.magen<1) z.magen=klemm(z.magen-h*MAGEN.ruhe); staubt(hund, h, wann); }
 /* Zeit, in der die App zu war: er ruht sich aus, Hunger und Durst wachsen sanft, höchstens bis „hungrig“ und „durstig“ */
 export function vergeht(hund, sek){
@@ -63,11 +63,12 @@ export function vergeht(hund, sek){
 /* ---------- Fell: 0 = frisch gewaschen, 1 = sehr schmutzig ----------
    Zu Hause staubt es langsam ein (`ZEHRT`, echte Stunden), auch wenn die App zu ist, und nie weiter als bis `zuhause`. Draußen wird er richtig schmutzig: schmutzig(hund,'spaziergang') und so weiter.
    Nach jedem Spaziergang ist er deutlich schmutzig, davon sinkt die Laune in ein paar Minuten, und mit schlechter Laune geht er nicht wieder raus (Nisi, 29.12.): keineLust(). Danach `pruefen.py baden` rechnen lassen. */
-export const FELL = {zuhause:0.6, sauber:0.25, schmutzig:0.5, juckt:0.8};      // ab sauber „Normal“, ab schmutzig „Schmutzig“, ab juckt „Sehr schmutzig“
+export const FELL = {zuhause:0.6, sauber:0.25, glanz:0.4, schmutzig:0.5, juckt:0.8};      // ab sauber „Normal“, ab schmutzig „Schmutzig“, ab juckt „Sehr schmutzig“ · bis glanz kann er gebürstet „Glänzend“ sein
 export const SCHMUTZ = {spaziergang:0.65, pfuetze:0.12, frisbee:0.35, agility:0.30};      // einmal davon, die Pfütze zählt zum Spaziergang dazu
 const dreckig = z => z.fell>=FELL.schmutzig;
-const staubt = (hund, h, wann) => { const z=hund.zustand; if(z.fell<FELL.zuhause) z.fell=Math.min(FELL.zuhause, z.fell+h*ZEHRT[wann].fell); };
-export function schmutzig(hund, was, mal=1){ hund.zustand.fell=klemm(hund.zustand.fell+(SCHMUTZ[was]||0)*mal); }
+export const glaenzt = z => z.fell<FELL.glanz&&z.glanz>=0.5;
+const staubt = (hund, h, wann) => { const z=hund.zustand; if(z.fell<FELL.zuhause) z.fell=Math.min(FELL.zuhause, z.fell+h*ZEHRT[wann].fell*Math.min(hund.pflege.staub, z.glanz>=0.5?GLATT:1)); z.glanz=klemm(z.glanz-h*ZEHRT[wann].glanz*hund.pflege.matt); };
+export function schmutzig(hund, was, mal=1){ const z=hund.zustand, d=(SCHMUTZ[was]||0)*mal; z.fell=klemm(z.fell+d); z.glanz=klemm(z.glanz-d*1.6); }
 /* Warum er gerade nicht raus will, '' = er kommt mit. Für den Spaziergang (Paket 8); die halbe Stunde Pause danach kommt dort noch dazu */
 export const LAUNE = {schlecht:0.4, dreck:0.38, sinkt:600};      // unter `schlecht` hat er keine Lust · schmutzig kommt sie durch Streicheln und Leckerli nicht über `dreck` · sinkt: in so vielen Sekunden zieht sie der Schmutz herunter
 export const keineLust = hund => { const z=hund.zustand; return schlaeft(hund)?'schläft tief':z.magen>=1?'ist schlecht':z.hunger>0.85?'hat zu großen Hunger':z.durst>0.85?'hat zu großen Durst':z.energie<0.15?'ist zu müde':z.laune<LAUNE.schlecht?(dreckig(z)?'fühlt sich schmutzig nicht wohl und mag nicht raus':'hat gerade keine Lust'):''; };
@@ -76,7 +77,12 @@ export const zaeh = z => dreckig(z) ? Math.max(0, Math.min(0.4, (LAUNE.dreck-z.l
 export const launeDauer = z => dreckig(z)&&z.laune>launeZiel(z) ? LAUNE.sinkt : 1800;      // so schnell pendelt sie sich ein, solange gespielt wird
 export const badLohn = fell => klemm(fell/FELL.schmutzig);      // Laune und Bindung gibt es nur, soweit er es nötig hatte: ein sauberer Hund bringt nichts
 /* anteil: wie viel schon abgespült ist. Ganz fertig gibt es dazu gute Laune, abgebrochen ist er nur ein Stück sauberer */
-export function gebadet(hund, anteil, fertig, freut){ const z=hund.zustand, l=badLohn(z.fell); z.fell=fertig?0:z.fell*(1-klemm(anteil)); if(fertig) freut(0.20*l, 'baden', BINDUNG.baden*l); return fertig?l:0; }
+export function gebadet(hund, anteil, fertig, freut, shampoo='seife'){ const z=hund.zustand, l=badLohn(z.fell), w=PFLEGE[shampoo]; z.fell=fertig?0:z.fell*(1-klemm(anteil)); z.glanz=fertig?w.glanz:0; if(fertig) hund.pflege={staub:w.staub, matt:1}; if(fertig) freut(0.20*l, 'baden', BINDUNG.baden*l); return fertig?l:0; }
+
+/* Bürsten löst Staub (`STAUB`) und macht das Fell glänzend. Glänzt er noch, bringt es nichts, also lohnt es sich nur alle paar Stunden. Gegen Matsch hilft es nicht: Ab „Schmutzig“ muss er erst baden */
+const STAUB=0.1, GLATT=0.6;      // so viel löst die Bürste höchstens · an glattem Fell bleibt weniger Staub hängen, darum muss er gebürstet seltener baden
+export const buerstLohn = glanz => klemm(1-glanz), loestStaub = z => Math.min(z.fell, STAUB*buerstLohn(z.glanz));
+export function gebuerstet(hund, anteil, fertig, freut, id='buerste'){ const z=hund.zustand, l=buerstLohn(z.glanz), w=PFLEGE[id]; z.fell-=loestStaub(z)*klemm(anteil); z.glanz=fertig?1:klemm(z.glanz+l*0.6*klemm(anteil)); if(fertig){ hund.pflege.matt=w.matt; freut(w.laune*l, 'buersten', BINDUNG.buersten*l); } return fertig?l:0; }
 
 /* ---------- Leckerli: jedes füllt den Magen, er leert sich langsam. Ab `flau` merkt man es ihm an, ab `uebel` steht der Magen auf 1 und bleibt da, bis der Fleck weggewischt ist ---------- */
 export const MAGEN = {flau:0.6, uebel:0.95, ruhe:0.5, danach:0.5};      // ruhe: so viel beruhigt er sich je Stunde · danach: so voll ist er nach dem Wegwischen noch

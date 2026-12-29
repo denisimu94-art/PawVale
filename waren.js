@@ -12,10 +12,22 @@ export const LECKERLI = {
   kaese: {name:'Käsewürfel',  text:'Die Freude ist größer',           preis:4, laune:0.07, bindung:0.0014, magen:0.25},
   lachs: {name:'Lachshappen', text:'Das Beste, leicht für den Magen', preis:6, laune:0.10, bindung:0.0020, magen:0.15},
 };
-export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', bald:true}, pflege:{name:'Pflege', bald:true}, deko:{name:'Deko', bald:true}};
+/* Pflege: Shampoo reicht je Stück für ein Bad, Bürsten kauft man einmal (`einmal`). Die einfachen hat man immer.
+   staub: so schnell staubt er danach zu Hause ein · glanz: so sehr glänzt er gleich nach dem Bad · laune: beim Bürsten, nur soweit er es nötig hatte · matt: so schnell vergeht der Glanz · weit: so viel schafft ein Strich */
+export const PFLEGE = {
+  seife:  {art:'shampoo', name:'Einfaches Shampoo', text:'Macht ihn sauber',                          preis:0,  staub:1,   glanz:0,   schaum:0xffffff},
+  hafer:  {art:'shampoo', name:'Hafershampoo',      text:'Er staubt nur halb so schnell ein',        preis:5,  staub:0.5, glanz:0,   schaum:0xfff1d6},
+  glanz:  {art:'shampoo', name:'Glanzshampoo',      text:'Glänzt danach auch ohne Bürsten',           preis:8,  staub:1,   glanz:0.9, schaum:0xffe6ee},
+  buerste:{art:'buerste', name:'Einfache Bürste',   text:'Löst Staub, das Fell glänzt',               preis:0,  einmal:true, laune:0.08, matt:1,   weit:1},
+  weich:  {art:'buerste', name:'Weiche Bürste',     text:'Mag er lieber, macht mehr Laune',           preis:25, einmal:true, laune:0.12, matt:1,   weit:1},
+  profi:  {art:'buerste', name:'Profi-Bürste',      text:'Das Fell glänzt doppelt so lange',          preis:60, einmal:true, laune:0.08, matt:0.5, weit:1.35},
+};
+export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', bald:true}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', bald:true}};
 
-/* Vorrat: Trockenfutter ist immer da */
-export const vorrat = (haus,fach,id) => fach==='futter'&&id==='basis' ? Infinity : haus.inventar[fach]?.[id]||0;
+/* Vorrat: was nichts kostet, ist immer da */
+export const vorrat = (haus,fach,id) => FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : haus.inventar[fach]?.[id]||0;
+/* hat sie außer dem einfachen noch etwas zur Auswahl? art: shampoo oder buerste */
+export const auswahl = (haus,art) => Object.keys(PFLEGE).some(id=>PFLEGE[id].art===art&&PFLEGE[id].preis&&vorrat(haus,'pflege',id)>0);
 export function nimm(haus,fach,id){ if(vorrat(haus,fach,id)<1) return false; if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]--; return true; }
 export function gibZurueck(haus,fach,id){ if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]=vorrat(haus,fach,id)+1; }
 export const HOECHSTENS = 99;
@@ -25,7 +37,7 @@ export const dabei = (haus,id) => haus.tasche&&(id===undefined||haus.tasche.sort
 export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli; if(t.sorte!==id){ if(t.zahl) l[t.sorte]=(l[t.sorte]||0)+t.zahl; t.sorte=id; t.zahl=0; }
   const n=Math.max(0, Math.min(TASCHE-t.zahl, l[id]||0)); if(n){ l[id]-=n; t.zahl+=n; } return n; }
 /* so viele Stück gehen gerade höchstens */
-export const kaufbar = (haus,fach,id) => { const p=FAECHER[fach]?.waren?.[id]?.preis; return p>0 ? Math.max(0, Math.min(HOECHSTENS-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
+export const kaufbar = (haus,fach,id) => { const w=FAECHER[fach]?.waren?.[id], p=w?.preis; return p>0 ? Math.max(0, Math.min((w.einmal?1:HOECHSTENS)-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
 export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl; return true; }
 
 /* ---------- Symbole: 32er Raster, eine Farbe (--tinte), Aussparungen in der Farbe des Kreises dahinter (--loch) ---------- */
@@ -43,6 +55,12 @@ const BILDER = {
   spielzeug:`<circle cx="16" cy="16" r="12.600"/><path class="linie" d="M6.500 7.700c4.800 3.700 6.700 10.400 4.300 19.200M25.500 24.300c-4.800-3.700-6.700-10.400-4.300-19.200" stroke-width="2"/>`,
   pflege:`<path d="M12.800 2.800h6.400v2.900h-6.400zM10.700 7h10.600v2.800H10.700z"/><path d="M10.800 11.200h10.400c2.700 1 4.300 3.300 4.300 6.300v7.700c0 2.200-1.500 3.700-3.700 3.700H10.200c-2.200 0-3.700-1.500-3.700-3.700v-7.700c0-3 1.600-5.300 4.300-6.300z"/><path class="loch" d="M16 14.800c2.300 2.700 3.500 4.600 3.500 6.300a3.500 3.500 0 0 1-7 0c0-1.700 1.200-3.600 3.500-6.300z"/>`,
   deko:`<path d="M8.200 19.300h15.600c.8 0 1.300.7 1.200 1.400l-1.500 6.600c-.2 1-1 1.600-2 1.600h-11c-1 0-1.800-.6-2-1.600L7 20.700c-.1-.7.4-1.400 1.200-1.400z"/><path d="M15 17.800C14.600 9.600 12 4.700 5.300 4.300c-.6 7.300 2.800 11.900 9.700 13.500zM17 17.800c.2-6.200 3.100-10.200 9.900-10.400.3 6.100-3.200 9.900-9.900 10.400z"/>`,
+  seife:`<path d="M13.200 2.600h5.600c.6 0 1 .4 1 1v3.200h-7.600V3.600c0-.6.4-1 1-1z"/><path d="M11 8.300h10c3 1.300 4.700 3.800 4.700 7.100v10.200c0 2.200-1.500 3.700-3.700 3.700H10c-2.200 0-3.700-1.500-3.700-3.700V15.400c0-3.300 1.700-5.800 4.700-7.100z"/>${PFOTE(16,19.600,1.050)}`,
+  hafer:`<path d="M13.200 2.600h5.600c.6 0 1 .4 1 1v3.200h-7.600V3.600c0-.6.4-1 1-1z"/><path d="M11 8.300h10c3 1.300 4.700 3.800 4.700 7.100v10.200c0 2.200-1.500 3.700-3.700 3.700H10c-2.200 0-3.700-1.500-3.700-3.700V15.400c0-3.300 1.700-5.800 4.700-7.100z"/><g class="loch"><path d="M15.300 13.200h1.400v13.200h-1.400z"/><ellipse cx="16" cy="12.900" rx="1.450" ry="2.200"/><ellipse cx="12.900" cy="16.600" rx="1.350" ry="2.300" transform="rotate(-38 12.900 16.600)"/><ellipse cx="19.100" cy="16.600" rx="1.350" ry="2.300" transform="rotate(38 19.100 16.600)"/><ellipse cx="12.900" cy="21.100" rx="1.350" ry="2.300" transform="rotate(-38 12.900 21.100)"/><ellipse cx="19.100" cy="21.100" rx="1.350" ry="2.300" transform="rotate(38 19.100 21.100)"/></g>`,
+  glanz:`<path d="M10.300 2.600h11.400c.7 0 1.200.6 1 1.300l-.8 3.300H10.100l-.8-3.300c-.2-.7.300-1.300 1-1.300z"/><path d="M9.700 8.800h12.600c1.900 3 2.800 6.400 2.800 10.200 0 2.600-.4 5-1.200 7.600-.6 1.800-1.800 2.700-3.700 2.700h-8.400c-1.900 0-3.100-.9-3.700-2.700-.8-2.600-1.200-5-1.200-7.600 0-3.800.9-7.200 2.800-10.200z"/><path class="loch" d="M16 12.300c.7 4.100 2.100 5.600 6 6.500-3.900.9-5.300 2.400-6 6.500-.7-4.100-2.100-5.600-6-6.500 3.900-.9 5.300-2.400 6-6.500z"/>`,
+  buerste:`<g transform="rotate(-38 16 16)"><path d="M1.800 11.200h9.600v4H1.800a2 2 0 0 1 0-4zM12 8.800h15.600c1.600 0 2.800 1.200 2.800 2.800v3.200c0 1.200-.8 2-2 2H12c-1.200 0-2-.8-2-2v-4c0-1.200.8-2 2-2z"/><path d="M12.700 18.400v5M16.300 18.400v5M19.900 18.400v5M23.500 18.400v5M27.100 18.400v5" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/></g>`,
+  weich:`<g transform="rotate(-40 16 16)"><path d="M1.700 14.100h9.600v3.800H1.700a1.900 1.900 0 0 1 0-3.800z"/><ellipse cx="20.500" cy="16" rx="10.300" ry="7.600"/><g class="loch"><circle cx="14.6" cy="16" r="1.150"/><circle cx="18.2" cy="13.6" r="1.150"/><circle cx="18.2" cy="18.4" r="1.150"/><circle cx="21.8" cy="16" r="1.150"/><circle cx="21.8" cy="11.9" r="1.150"/><circle cx="21.8" cy="20.1" r="1.150"/><circle cx="25.4" cy="13.6" r="1.150"/><circle cx="25.4" cy="18.4" r="1.150"/></g></g>`,
+  profi:`<g transform="translate(16.500 16.500) rotate(-45) scale(.86) translate(-16 -15)"><path d="M14 15.400h4v12.200a2 2 0 0 1-4 0z"/><path d="M6.200 3.600h19.600c1.300 0 2.200.9 2.200 2.200V9c0 3.300-2.300 5.300-5.600 5.300H9.600C6.300 14.300 4 12.300 4 9V5.800c0-1.300.9-2.200 2.200-2.200z"/><path d="M7.200 3.900V.200M11.600 3.900V.200M16 3.900V.200M20.400 3.900V.200M24.800 3.900V.200" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round"/><g class="loch"><circle cx="16" cy="9" r="1.700"/><circle cx="10.200" cy="8.600" r="1.100"/><circle cx="21.800" cy="8.600" r="1.100"/></g></g>`,
   schwamm:`<path fill-rule="evenodd" d="M8.300 12.300c2.200-1.800 5-.9 7.700-1 2.700.1 5.500-.8 7.700 1 1.500 1.200 3.600 2 4.300 4 .7 2.200-.6 4.100-.8 6.200-.3 2.700-1.800 4.900-4.700 5.200-2.200.2-4.300-.5-6.500-.5s-4.300.7-6.500.5c-2.900-.3-4.400-2.500-4.700-5.200-.2-2.100-1.500-4-.8-6.200.7-2 2.800-2.800 4.300-4z"/><g class="loch"><ellipse cx="11" cy="17" rx="2.100" ry="1.700"/><ellipse cx="18.300" cy="16" rx="1.500" ry="1.200"/><ellipse cx="15.700" cy="22" rx="1.800" ry="1.500"/><ellipse cx="22.800" cy="20.300" rx="2" ry="1.700"/><circle cx="9.600" cy="22.400" r="1.100"/></g><circle cx="11.200" cy="6.200" r="2.900"/><circle cx="17.700" cy="4.700" r="1.900"/><circle cx="22.200" cy="7.600" r="2.200"/>`,
   brause:`<path d="M5.300 6.300c-.8-.8-.8-1.900 0-2.600 3.700-3.200 9.200-3 12.700.4s3.700 9 .5 12.700c-.7.800-1.800.800-2.600 0z"/><path d="M17.200 6.500c4.300-1.300 9.800.6 10.500 6.300v14.400" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round"/><path d="M6.200 12.200l-2.200 2.200M10.200 16.200l-2.200 2.200M14.200 20.200l-2.200 2.200M5.600 18.200l-1.700 1.700M9.600 22.200l-1.700 1.700" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>`,
   mehr:`<path d="M16 6.500v19M6.500 16h19" fill="none" stroke="currentColor" stroke-width="4.200" stroke-linecap="round"/>`,

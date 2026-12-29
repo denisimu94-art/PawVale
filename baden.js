@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {teil,fertig,rbox,zyl,kugel,ring,dreh,schlauch,zeit} from './bau.js';
 import {WEISS,GOLD,CREME,PFIRSICH} from './werk.js';
 import {lose} from './leckerli.js';
-import {egoFinger} from './ego.js';
+import {egoFinger, wieErSchaut} from './ego.js';
 
 const klemm=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), winkel=a=>Math.atan2(Math.sin(a),Math.cos(a)), glatt=u=>{ u=klemm(u); return u*u*(3-2*u); };
 const BODEN=0.272, HOPP=0.56, SCHRAEG=0.95;      // so hoch steht er in der Wanne · so hoch springt er über den Rand · so schräg steht er zu dir, dann sieht man Gesicht und Flanke
@@ -40,11 +40,8 @@ export function badeModus({kamera, szene, sicht, HUND, tier, fell:F, wanne, zeig
   const finger=egoFinger({sicht, auf:(x,y)=>phase==='da'&&zug!=='wechsel'&&treff(x,y)>=0});
   const meterJePixel=()=>2*sicht.d*Math.tan(kamera.fov*Math.PI/360)/innerHeight, hoechstens=(l,i,v)=>{ if(l[i]<v) l[i]=v; };
 
-  /* Was zum Fortschritt zählt: alles überm Wasser, was man sieht, wenn er schräg zu dir steht. Links und rechts getrennt, damit er sich umdrehen kann */
-  function zaehlen(){ const c=Math.cos(0.6), s=Math.sin(0.6), l=[]; for(let i=0;i<F.N;i++){ const a=i*3, z=F.punkte[i].zone; if(F.gesicht(i)||!/back|hind|chest|tail|ears|head/.test(z)||F.p0[a+1]<(wasser-BODEN)/1.5+0.02) continue; const e=Math.sign(F.p0[a])||1; const kopf=/head|ears/.test(z);      // der Kopf schaut immer zu dir, also zählt an ihm nur, was vorne und oben ist
-      if((kopf?0:F.n0[a]*e*Math.sin(SCHRAEG)*c)+F.n0[a+1]*s+F.n0[a+2]*(kopf?1:Math.cos(SCHRAEG))*c>0.28) l.push([i,Math.abs(F.p0[a])<0.02?0:e]); } return l; }
   const wert=zug_=>zug_==='schwamm' ? i=>Math.min(1,F.schaum[i]/SEIFT.satt) : i=>Math.min(1,F.rein[i]/0.85);
-  function stand(){ const v=wert(zug), g={'0':[0,0],'1':[0,0],'-1':[0,0]}; for(const [i,e] of zaehlt){ g[e][0]+=v(i); g[e][1]++; } const q=e=>g[e][1]?g[e][0]/g[e][1]:1; fort=(g[0][0]+g[1][0]+g[-1][0])/Math.max(1,zaehlt.length); return q; }
+  function stand(){ const r=F.anteile(zaehlt,wert(zug)); fort=r.ganz; return r.seite; }
 
   function seife(k,weg){ F.rundum(k,SEIFT.R,(i,nah)=>{ if(F.p[i*3+1]<wasser) return; hoechstens(F.nass,i,Math.min(1,F.nass[i]+weg*8*nah)); if(!F.gesicht(i)) F.schaum[i]=Math.min(1,F.schaum[i]+weg*SEIFT.je*Math.min(1,nah*1.7)); hoechstens(seif,i,F.schaum[i]); }); F.neu(); }
   function spuele(k,dt){ const a=k*3; F.rundum(k,0.24,(i,nah,unter)=>{ const d=(1-nah)*0.24, war=F.schaum[i]; let v=0; if(d<SPUELT.R) v=SPUELT.je*Math.min(1,(1-d/SPUELT.R)*1.8); else if(unter>0&&d*d-unter*unter<0.0052) v=SPUELT.laeuft; if(!v) return; hoechstens(F.nass,i,Math.min(1,F.nass[i]+dt*v*1.5)); F.schaum[i]=Math.max(0,war-dt*v); hoechstens(F.rein,i,Math.min(seif[i]*1.4,1-F.schaum[i]));
@@ -88,16 +85,13 @@ export function badeModus({kamera, szene, sicht, HUND, tier, fell:F, wanne, zeig
   function schuettelt(stark, weg=true){ F.spritz(stark, phase==='da'?wasser:0); for(let n=0;n<3;n++){ const i=Math.random()*F.N|0, a=i*3; if(F.schaum[i]>0.2) F.wirf(F.p[a],F.p[a+1],F.p[a+2],F.n[a]*1.2,0.8+Math.random()*0.6,F.n[a+2]*1.2,{art:1,g:0.02+Math.random()*0.02,unten:phase==='da'?wasser:0,T:1.3}); } if(weg){ for(let i=0;i<F.N;i++) F.schaum[i]*=0.95; F.neu(); } }
 
   /* wie er dabei aussieht: o für hund.js */
-  function haltung(){ const b=[klemm(winkel(sicht.w-HUND.w),-1.1,1.1),0.42]; if(zug==='wechsel') return {haltung:'steht', schuetteln:Math.sin(Math.PI*klemm(seit/0.8)), froh:0.8, blick:b}; const o={haltung:'steht', froh:0.75, blick:b, hecheln:ruhe>1.2?0.8:0}; if(wohl<=0) return o;
-    if(zone==='gesicht') return {...o, geniesst:1, anlegen:0.7, froh:0.2, blick:[b[0]*0.7,0.10]};      // im Gesicht mag er es nicht so: Augen zu
-    if(tier.petDislikeZones?.includes(zone)) return {...o, anlegen:0.9, froh:0.1, muede:0.3};
-    const s=seite; return {...o, froh:1, lehnt:s*0.35, ...({head:{geniesst:1, blick:[b[0]*0.8,0.30], lehnt:0}, ears:{kipp:s*0.24, geniesst:1}, chest:{blick:[b[0]*0.9,0.55], lehnt:0}, chin:{blick:[b[0]*0.9,0.6], lehnt:0}, back:{geniesst:zug==='schwamm'?1:0}, tail:{blick:[b[0]*0.8,0.2]}}[zone])}; }
+  function haltung(){ const b=[klemm(winkel(sicht.w-HUND.w),-1.1,1.1),0.42]; if(zug==='wechsel') return {haltung:'steht', schuetteln:Math.sin(Math.PI*klemm(seit/0.8)), froh:0.8, blick:b}; const o={haltung:'steht', froh:0.75, blick:b, hecheln:ruhe>1.2?0.8:0}; return wohl>0 ? wieErSchaut(o, zone, seite, tier.petDislikeZones?.includes(zone)) : o; }
 
   const S={runter:finger.runter, zieh:finger.zieh, hoch:finger.hoch, zoom:finger.zoom, schritt, haltung, w:0, platz:null, voll:false,
     /* Wasser läuft, er kommt */
     los(platz){ phase='ein'; S.platz=platz; S.da=S.kurz=ego=false; }, get bereit(){ return phase==='ein'&&S.da&&S.voll; },      // da: sie steht an der Wanne
     /* er ist hineingesprungen */
-    drin(hoehe){ phase='da'; zug='schwamm'; ego=true; wasser=hoehe; S.w=S.platz.w; fort=t=seit=ruhe=wohl=an=plumps=dreht=bisher=still=0; sauber=false; finger.leer(); F.leer(); F.badet=true; seif=new Float32Array(F.N); F.lage(); zaehlt=zaehlen(); kamera.getWorldPosition(ort); for(let i=0;i<F.N;i++) F.nass[i]=F.p[i*3+1]<wasser+0.05?1:F.p[i*3+1]<wasser+0.16?0.35*Math.random():0; platsch(HUND.x,HUND.z,46,1); zeig('schwamm',0); },
+    drin(hoehe){ phase='da'; zug='schwamm'; ego=true; wasser=hoehe; S.w=S.platz.w; fort=t=seit=ruhe=wohl=an=plumps=dreht=bisher=still=0; sauber=false; finger.leer(); F.leer(); F.badet=true; seif=new Float32Array(F.N); F.lage(); zaehlt=F.zaehlen((wasser-BODEN)/1.5+0.02,SCHRAEG); kamera.getWorldPosition(ort); for(let i=0;i<F.N;i++) F.nass[i]=F.p[i*3+1]<wasser+0.05?1:F.p[i*3+1]<wasser+0.16?0.35*Math.random():0; platsch(HUND.x,HUND.z,46,1); zeig('schwamm',0); },
     /* er springt hinaus. ganz: fertig gebadet, sonst hat sie vorher aufgehört */
     raus(ganz){ if(phase!=='da') return; let r=0; for(let i=0;i<F.N;i++) r+=F.rein[i]; phase='raus'; seit=0; S.ganz=ganz; W.g.visible=false; if(ganz){ F.schaum.fill(0); F.rein.fill(1); F.nass.fill(1); } F.neu(); platsch(HUND.x,HUND.z,26,0.8); S.hinaus(ganz, r/F.N); },
     schuettelt, /* fertig geschüttelt */ aus(){ if(phase!=='raus') return; S.zuende(S.ganz); S.weg(); },

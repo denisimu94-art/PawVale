@@ -35,8 +35,8 @@ export async function ladeHund(){
   const licht={value:new THREE.Vector3(-0.35,0.75,0.55).normalize()}, ton={value:new THREE.Color(1,1,1)};
   // Hinter einer Tür ist er nur durch die Öffnung zu sehen: uTorA = Türmitte + halbe Breite, uTorN = Richtung nach draußen + Höhe (0 = keine Tür)
   const offenU={value:0}, rolleU={value:0}, tor={uTorA:{value:new THREE.Vector4()}, uTorN:{value:new THREE.Vector4()}, uDa:{value:1}};
-  // Fell (fell.js): uDreck 0 sauber … 1 sehr schmutzig, uNass 0..1 am ganzen Hund. Das Attribut `pflege` gilt je Ecke: x Schaum, y nass, z schon abgespült
-  const fellU={uDreck:{value:0}, uNass:{value:0}, uLidNass:{value:0}};      // uLidNass: die Augenlider sind ein eigenes Netz
+  // Fell (fell.js): uDreck 0 sauber … 1 sehr schmutzig, uNass 0..1 am ganzen Hund, uGlanz 0..1 gebürstet. Das Attribut `pflege` gilt je Ecke: x Schaum, y nass, z schon sauber, w gebürstet
+  const fellU={uDreck:{value:0}, uNass:{value:0}, uGlanz:{value:0}, uLidNass:{value:0}};      // uLidNass: die Augenlider sind ein eigenes Netz
   const TV='varying vec3 vWe;', TF=`varying vec3 vWe; uniform vec4 uTorA,uTorN; uniform float uDa;
     void torblick(){ if(uDa<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uDa) discard; if(uTorN.w<=0.) return; vec3 n=uTorN.xyz; float d=dot(vWe-uTorA.xyz,n); if(d<=0.) return; float c=dot(cameraPosition-uTorA.xyz,n); if(c>=0.) discard; vec3 p=cameraPosition+(vWe-cameraPosition)*(-c/(d-c))-uTorA.xyz; if(abs(p.x*n.z-p.z*n.x)>uTorA.w||p.y>uTorN.w) discard; }`;
   const RAU=`float hz(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,113.7)))*43758.5); } float ra(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.); return mix(mix(mix(hz(i),hz(i+e.yxx),f.x),mix(hz(i+e.xyx),hz(i+e.yyx),f.x),f.y),mix(mix(hz(i+e.xxy),hz(i+e.yxy),f.x),mix(hz(i+e.xyy),hz(i+1.),f.x),f.y),f.z); }
@@ -45,7 +45,7 @@ export async function ladeHund(){
   mat.onBeforeCompile = s => { s.uniforms.uLicht=licht; s.uniforms.uTon=ton; s.uniforms.uLid=lidW; s.uniforms.uHaut=hautW; Object.assign(s.uniforms,tor,fellU); s.uniforms.uOffen=offenU; s.uniforms.uRolle=rolleU;
     s.vertexShader = s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 farbe,pflege; varying vec4 vFa,vPf; varying vec3 vRu; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; '+TV)
       .replace('#include <project_vertex>','#include <project_vertex>\nvFa=farbe; vPf=pflege; vRu=position; vMaul=position.z; vHals=smoothstep(.13,.18,position.y)*smoothstep(.37,.32,position.y)*smoothstep(-.07,-.03,position.z)*smoothstep(.15,.11,position.z); vNo=transformedNormal; vSi=-mvPosition.xyz; vWe=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa,vPf; varying vec3 vRu; uniform float uDreck,uNass; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; uniform vec3 uLicht; uniform vec3 uTon; uniform float uLid,uOffen,uRolle; uniform vec3 uHaut; '+RAU+TF)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa,vPf; varying vec3 vRu; uniform float uDreck,uNass,uGlanz; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; uniform vec3 uLicht; uniform vec3 uTon; uniform float uLid,uOffen,uRolle; uniform vec3 uHaut; '+RAU+TF)
       .replace('#include <map_fragment>',`torblick();
         #include <map_fragment>
         vec3 nn=normalize(vNo)*(gl_FrontFacing?1.:-1.), si=normalize(vSi); vec3 li=normalize((viewMatrix*vec4(uLicht,0.)).xyz);
@@ -63,6 +63,9 @@ export async function ladeHund(){
         diffuseColor.rgb*=mix(schatt,vec3(1.),eigen*.6)*uTon;
         float nase=(1.-eigen)*smoothstep(.07,.03,hell); diffuseColor.rgb+=nase*pow(max(dot(nn,normalize(li+si)),0.),22.)*vec3(.16,.15,.16);
         diffuseColor.rgb+=(1.-eigen)*(1.-nase)*pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vHals)*smoothstep(.02,.13,hell)*vec3(.10,.085,.06);   // Randlicht, nicht in der Halsfalte: da sah es aus wie ein Kratzer
+        float gl=max(uGlanz,vPf.w)*haar_*(1.-nass);      // gebürstet: etwas satter und ein seidiger Schein, der dem Licht folgt
+        if(gl>.01){ float st=.55*ra(vec3(vRu.xy*210.,vRu.z*34.))+.45*ra(vec3(vRu.xy*95.,vRu.z*14.)), s_=max(dot(nn,normalize(li+si)),0.); diffuseColor.rgb*=1.+gl*vec3(.09,.055,.0);
+          diffuseColor.rgb+=gl*(pow(s_,16.)*(.55+.9*st)*vec3(.23,.195,.135)+pow(s_,5.)*vec3(.06,.045,.02)+pow(1.-abs(dot(nn,si)),2.)*smoothstep(-.1,.7,oben)*(1.-vHals)*vec3(.075,.060,.035)); }
         if(nass>.01) diffuseColor.rgb+=nass*pow(max(dot(normalize(nn+(straehne-.5)*vec3(.5,.7,.3)),normalize(li+si)),0.),26.)*vec3(.24,.23,.215);      // nasses Fell glänzt in Strähnen
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.93,.96)*mix(.72,1.04,l),(1.-eigen)*smoothstep(.12,.60,vPf.x)*.92);      // Schaum, die Blasen darauf macht fell.js
         if(!gl_FrontFacing && bueschel<.5 && (vMaul>.17||vMaul>-.05&&uOffen>.015)) diffuseColor.rgb=vec3(.085,.018,.02)*uTon;`); };
