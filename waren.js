@@ -19,8 +19,13 @@ export const vorrat = (haus,fach,id) => fach==='futter'&&id==='basis' ? Infinity
 export function nimm(haus,fach,id){ if(vorrat(haus,fach,id)<1) return false; if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]--; return true; }
 export function gibZurueck(haus,fach,id){ if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]=vorrat(haus,fach,id)+1; }
 export const HOECHSTENS = 99;
+/* Leckerli-Tasche (Nisi, 29.12.): bis zu TASCHE Stück hat sie dabei, immer nur eine Sorte. Nimmt sie eine andere, kommt der Rest zurück ins Glas */
+export const TASCHE = 10;
+export const dabei = (haus,id) => haus.tasche&&(id===undefined||haus.tasche.sorte===id) ? haus.tasche.zahl : 0;
+export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli; if(t.sorte!==id){ if(t.zahl) l[t.sorte]=(l[t.sorte]||0)+t.zahl; t.sorte=id; t.zahl=0; }
+  const n=Math.max(0, Math.min(TASCHE-t.zahl, l[id]||0)); if(n){ l[id]-=n; t.zahl+=n; } return n; }
 /* so viele Stück gehen gerade höchstens */
-export const kaufbar = (haus,fach,id) => { const p=FAECHER[fach]?.waren?.[id]?.preis; return p>0 ? Math.max(0, Math.min(HOECHSTENS-vorrat(haus,fach,id), Math.floor(haus.muenzen/p))) : 0; };
+export const kaufbar = (haus,fach,id) => { const p=FAECHER[fach]?.waren?.[id]?.preis; return p>0 ? Math.max(0, Math.min(HOECHSTENS-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
 export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl; return true; }
 
 /* ---------- Symbole: 32er Raster, eine Farbe (--tinte), Aussparungen in der Farbe des Kreises dahinter (--loch) ---------- */

@@ -7,23 +7,25 @@ import {PFIRSICH,CREME,HOLZ_H} from './werk.js';
 const klemm=v=>Math.max(0,Math.min(1,v)), glatt=u=>{ u=klemm(u); return u*u*(3-2*u); }, W=k=>Math.abs((Math.sin(k*91.7+3)*43758.5)%1);
 const lose=mal=>{ const g=new THREE.Group(); mal((geo,f,o={})=>teil(g,geo,f,{...o,m:o.m??'matt'})); fertig(); g.traverse(m=>{ m.userData.backen=false; if(m.isMesh){ m.castShadow=true; m.receiveShadow=false; } }); return g; };      // bewegt sich, bekommt also kein festes Raumlicht
 
-/* ---------- Leckerli geben: ins Glas greifen, warten, bis er vor ihr sitzt, hinhalten ---------- */
+/* ---------- Leckerli: am Glas einstecken, überall geben: in die Tasche greifen, warten, bis er vor ihr sitzt, hinhalten ---------- */
 const STUECK={
   keks:t=>{ t(zyl(0.013,0.013,0.050,10), 0xc98d4f, {r:[0,0,Math.PI/2]}); for(const a of [-1,1]) for(const b of [-1,1]) t(kugel(0.016,10,8), 0xc98d4f, {p:[a*0.029,b*0.012,0], s:[1,1,0.8]}); },
   kaese:t=>{ t(rbox(0.042,0.036,0.036,0.006), 0xf2c14e); for(const [x,y,r] of [[-0.009,0.006,0.007],[0.010,-0.006,0.005]]) t(kugel(r,8,6), 0xd9a233, {p:[x,y,0.0165], s:[1,1,0.35]}); },
   lachs:t=>{ t(rbox(0.060,0.018,0.030,0.008), 0xef8f6e); for(const x of [-0.016,0,0.016]) t(rbox(0.003,0.0185,0.029,0.001), 0xf9d2bf, {p:[x,0.0005,0], r:[0,0.35,0]}); },
 };
-const HOLT=0.85, REICHT=0.55, WEG=0.40, GEDULD=25;      // Sekunden · Geduld: kommt er nicht, legt sie es zurück
+const HOLT=0.85, STECKT=0.55, REICHT=0.55, WEG=0.40, GEDULD=25;      // Sekunden · Geduld: kommt er nicht, legt sie es zurück
 
-export function leckerliGeber(){ const da={}, hand=new THREE.Vector3(), soll=new THREE.Vector3(), maul=new THREE.Vector3(), blick=new THREE.Vector3(); let an=null;
+export function leckerliGeber(){ const da={}, hand=new THREE.Vector3(), soll=new THREE.Vector3(), maul=new THREE.Vector3(), blick=new THREE.Vector3(), T=new THREE.Vector3(); let an=null;
   const hole=id=>da[id]??=lose(STUECK[id]);
-  /* glas: Weltpunkt überm Glas · gegessen(): jetzt hat er es · dann(ja): fertig, ja = er hat es bekommen */
-  const L={get an(){ return !!an; }, get gegessen(){ return !!an?.gegessen; }, get nah(){ return an?.phase==='gibt'; }, get holt(){ return an?.phase==='holt'; }, bereit:false,
-    los(id, haus, glas, {seite='R', gegessen, dann}){ L.ab(); L.bereit=false; an={id, haus, glas, seite, isst:gegessen, dann, t:0, phase:'holt', obj:hole(id)}; },
+  const tasche=(wer,q,z)=>{ const s=Math.sin(wer.w), c=Math.cos(wer.w); return z.set(wer.x+s*0.13+c*q*0.12, 0.60, wer.z+c*0.13-s*q*0.12); };      // die Bauchtasche vom Hoodie
+  /* glas: Weltpunkt überm Glas, ohne = aus der Tasche · steckt: nur einstecken, nicht geben · gegessen(): jetzt hat er es · dann(ja): fertig, ja = er hat es bekommen */
+  const L={get an(){ return !!an; }, get gegessen(){ return !!an?.gegessen; }, get nah(){ return an?.phase==='gibt'; }, get holt(){ return an?.phase==='holt'; }, get steckt(){ return !!an?.steckt; }, bereit:false,
+    los(id, haus, glas, {seite='R', steckt=false, gegessen, dann}){ L.ab(); L.bereit=false; an={id, haus, glas, seite, steckt, isst:gegessen, dann, t:0, phase:'holt', obj:hole(id)}; },
     ab(){ if(!an) return; const a=an; an=null; a.obj.removeFromParent(); a.dann?.(!!a.gegessen); },
     schritt(dt, figur, wer, welpe){ if(!an) return null; const a=an, q=a.seite==='R'?-1:1, s=Math.sin(wer.w), c=Math.cos(wer.w); a.t+=dt; let w=1, beugt=0;
       soll.set(wer.x+s*0.20+c*q*0.10, 0.70, wer.z+c*0.20-s*q*0.10);      // so hält sie es, bis er da ist
-      if(a.phase==='holt'){ const u=a.t/HOLT; hand.copy(a.glas).lerp(soll,glatt(u*2-1)); w=glatt(u*2.2); beugt=0.35*w*(1-glatt(u*2-1)); blick.copy(a.glas); if(u>0.5&&!a.obj.parent) a.haus.add(a.obj); if(u>=1){ a.phase='haelt'; a.t=0; } }
+      if(a.phase==='holt'){ const u=a.t/HOLT, von=a.glas??tasche(wer,q,T); hand.copy(von).lerp(soll,glatt(u*2-1)); w=glatt(u*2.2); beugt=(a.glas?0.35:0.10)*w*(1-glatt(u*2-1)); blick.copy(von); if(u>0.5&&!a.obj.parent) a.haus.add(a.obj); if(u>=1){ a.phase=a.steckt?'steckt':'haelt'; a.t=0; } }
+      else if(a.phase==='steckt'){ const u=a.t/STECKT; tasche(wer,q,T); hand.copy(soll).lerp(T,glatt(u*1.4)); w=1-glatt(u*2.5-1.5); blick.copy(T); if(u>0.68) a.obj.removeFromParent(); if(u>=1){ a.gegessen=true; L.ab(); return null; } }
       else { welpe.K.kopf.localToWorld(maul.set(0,-0.018,0.175)); welpe.K.kopf.getWorldPosition(blick);
         if(a.phase==='haelt'){ hand.copy(soll); if(L.bereit&&a.t>0.25){ a.phase='gibt'; a.t=0; } else if(a.t>GEDULD){ L.ab(); return null; } }
         else if(a.phase==='gibt'){ const u=glatt(a.t/REICHT); hand.copy(soll).lerp(maul,u); beugt=0.9*u; if(a.t>=REICHT){ a.phase='weg'; a.t=0; a.gegessen=true; a.obj.removeFromParent(); a.isst?.(); a.letzt=hand.clone(); } }

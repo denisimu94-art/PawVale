@@ -1,6 +1,6 @@
 // Der Spielstand. Haushalt (geteilt) und Hunde (jeder für sich) liegen unter getrennten Schlüsseln.
 // DreamVale wohnt auf derselben Adresse: Schlüssel immer mit pawvale_, nie localStorage.clear().
-import {FUTTER, LECKERLI, HOECHSTENS} from './waren.js';
+import {FUTTER, LECKERLI, HOECHSTENS, TASCHE} from './waren.js';
 export const VERSION = 1;
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -9,6 +9,7 @@ export const klemm = v => Math.max(0, Math.min(1, v));
 const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:100, halterpunkte:0, hundeplaetze:1,
   inventar:{futter:{basis:'immer'}, leckerli:{}, spielzeug:['ball','tau','knochen'], pflege:{}},     // Basis-Futter ist immer gratis
   kleidung:[], deko:[], zimmer:{}, napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
+  tasche:{sorte:'keks', zahl:0},      // Leckerli, die sie dabeihat
   fleck:null, wanne:{wasser:0, schaum:0, laeuft:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
@@ -26,6 +27,7 @@ function fuelle(muster, roh){
 }
 const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI]]) for(const id in waren) if(id!=='basis'&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
+  { const t=h.tasche; if(!LECKERLI[t.sorte]) Object.assign(t,{sorte:'keks',zahl:0}); t.zahl=Math.max(0, Math.min(TASCHE, Math.floor(t.zahl))); }
   if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {

@@ -1,5 +1,5 @@
 // Der Katalog (Shop) und das kleine Menü am Futternapf und am Leckerli-Glas. Was es gibt und was es kostet, steht in waren.js.
-import {FAECHER, HOECHSTENS, vorrat, kaufbar, kaufe, symbol} from './waren.js';
+import {FAECHER, HOECHSTENS, vorrat, dabei, kaufbar, kaufe, symbol} from './waren.js';
 
 const $ = id => document.getElementById(id), MUENZE='<i class="muenze"></i>';
 
@@ -11,7 +11,7 @@ export function katalog({haus, gekauft, auf}){
 
   function male(){ const F=FAECHER[fach]; geld.textContent=haus.muenzen; for(const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.fach===fach);
     kasse.hidden=!!F.bald; if(F.bald){ liste.innerHTML=`<p>${F.name} kommt später in den Katalog.</p>`; return; }
-    liste.innerHTML=Object.entries(F.waren).map(([id,w])=>{ const n=vorrat(haus,fach,id), gratis=!w.preis; return `<button type="button" data-ware="${id}"${gratis?' disabled':''} aria-pressed="${id===wahl}"><i>${symbol(id)}</i><span><b>${w.name}</b><small>${w.text}</small><small class="da">${gratis?'Immer im Vorrat':n?`Vorrat: ${n}`:'Noch nichts im Vorrat'}</small></span><em>${gratis?'gratis':w.preis+MUENZE}</em></button>`; }).join('');
+    liste.innerHTML=Object.entries(F.waren).map(([id,w])=>{ const n=vorrat(haus,fach,id), gratis=!w.preis, mit=fach==='leckerli'?dabei(haus,id):0; return `<button type="button" data-ware="${id}"${gratis?' disabled':''} aria-pressed="${id===wahl}"><i>${symbol(id)}</i><span><b>${w.name}</b><small>${w.text}</small><small class="da">${gratis?'Immer im Vorrat':mit?`Vorrat: ${n}, ${mit} in der Tasche`:n?`Vorrat: ${n}`:'Noch nichts im Vorrat'}</small></span><em>${gratis?'gratis':w.preis+MUENZE}</em></button>`; }).join('');
     const w=F.waren[wahl], m=kaufbar(haus,fach,wahl); zahl=Math.max(1,Math.min(zahl,m)); zahlFeld.textContent=zahl; kasse.querySelector('[data-mal="-1"]').disabled=zahl<=1; kasse.querySelector('[data-mal="1"]').disabled=zahl>=m;
     knopf.disabled=m<1; knopf.innerHTML = m>0 ? `Kaufen <span>${w.preis*zahl}${MUENZE}</span>` : vorrat(haus,fach,wahl)>=HOECHSTENS ? 'Der Vorrat ist voll' : 'Zu wenig Münzen'; }
   function zeige(f,id){ clearTimeout(dankT); fach=f; const W=FAECHER[f].waren; wahl = W?.[id]?.preis ? id : W ? Object.keys(W).find(k=>W[k].preis) : null; zahl=1; male(); }
