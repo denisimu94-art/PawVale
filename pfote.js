@@ -1,5 +1,5 @@
 // Oben links die Münzen, oben rechts die Pfote. Im Pfoten-Menü: dein Hund, seine Zustände, Rufen, Sicherung.
-import {pruefe, tag} from './stand.js';
+import {pruefe, tag, FELL} from './stand.js';
 
 const $ = id => document.getElementById(id);
 const WERTE={tempo:'Tempo', sprungkraft:'Sprungkraft', ausdauer:'Ausdauer', lernfreude:'Lernfreude', gelassenheit:'Gelassenheit'};
@@ -9,6 +9,7 @@ const ZUSTAENDE=[     // Name, Balken (voll = gut), Wort
   ['Durst',   z=>1-z.durst,   z=>stufe(z.durst,['Kein Durst','Normal','Durstig','Sehr durstig'],[0.25,0.55,0.85])],
   ['Energie', z=>z.energie,   (z,h)=>h.schlaf.bis>0?'Schläft':stufe(z.energie,['Erschöpft','Müde','Normal','Ausgeruht'],[0.15,0.45,0.75])],
   ['Magen',   z=>1-z.magen,   z=>stufe(z.magen,['Normal','Etwas flau','Übel'],[0.6,1])],
+  ['Fell',    z=>1-z.fell,    z=>stufe(z.fell,['Sauber','Normal','Schmutzig','Sehr schmutzig'],[FELL.sauber,FELL.schmutzig,FELL.juckt])],
   ['Laune',   z=>z.laune,     z=>Math.round(z.laune*100)+' %'],
   ['Bindung', z=>z.bindung,   z=>Math.round(z.bindung*100)+' %'],
 ];

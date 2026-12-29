@@ -29,19 +29,23 @@ export async function ladeHund(){
     for(let k=0;k<4;k++){ F[o*4+k]=fa[i*4+k]; I[o*4+k]=z[si[i*4+k]]; G[o*4+k]=sw[i*4+k]; } }
   for(let t=0;t<M.t;t++){ const a=ix[t*3],b=ix[t*3+1],c=ix[t*3+2], u=M.t*3+t*3; X[t*3]=a; X[t*3+1]=b; X[t*3+2]=c; X[u]=a+n; X[u+1]=c+n; X[u+2]=b+n; }
   const geo=new THREE.BufferGeometry(), at=(n_,A,k,no_)=>geo.setAttribute(n_,new THREE.BufferAttribute(A,k,no_));
-  at('position',P,3); at('normal',Nn,3,true); at('uv',UV,2,true); at('farbe',F,4,true); at('skinIndex',I,4); at('skinWeight',G,4,true); geo.setIndex(new THREE.BufferAttribute(X,1));
+  at('position',P,3); at('normal',Nn,3,true); at('uv',UV,2,true); at('farbe',F,4,true); at('pflege',new Uint8Array(N2*4),4,true); at('skinIndex',I,4); at('skinWeight',G,4,true); geo.setIndex(new THREE.BufferAttribute(X,1));
 
   /* ---------- Fell-Material: die gemalten Farben bleiben, Licht nur ganz weich obendrauf ---------- */
   const licht={value:new THREE.Vector3(-0.35,0.75,0.55).normalize()}, ton={value:new THREE.Color(1,1,1)};
   // Hinter einer Tür ist er nur durch die Öffnung zu sehen: uTorA = Türmitte + halbe Breite, uTorN = Richtung nach draußen + Höhe (0 = keine Tür)
   const offenU={value:0}, rolleU={value:0}, tor={uTorA:{value:new THREE.Vector4()}, uTorN:{value:new THREE.Vector4()}, uDa:{value:1}};
+  // Fell (fell.js): uDreck 0 sauber … 1 sehr schmutzig, uNass 0..1 am ganzen Hund. Das Attribut `pflege` gilt je Ecke: x Schaum, y nass, z schon abgespült
+  const fellU={uDreck:{value:0}, uNass:{value:0}, uLidNass:{value:0}};      // uLidNass: die Augenlider sind ein eigenes Netz
   const TV='varying vec3 vWe;', TF=`varying vec3 vWe; uniform vec4 uTorA,uTorN; uniform float uDa;
     void torblick(){ if(uDa<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>uDa) discard; if(uTorN.w<=0.) return; vec3 n=uTorN.xyz; float d=dot(vWe-uTorA.xyz,n); if(d<=0.) return; float c=dot(cameraPosition-uTorA.xyz,n); if(c>=0.) discard; vec3 p=cameraPosition+(vWe-cameraPosition)*(-c/(d-c))-uTorA.xyz; if(abs(p.x*n.z-p.z*n.x)>uTorA.w||p.y>uTorN.w) discard; }`;
+  const RAU=`float hz(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,113.7)))*43758.5); } float ra(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.); return mix(mix(mix(hz(i),hz(i+e.yxx),f.x),mix(hz(i+e.xyx),hz(i+e.yyx),f.x),f.y),mix(mix(hz(i+e.xxy),hz(i+e.yxy),f.x),mix(hz(i+e.xyy),hz(i+1.),f.x),f.y),f.z); }
+    `;
   const mat=new THREE.MeshBasicMaterial({map:fell, side:THREE.DoubleSide}), lidW={value:0}, hautW={value:new THREE.Vector3()};
-  mat.onBeforeCompile = s => { s.uniforms.uLicht=licht; s.uniforms.uTon=ton; s.uniforms.uLid=lidW; s.uniforms.uHaut=hautW; Object.assign(s.uniforms,tor); s.uniforms.uOffen=offenU; s.uniforms.uRolle=rolleU;
-    s.vertexShader = s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 farbe; varying vec4 vFa; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; '+TV)
-      .replace('#include <project_vertex>','#include <project_vertex>\nvFa=farbe; vMaul=position.z; vHals=smoothstep(.13,.18,position.y)*smoothstep(.37,.32,position.y)*smoothstep(-.07,-.03,position.z)*smoothstep(.15,.11,position.z); vNo=transformedNormal; vSi=-mvPosition.xyz; vWe=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; uniform vec3 uLicht; uniform vec3 uTon; uniform float uLid,uOffen,uRolle; uniform vec3 uHaut; '+TF)
+  mat.onBeforeCompile = s => { s.uniforms.uLicht=licht; s.uniforms.uTon=ton; s.uniforms.uLid=lidW; s.uniforms.uHaut=hautW; Object.assign(s.uniforms,tor,fellU); s.uniforms.uOffen=offenU; s.uniforms.uRolle=rolleU;
+    s.vertexShader = s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 farbe,pflege; varying vec4 vFa,vPf; varying vec3 vRu; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; '+TV)
+      .replace('#include <project_vertex>','#include <project_vertex>\nvFa=farbe; vPf=pflege; vRu=position; vMaul=position.z; vHals=smoothstep(.13,.18,position.y)*smoothstep(.37,.32,position.y)*smoothstep(-.07,-.03,position.z)*smoothstep(.15,.11,position.z); vNo=transformedNormal; vSi=-mvPosition.xyz; vWe=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vFa,vPf; varying vec3 vRu; uniform float uDreck,uNass; varying vec3 vNo; varying vec3 vSi; varying float vMaul; varying float vHals; uniform vec3 uLicht; uniform vec3 uTon; uniform float uLid,uOffen,uRolle; uniform vec3 uHaut; '+RAU+TF)
       .replace('#include <map_fragment>',`torblick();
         #include <map_fragment>
         vec3 nn=normalize(vNo)*(gl_FrontFacing?1.:-1.), si=normalize(vSi); vec3 li=normalize((viewMatrix*vec4(uLicht,0.)).xyz);
@@ -50,11 +54,17 @@ export async function ladeHund(){
         if(vFa.a>.975&&uOffen<.015) discard;                 // Rachen und Zunge gibt es nur bei offenem Maul, sonst schauen sie in engen Haltungen am Hals raus
         diffuseColor.rgb=mix(diffuseColor.rgb*(1.+bueschel*(vFa.rgb-.5)*1.6), pow(mix(vFa.rgb,uHaut,step(vFa.a,.97)*step(.93,vFa.a)*smoothstep(.3,.95,uLid)),vec3(2.2)), eigen);
         if(uRolle>.01&&eigen<.5){ float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)), schn=smoothstep(.14,.19,vMaul), fell_=smoothstep(.035+.03*schn,.075+.06*schn,lu)*smoothstep(.36,.17,lu)*smoothstep(.23,.20,vMaul); diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*(.33/max(lu,.05)),vec3(.52,.315,.135)*(.88+lu*.8),.78),fell_*uRolle*.88); }
-        float hell=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+        float hell=dot(diffuseColor.rgb,vec3(.3,.6,.1)), haar_=(1.-eigen)*smoothstep(.02,.13,hell), nass=max(uNass,vPf.y)*max(haar_,step(vFa.a,.97)*step(.93,vFa.a)), dreck=uDreck*(1.-vPf.z)*haar_;      // Nase und Maul bleiben, wie sie sind
+        if(dreck>.01){ float n=.65*ra(vRu*26.)+.35*ra(vRu*70.), hoch=mix(-.03,.150,dreck);      // erst stumpf vom Staub, dann Matsch: von den Pfoten die Beine hinauf, am Bauch nur ein paar Spritzer. Der Kopf bleibt frei
+          diffuseColor.rgb=mix(diffuseColor.rgb,hell*vec3(1.10,.86,.60),.34*dreck)*(1.-.10*dreck); float m=smoothstep(.055,-.045,vRu.y-hoch+(n-.5)*.13), sp=smoothstep(.70,.80,ra(vRu*52.+7.+n*2.6))*smoothstep(.45,.9,dreck)*smoothstep(.27,.16,vRu.y+(n-.5)*.1);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.36,.25)*(.80+.45*n),max(m*mix(.55,.86,dreck),sp*.55)); }
+        float straehne=nass>.01?ra(vec3(vRu.xy*105.,vRu.z*24.)):.5; diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.58,.50)*(.84+.32*straehne),nass);
         vec3 schatt=mix(vec3(.80,.71,.64),vec3(1.05,1.04,1.02),smoothstep(.12,.82,l)); schatt*=mix(.90,1.03,smoothstep(-.9,.5,oben));
         diffuseColor.rgb*=mix(schatt,vec3(1.),eigen*.6)*uTon;
         float nase=(1.-eigen)*smoothstep(.07,.03,hell); diffuseColor.rgb+=nase*pow(max(dot(nn,normalize(li+si)),0.),22.)*vec3(.16,.15,.16);
         diffuseColor.rgb+=(1.-eigen)*(1.-nase)*pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vHals)*smoothstep(.02,.13,hell)*vec3(.10,.085,.06);   // Randlicht, nicht in der Halsfalte: da sah es aus wie ein Kratzer
+        if(nass>.01) diffuseColor.rgb+=nass*pow(max(dot(normalize(nn+(straehne-.5)*vec3(.5,.7,.3)),normalize(li+si)),0.),26.)*vec3(.24,.23,.215);      // nasses Fell glänzt in Strähnen
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.93,.96)*mix(.72,1.04,l),(1.-eigen)*smoothstep(.12,.60,vPf.x)*.92);      // Schaum, die Blasen darauf macht fell.js
         if(!gl_FrontFacing && bueschel<.5 && (vMaul>.17||vMaul>-.05&&uOffen>.015)) diffuseColor.rgb=vec3(.085,.018,.02)*uTon;`); };
   const netz=new THREE.SkinnedMesh(geo,mat); netz.castShadow=true; netz.frustumCulled=false; netz.name='fell';
   const hund=new THREE.Group(); hund.name='welpe'; hund.add(K.becken,netz); hund.updateMatrixWorld(true);
@@ -68,10 +78,10 @@ export async function ladeHund(){
     for(let r=0;r<R;r++) for(let k=0;k<S;k++){ const a=o+r*S+k,b=o+r*S+(k+1)%S,c=a+S,d=b+S; s>0?eX.push(a,c,b,b,c,d):eX.push(a,b,c,b,d,c); } }
   const eg=new THREE.BufferGeometry(); eg.setAttribute('position',new THREE.Float32BufferAttribute(eP,3)); eg.setAttribute('normal',new THREE.Float32BufferAttribute(eN,3)); eg.setAttribute('aA',new THREE.Float32BufferAttribute(eA,2)); eg.setAttribute('aS',new THREE.Float32BufferAttribute(eS,1)); eg.setIndex(eX);
   hautW.value.set(...A.lid);
-  const eu={uBlick:{value:new THREE.Vector2()}, uLid:lidW, uUnten:{value:0}, uHaut:{value:new THREE.Vector3(...A.lid)}, uTon:ton, uOffen:offenU, uRolle:rolleU, ...tor};
+  const eu={uBlick:{value:new THREE.Vector2()}, uLid:lidW, uUnten:{value:0}, uHaut:{value:new THREE.Vector3(...A.lid)}, uTon:ton, uOffen:offenU, uRolle:rolleU, uLidNass:fellU.uLidNass, ...tor};
   const auge=new THREE.Mesh(eg,new THREE.ShaderMaterial({uniforms:eu, vertexShader:TV+`attribute vec2 aA; attribute float aS; varying vec2 vA; varying float vS; varying vec3 vN; varying vec3 vV;
       void main(){ vA=aA; vS=aS; vN=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.); vV=-m.xyz; vWe=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*m; }`,
-    fragmentShader:TF+`varying vec2 vA; varying float vS; varying vec3 vN; varying vec3 vV; uniform vec2 uBlick; uniform float uLid,uUnten; uniform vec3 uHaut,uTon;
+    fragmentShader:TF+`varying vec2 vA; varying float vS; varying vec3 vN; varying vec3 vV; uniform vec2 uBlick; uniform float uLid,uUnten,uLidNass; uniform vec3 uHaut,uTon;
       float st(float a,float b,float x){return smoothstep(a,b,x);}
       void main(){ torblick(); float e=max(fwidth(vA.x)+fwidth(vA.y),.05)*.8; vec2 g=vec2(uBlick.x*vS,uBlick.y); vec2 q=vA-vec2(-1.3,-.5)-g; float r=length(q), w=atan(q.y,q.x);
         vec3 weiss=mix(vec3(.80,.73,.68),vec3(.95,.90,.86),st(13.,4.,length(vA-vec2(8.,-4.)))); 
@@ -86,7 +96,7 @@ export async function ladeHund(){
         // Lider: Oberlid kommt von oben, Unterlid schiebt beim Freuen etwas hoch
         float bogen=vA.x*vA.x*.012, kante=mix(19.5,-9.5,uLid)-bogen*mix(1.,-.9,uLid), dicht=st(.72,.98,uLid), ku=mix(mix(-19.,-8.,uUnten)+bogen*.6,kante,dicht);   // schläft er, treffen sich die Lider
         float woelb=st(17.,2.,length((vA-vec2(0.,kante+9.))/vec2(1.25,1.))), haar=.5+.5*sin(vA.x*2.3+sin(vA.y*.9+vA.x*.6)*1.4);
-        vec3 haut=uHaut*mix(.98,1.17,woelb)*mix(1.,.93,st(9.,20.,vA.y-kante))*(.985+.03*haar); haut*=mix(1.,1.13,step(vA.y,kante)); float zu=max(st(kante-e,kante+e,vA.y),st(ku+e,ku-e,vA.y));
+        vec3 haut=uHaut*mix(.98,1.17,woelb)*mix(1.,.93,st(9.,20.,vA.y-kante))*(.985+.03*haar); haut*=mix(1.,1.13,step(vA.y,kante))*mix(vec3(1.),vec3(.83,.78,.73),uLidNass); float zu=max(st(kante-e,kante+e,vA.y),st(ku+e,ku-e,vA.y));
         c=mix(c,haut,zu); float wimper=max(st(1.1+uLid*.6,.4,abs(vA.y-kante))*step(.02,uLid),st(.8,.2,abs(vA.y-ku))*step(.05,uUnten)); c=mix(c,vec3(.10,.055,.04),wimper*.95);
         gl_FragColor=vec4(pow(c,vec3(2.2))*uTon,1.); 
         #include <colorspace_fragment>
@@ -98,7 +108,7 @@ export async function ladeHund(){
   fl.material.onBeforeCompile = s => { Object.assign(s.uniforms,tor); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+TV).replace('#include <project_vertex>','#include <project_vertex>\nvWe=(modelMatrix*vec4(transformed,1.)).xyz;'); s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+TF).replace('#include <map_fragment>','torblick();\n#include <map_fragment>\nif(uTorN.w>0.&&dot(vWe-uTorA.xyz,uTorN.xyz)>0.) diffuseColor.a=min(.8,diffuseColor.a*1.7);'); };
   netz.renderOrder=auge.renderOrder=2;                      // nach dem Blick durch die Tür malen
   const bw=bewegung(K,eu), bewege=(dt,o)=>{ bw(dt,o); const l=o?.luft||0; fl.visible=l<0.05; const liegt=o?.haltung==='schlaeft'||o?.haltung==='liegt'; fl.position.y=(hund.position.y>0.05?0.016:0.0025)+(o?.bodenHoch||0)+(o?.sinkt||0)/1.5; fl.position.x+=((o?.haltung==='schlaeft'?-(o.seite||1)*0.065:0)-fl.position.x)*Math.min(1,dt*3); fl.material.opacity+=((liegt?1.55:1)-fl.material.opacity)*Math.min(1,dt*3); const seit=o?.haltung==='schlaeft', g=fl.scale.x+((seit?1.95:liegt?1.45:1)-fl.scale.x)*Math.min(1,dt*3); fl.scale.set(g,1+(g-1)*0.36,1); }; bewege.sofort=bw.sofort;
-  return {objekt:hund, netz, K, augen:eu, licht, ton, schatten:fl, tor, bewege};
+  return {objekt:hund, netz, K, augen:eu, licht, ton, schatten:fl, tor, fell:fellU, bewege};
 }
 
 /* ====================== Bewegung ======================

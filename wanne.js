@@ -1,10 +1,10 @@
 // Das Wasser in der Badewanne: läuft aus dem Hahn ein, steht mit Lichtnetz und Spiegelung da und muss wieder abgelassen werden.
-// Schaum gibt es nur beim Baden (Paket 6): fuelle() lässt ein, schaum(0..1) macht Blasen, ab() zieht den Stöpsel. Der Zustand z liegt im Spielstand (haus.wanne).
+// Schaum gibt es nur beim Baden (baden.js): fuelle() lässt ein, schaum(0..1) macht Blasen, ab() zieht den Stöpsel. Der Zustand z liegt im Spielstand (haus.wanne).
 import * as THREE from 'three';
 import {zeit, rbox, zyl, kugel, ring, fertig} from './bau.js';
 import {baueIn, ente, GOLD} from './werk.js';
 
-const SX=1.72, SZ=0.86, UNTEN=0.254, OBEN=0.575, EIN=9, AUS=8;                 // Maße der Wanne wie in bad.js · Wasserstand leer und voll · Sekunden zum Füllen und Leeren
+const SX=1.72, SZ=0.86, UNTEN=0.254, OBEN=0.575, EIN=9, AUS=8, BADEN=0.62;      // Maße der Wanne wie in bad.js · Wasserstand leer und voll · Sekunden zum Füllen und Leeren · so voll läuft sie zum Baden, dann steht er bis zum Bauch im Wasser
 const INNEN=[[0,0.25],[0.28,0.255],[0.39,0.30],[0.455,0.45],[0.50,0.64]];      // Innenform: Radius (vor dem Strecken), Höhe
 const radius=y=>{ for(let i=1;i<INNEN.length;i++){ const [r0,y0]=INNEN[i-1], [r1,y1]=INNEN[i]; if(y<=y1) return r0+(r1-r0)*Math.max(0,(y-y0)/(y1-y0)); } return 0.5; };
 const HAHN=new THREE.Vector3(-0.862,0.905,-0.031), V0=new THREE.Vector3(0.94,-1.25,0.31).multiplyScalar(0.98), ABFLUSS=new THREE.Vector2(-0.20,0.02);
@@ -13,12 +13,13 @@ const flug=(t,v=new THREE.Vector3())=>v.set(HAHN.x+V0.x*t, HAHN.y+V0.y*t-4.9*t*t
 const RAUSCH=`float hz(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); }`;
 const VS=`varying vec3 vP,vC,vW; varying vec2 vU; uniform float uY; uniform vec2 uR;
   void main(){ vU=position.xz; vP=vec3(position.x*uR.x,uY,position.z*uR.y); vC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz; vec4 w=modelMatrix*vec4(vP,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const FS=`varying vec3 vP,vC,vW; varying vec2 vU; uniform mat4 modelMatrix; uniform float uZeit,uY,uEin,uSog; uniform vec2 uEinP,uEnteP,uAb; uniform vec4 uFa[6],uFb[6]; ${RAUSCH}
+const FS=`varying vec3 vP,vC,vW; varying vec2 vU; uniform mat4 modelMatrix; uniform float uZeit,uY,uEin,uSog; uniform vec2 uEinP,uEnteP,uAb; uniform vec3 uWelle; uniform vec4 uFa[6],uFb[6]; ${RAUSCH}
   const vec2 S=vec2(${SX.toFixed(2)},${SZ.toFixed(2)});
   float boden(vec2 p){ float q=length(p/S); return q<.28?mix(.25,.255,q/.28):q<.39?mix(.255,.30,(q-.28)/.11):q<.455?mix(.30,.45,(q-.39)/.065):mix(.45,.64,(q-.455)/.045); }
   float hoehe(vec2 p){ float t=uZeit, h=sin(p.x*7.+p.y*3.+t*.9)*.34+sin(p.x*-4.+p.y*11.+t*1.2)*.28+sin(p.x*13.-p.y*9.-t*1.6)*.15+sin(p.x*23.+p.y*19.+t*2.2)*.05; h*=1.+uEin*.7+uSog*.5;
     float d=length(p-uEinP); h+=uEin*(sin(d*44.-t*12.)*exp(-d*3.6)*.42+sin(d*73.-t*18.+p.y*11.)*exp(-d*6.)*.26);
     d=length(p-uEnteP); h+=sin(d*56.-t*3.4)*exp(-d*10.)*.16*smoothstep(.06,.12,d);
+    d=max(0.,length(p-uWelle.xy)-.10); h+=uWelle.z*(sin(d*40.-t*9.)*exp(-d*3.2)*.55+sin(d*67.-t*13.+p.x*9.)*exp(-d*5.)*.25);
     d=length(p-uAb); h+=uSog*(sin(atan(p.y-uAb.y,p.x-uAb.x)*2.+log(d+.01)*7.+t*8.)*exp(-d*6.)*.9-3.*exp(-d*d*520.)); return h*.0062; }
   // Lichtnetz: helle Linien zwischen wandernden Zellen, zwei Lagen übereinander
   float zellen(vec2 p){ vec2 i=floor(p), f=fract(p); float a=9., b=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), o=vec2(hz(i+g),hz(i+g+17.3)); o=.5+.42*sin(uZeit*.75+6.283*o); float d=length(g+o-f); if(d<a){ b=a; a=d; } else b=min(b,d); } return b-a; }
@@ -45,7 +46,7 @@ const TROPFEN_V=`attribute vec4 s; uniform float uZeit,uEin,uY; uniform vec2 uEi
 const misch={transparent:true, depthWrite:false, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor};
 
 export function wanneEinbauen(G){
-  const u={uZeit:zeit, uY:{value:UNTEN}, uR:{value:new THREE.Vector2()}, uEin:{value:0}, uSog:{value:0}, uEinP:{value:new THREE.Vector2()}, uEnteP:{value:new THREE.Vector2(9,9)}, uAb:{value:ABFLUSS}, uKopf:{value:0}, uFuss:{value:0},
+  const u={uZeit:zeit, uY:{value:UNTEN}, uR:{value:new THREE.Vector2()}, uEin:{value:0}, uSog:{value:0}, uEinP:{value:new THREE.Vector2()}, uEnteP:{value:new THREE.Vector2(9,9)}, uWelle:{value:new THREE.Vector3(0,0,0)}, uAb:{value:ABFLUSS}, uKopf:{value:0}, uFuss:{value:0},
     uFa:{value:Array.from({length:6},()=>new THREE.Vector4())}, uFb:{value:Array.from({length:6},()=>new THREE.Vector4())}};
   const alles=new THREE.Group(), entchen=new THREE.Group(), stoepsel=new THREE.Group(); G.add(alles,entchen,stoepsel);
   baueIn(entchen,()=>ente(0,0,0,0,0.62)); baueIn(stoepsel,t=>{ t(zyl(0.038,0.034,0.008,24),GOLD,{p:[0,0.006,0],m:'glanz'}); t(kugel(0.010,10,8),GOLD,{p:[0,0.013,0],s:[1,0.6,1],m:'glanz'}); t(zyl(0.007,0.007,0.03,8),GOLD,{p:[0,-0.012,0],m:'glanz'}); }); fertig();
@@ -58,15 +59,17 @@ export function wanneEinbauen(G){
   const tropfen=new THREE.Points(tg,new THREE.ShaderMaterial({uniforms:u,...misch,vertexShader:TROPFEN_V,fragmentShader:'varying float a; void main(){ float d=length(gl_PointCoord-.5); float k=a*smoothstep(.5,.32,d); gl_FragColor=vec4(vec3(.93,.98,1.)*k*.9,k*.8); }'})); tropfen.renderOrder=1.7;
   // Schaum: weiße Blasen, die nacheinander wachsen und mit dem Wasser steigen und sinken
   const zahl=260, blasen=Array.from({length:zahl},(_,i)=>{ const w=k=>Math.abs((Math.sin(i*k+1.3)*43758.5)%1), H=15, c=i%H, ca=c*2.39996+0.6, cr=Math.sqrt((c+0.4)/H)*0.86, d=Math.sqrt(w(12.9))*0.25, a=w(37.7)*6.283, nah=1-d/0.25;      // in Haufen, innen groß und hoch, außen klein
-    let x=Math.cos(ca)*cr+Math.cos(a)*d*0.62, z=Math.sin(ca)*cr+Math.sin(a)*d*1.15; const l=Math.hypot(x,z); if(l>0.93){ x*=0.93/l; z*=0.93/l; } return {x, z, g:0.013+0.047*nah*(0.45+0.55*w(51.3))+0.012*w(23.1), h:nah*w(78.2), ab:(0.12+0.88*w(63.7))*(0.4+0.6*cr), p:a}; });
-  const schaum=new THREE.InstancedMesh(kugel(1,10,7),new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.42,emissive:0xdfeef2,emissiveIntensity:0.10}),zahl), M=new THREE.Matrix4(); schaum.receiveShadow=true;
+    let x=Math.cos(ca)*cr+Math.cos(a)*d*0.62, z=Math.sin(ca)*cr+Math.sin(a)*d*1.15; const l=Math.hypot(x,z); if(l>0.93){ x*=0.93/l; z*=0.93/l; } return {x, z, g:0.013+0.034*nah*(0.45+0.55*w(51.3))+0.012*w(23.1), h:nah*w(78.2), ab:(0.12+0.88*w(63.7))*(0.4+0.6*cr), p:a}; });
+  const schaum=new THREE.InstancedMesh(kugel(1,14,10),new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.42,emissive:0xdfeef2,emissiveIntensity:0.10}),zahl), M=new THREE.Matrix4(); schaum.receiveShadow=true;
   for(const m of [wasser,strahl,tropfen,schaum]){ m.frustumCulled=false; m.visible=false; m.userData.fleck=true; alles.add(m); }       // fleck: zählt beim Antippen und im Lagerbild nicht mit
 
-  let z={wasser:0, schaum:0, laeuft:0}, fliesst=0, sog=0, blase=0, t=0;
-  const w={get z(){ return z; }, set z(v){ z=v; blase=z.schaum; }, fuelle(){ z.laeuft=1; }, ab(){ if(z.wasser>0) z.laeuft=-1; }, schaum(v){ z.schaum=v; }, get leer(){ return z.wasser<=0; },
+  let z={wasser:0, schaum:0, laeuft:0, benutzt:0}, fliesst=0, sog=0, blase=0, t=0;
+  const w={get z(){ return z; }, set z(v){ z=v; blase=z.schaum; }, fuelle(){ if(z.wasser<BADEN) z.laeuft=1; }, get voll(){ return z.wasser>=BADEN&&z.laeuft===0; }, get hoehe(){ return u.uY.value; },
+    /* x,z in der Welt: hier bewegt sich etwas im Wasser (der Hund), die Wellen werden von selbst ruhiger */
+    welle(x,z_,stark){ const p=G.worldToLocal(new THREE.Vector3(x,0,z_)); u.uWelle.value.set(p.x,p.z,Math.max(u.uWelle.value.z,stark*1.7)); }, ab(){ if(z.wasser>0) z.laeuft=-1; }, schaum(v){ z.schaum=v; }, get leer(){ return z.wasser<=0; },
     /* fenster: fensterLicht des Zimmers, für die Spiegelung */
-    schritt(dt, fenster=[]){ t+=dt;
-      if(z.laeuft>0){ z.wasser=Math.min(1,z.wasser+dt/EIN*(fliesst>0.9?1:0)); if(z.wasser>=1) z.laeuft=0; } else if(z.laeuft<0){ z.wasser=Math.max(0,z.wasser-dt/AUS); if(z.wasser<0.12) z.schaum=Math.max(0,z.schaum-dt*0.6); if(z.wasser<=0){ z.laeuft=0; z.schaum=0; } }
+    schritt(dt, fenster=[]){ t+=dt; u.uWelle.value.z*=Math.exp(-dt*0.9);
+      if(z.laeuft>0){ z.wasser=Math.min(BADEN,z.wasser+dt/EIN*(fliesst>0.9?1:0)); if(z.wasser>=BADEN) z.laeuft=0; } else if(z.laeuft<0){ z.wasser=Math.max(0,z.wasser-dt/AUS); if(z.wasser<0.12) z.schaum=Math.max(0,z.schaum-dt*0.6); if(z.wasser<=0){ z.laeuft=0; z.schaum=0; z.benutzt=0; } }
       fliesst = z.laeuft>0 ? Math.min(1,fliesst+dt/0.35) : fliesst>=1||u.uFuss.value>0 ? fliesst : 0;      // der Strahl fällt erst herunter und reißt am Ende oben ab
       if(z.laeuft>0){ u.uFuss.value=0; u.uKopf.value=fliesst; } else if(fliesst>0){ u.uFuss.value+=dt/0.35; if(u.uFuss.value>1){ fliesst=0; u.uFuss.value=0; u.uKopf.value=0; } }
       sog+=((z.laeuft<0?Math.min(1,(1-z.wasser)*2.2+0.15)*Math.min(1,z.wasser*8):0)-sog)*Math.min(1,dt*4); blase+=(z.schaum-blase)*Math.min(1,dt*1.6);

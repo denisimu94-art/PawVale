@@ -5,7 +5,7 @@ import {teil,fertig,rbox,zyl,kugel,schlauch} from './bau.js';
 import {PFIRSICH,CREME,HOLZ_H} from './werk.js';
 
 const klemm=v=>Math.max(0,Math.min(1,v)), glatt=u=>{ u=klemm(u); return u*u*(3-2*u); }, W=k=>Math.abs((Math.sin(k*91.7+3)*43758.5)%1);
-const lose=mal=>{ const g=new THREE.Group(); mal((geo,f,o={})=>teil(g,geo,f,{...o,m:o.m??'matt'})); fertig(); g.traverse(m=>{ m.userData.backen=false; if(m.isMesh){ m.castShadow=true; m.receiveShadow=false; } }); return g; };      // bewegt sich, bekommt also kein festes Raumlicht
+export const lose=mal=>{ const g=new THREE.Group(); mal((geo,f,o={})=>teil(g,geo,f,{...o,m:o.m??'matt'})); fertig(); g.traverse(m=>{ m.userData.backen=false; if(m.isMesh){ m.castShadow=true; m.receiveShadow=false; } }); return g; };      // bewegt sich, bekommt also kein festes Raumlicht
 
 /* ---------- Leckerli: am Glas einstecken, überall geben: in die Tasche greifen, warten, bis er vor ihr sitzt, hinhalten ---------- */
 const STUECK={

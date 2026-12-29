@@ -10,7 +10,7 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
   inventar:{futter:{basis:'immer'}, leckerli:{}, spielzeug:['ball','tau','knochen'], pflege:{}},     // Basis-Futter ist immer gratis
   kleidung:[], deko:[], zimmer:{}, napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
   tasche:{sorte:'keks', zahl:0},      // Leckerli, die sie dabeihat
-  fleck:null, wanne:{wasser:0, schaum:0, laeuft:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab
+  fleck:null, wanne:{wasser:0, schaum:0, laeuft:0, benutzt:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab · benutzt: darin wurde schon gebadet, jetzt kann man es nur noch ablassen
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
@@ -39,7 +39,7 @@ const hundeAus = roh => {
 
 /* Bindung wächst langsam (Nisi, 28.12.: nichts zu leicht, das Spiel soll lange Spaß machen). Jede Beschäftigung zählt am Tag nur bis zu ihrer Grenze, alles zusammen nur bis `ganz`,
    und je mehr Bindung schon da ist, desto zäher geht es. Von 10 auf 100 % dauert es so mindestens vier Wochen, auch wenn man jeden Tag alles ausschöpft. */
-export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004};
+export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004, baden:0.008};
 export function binde(hund, was, wert){ const h=hund.heute; if(h.tag!==tag()){ h.tag=tag(); h.bindung={}; }
   const war=k=>Number(h.bindung[k])||0, summe=Object.keys(h.bindung).reduce((s,k)=>s+war(k),0), zaehlt=Math.max(0, Math.min(wert, (BINDUNG[was]||0)-war(was), BINDUNG.ganz-summe));
   h.bindung[was]=war(was)+zaehlt; const plus=zaehlt*(1-0.6*hund.zustand.bindung); hund.zustand.bindung=klemm(hund.zustand.bindung+plus); return plus; }
@@ -49,16 +49,34 @@ export const hatGenug = hund => schmusesatt(hund)>0.501;
 export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5); hund.schmuse.am=Date.now(); }
 
 /* Hunger und Durst je Stunde: solange gespielt wird und solange die App zu ist. Gutes Futter hält länger satt (`satt` in waren.js). Satt nach dem Fressen ist er bei 0, ab 0.55 „hungrig“, ab 0.9 geht er sicher selbst. */
-export const ZEHRT = {spiel:{hunger:0.24, durst:0.36}, weg:{hunger:0.08, durst:0.12}};
+export const ZEHRT = {spiel:{hunger:0.24, durst:0.36, fell:0.10}, weg:{hunger:0.08, durst:0.12, fell:0.02}};
 export const letztesMahl = hund => FUTTER[hund.mahl]??FUTTER.basis;
-export const launeZiel = z => z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer
-export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); if(z.magen<1) z.magen=klemm(z.magen-h*MAGEN.ruhe); }
+export const launeZiel = z => z.fell>=FELL.juckt ? 0.2 : z.fell>=FELL.schmutzig ? 0.3 : z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer, schmutzig am tiefsten
+export function zehrt(hund, sek, wann='spiel'){ const z=hund.zustand, h=Math.max(0, sek/3600)||0; z.hunger=klemm(z.hunger+h*ZEHRT[wann].hunger*letztesMahl(hund).satt); z.durst=klemm(z.durst+h*ZEHRT[wann].durst); if(z.magen<1) z.magen=klemm(z.magen-h*MAGEN.ruhe); staubt(hund, h, wann); }
 /* Zeit, in der die App zu war: er ruht sich aus, Hunger und Durst wachsen sanft, höchstens bis „hungrig“ und „durstig“ */
 export function vergeht(hund, sek){
   const z=hund.zustand, h=Math.max(0, sek/3600)||0, hu=z.hunger, du=z.durst; zehrt(hund, sek, 'weg'); z.hunger=Math.max(hu, Math.min(0.7, z.hunger)); z.durst=Math.max(du, Math.min(0.7, z.durst));
   if(!schlaeft(hund)) z.energie=klemm(z.energie+h*0.6); else if(Date.now()>hund.schlaf.bis+2*MIN) wachAuf(hund);      // längst ausgeschlafen
-  z.laune+=(launeZiel(z)-z.laune)*Math.min(1,h/24);
+  z.laune+=(launeZiel(z)-z.laune)*(launeDauer(z)<1800 ? 1-Math.exp(-h*3600/LAUNE.sinkt) : Math.min(1,h/24));
 }
+
+/* ---------- Fell: 0 = frisch gewaschen, 1 = sehr schmutzig ----------
+   Zu Hause staubt es langsam ein (`ZEHRT`, echte Stunden), auch wenn die App zu ist, und nie weiter als bis `zuhause`. Draußen wird er richtig schmutzig: schmutzig(hund,'spaziergang') und so weiter.
+   Nach jedem Spaziergang ist er deutlich schmutzig, davon sinkt die Laune in ein paar Minuten, und mit schlechter Laune geht er nicht wieder raus (Nisi, 29.12.): keineLust(). Danach `pruefen.py baden` rechnen lassen. */
+export const FELL = {zuhause:0.6, sauber:0.25, schmutzig:0.5, juckt:0.8};      // ab sauber „Normal“, ab schmutzig „Schmutzig“, ab juckt „Sehr schmutzig“
+export const SCHMUTZ = {spaziergang:0.65, pfuetze:0.12, frisbee:0.35, agility:0.30};      // einmal davon, die Pfütze zählt zum Spaziergang dazu
+const dreckig = z => z.fell>=FELL.schmutzig;
+const staubt = (hund, h, wann) => { const z=hund.zustand; if(z.fell<FELL.zuhause) z.fell=Math.min(FELL.zuhause, z.fell+h*ZEHRT[wann].fell); };
+export function schmutzig(hund, was, mal=1){ hund.zustand.fell=klemm(hund.zustand.fell+(SCHMUTZ[was]||0)*mal); }
+/* Warum er gerade nicht raus will, '' = er kommt mit. Für den Spaziergang (Paket 8); die halbe Stunde Pause danach kommt dort noch dazu */
+export const LAUNE = {schlecht:0.4, dreck:0.38, sinkt:600};      // unter `schlecht` hat er keine Lust · schmutzig kommt sie durch Streicheln und Leckerli nicht über `dreck` · sinkt: in so vielen Sekunden zieht sie der Schmutz herunter
+export const keineLust = hund => { const z=hund.zustand; return schlaeft(hund)?'schläft tief':z.magen>=1?'ist schlecht':z.hunger>0.85?'hat zu großen Hunger':z.durst>0.85?'hat zu großen Durst':z.energie<0.15?'ist zu müde':z.laune<LAUNE.schlecht?(dreckig(z)?'fühlt sich schmutzig nicht wohl und mag nicht raus':'hat gerade keine Lust'):''; };
+/* so viel zählt gute Laune gerade: je besser sie schon ist, desto weniger, und schmutzig fast nichts */
+export const zaeh = z => dreckig(z) ? Math.max(0, Math.min(0.4, (LAUNE.dreck-z.laune)*4)) : Math.min(1,1.3-z.laune);
+export const launeDauer = z => dreckig(z)&&z.laune>launeZiel(z) ? LAUNE.sinkt : 1800;      // so schnell pendelt sie sich ein, solange gespielt wird
+export const badLohn = fell => klemm(fell/FELL.schmutzig);      // Laune und Bindung gibt es nur, soweit er es nötig hatte: ein sauberer Hund bringt nichts
+/* anteil: wie viel schon abgespült ist. Ganz fertig gibt es dazu gute Laune, abgebrochen ist er nur ein Stück sauberer */
+export function gebadet(hund, anteil, fertig, freut){ const z=hund.zustand, l=badLohn(z.fell); z.fell=fertig?0:z.fell*(1-klemm(anteil)); if(fertig) freut(0.20*l, 'baden', BINDUNG.baden*l); return fertig?l:0; }
 
 /* ---------- Leckerli: jedes füllt den Magen, er leert sich langsam. Ab `flau` merkt man es ihm an, ab `uebel` steht der Magen auf 1 und bleibt da, bis der Fleck weggewischt ist ---------- */
 export const MAGEN = {flau:0.6, uebel:0.95, ruhe:0.5, danach:0.5};      // ruhe: so viel beruhigt er sich je Stunde · danach: so voll ist er nach dem Wegwischen noch
