@@ -8,9 +8,9 @@ export const FUTTER = {
 };
 /* laune, bindung: beim ersten; je voller der Magen, desto weniger · magen: so sehr füllt es ihn. Ab 0.95 wird ihm schlecht (MAGEN in stand.js): 5 Kekse, 4 Käsewürfel oder 7 Lachshappen kurz hintereinander */
 export const LECKERLI = {
-  keks:  {name:'Hundekeks',   text:'Knusprig und einfach',            preis:2, laune:0.04, bindung:0.0008, magen:0.22},
-  kaese: {name:'Käsewürfel',  text:'Die Freude ist größer',           preis:4, laune:0.07, bindung:0.0014, magen:0.25},
-  lachs: {name:'Lachshappen', text:'Das Beste, leicht für den Magen', preis:6, laune:0.10, bindung:0.0020, magen:0.15},
+  keks:  {name:'Hundekeks',   text:'Knusprig und einfach',            preis:2, laune:0.04, bindung:0.0008, magen:0.22, lernt:2.2},
+  kaese: {name:'Käsewürfel',  text:'Die Freude ist größer',           preis:4, laune:0.07, bindung:0.0014, magen:0.25, lernt:2.6},
+  lachs: {name:'Lachshappen', text:'Das Beste, leicht für den Magen', preis:6, laune:0.10, bindung:0.0020, magen:0.15, lernt:3.2},
 };
 /* Pflege: Shampoo reicht je Stück für ein Bad, Bürsten kauft man einmal (`einmal`). Die einfachen hat man immer.
    staub: so schnell staubt er danach zu Hause ein · glanz: so sehr glänzt er gleich nach dem Bad · laune: beim Bürsten, nur soweit er es nötig hatte · matt: so schnell vergeht der Glanz · weit: so viel schafft ein Strich */

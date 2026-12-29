@@ -3,6 +3,7 @@
 #                                 python3 tools/pruefen.py leckerli nur Leckerli, Übelkeit, Wegwischen und Schlafen
 #                                 python3 tools/pruefen.py baden    nur Fell, Baden und die Rechnung, wie oft Baden nötig ist
 #                                 python3 tools/pruefen.py buersten nur Bürsten, Fach Pflege und die Rechnung, wie oft es nötig ist und wie lange die Münzen reichen
+#                                 python3 tools/pruefen.py tricks   nur Trainieren, alle Tricks und die Rechnung, wie viele Tage sie dauern
 #                                 python3 tools/pruefen.py laden    nur Katalog, Näpfe und die Rechnung, wie lange Münzen und Futter reichen
 #                                 python3 tools/pruefen.py bilder   Übersichtsbild je Zimmer nach tools/bilder/
 import asyncio, json, pathlib, sys
@@ -28,7 +29,7 @@ PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],
  for(const r of Object.keys(s.zimmerAlle)){ wach(); s.betrete(r); lauf(5); document.getElementById('pfotenknopf').click(); document.getElementById('rufen').click(); if(!document.getElementById('pfoten').hidden) f('Pfoten-Menü bleibt nach Rufen offen');
    for(let n=0;n<900&&!(s.hunde.da&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<1.6);n+=20) lauf(20);      // nach ein paar Sekunden bei dir darf er wieder losziehen
    if(!s.hunde.da){ f('Rufen klappt nicht in '+r+' '+[s.hunde.name,H.ort,H.x.toFixed(2),H.z.toFixed(2),H.y.toFixed(2),!!H.platz,s.ich.x.toFixed(2),s.ich.z.toFixed(2)].join(' ')); continue }
-   if(s.hunde.name!=='sitz') s.hunde.druck('sitz'); lauf(400); s.hunde.druck('pfote'); lauf(200); if(s.hunde.name!=='sitz'&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<3.3) f('Sitz klappt nicht in '+r); }
+   Object.assign(s.stand.hund.zustand,{hunger:0.1,durst:0.1,laune:0.7}); s.trainieren(); for(let n=0;n<900&&s.training.phase!=='da';n+=20) lauf(20); if(s.training.phase!=='da'){ f('Trainieren geht nicht in '+r+': '+document.getElementById('meldung').textContent); continue } s.training.sag('sitz'); lauf(400); s.nahAn(false); lauf(100); if(s.training.phase||s.nah) f('Trainieren hört nicht auf in '+r); }
  wo='Spielzeug'; // herausholen, werfen, bringen, liegen lassen, aufheben, wegräumen
  for(const id in s.spielzeug.D){ const t=s.spielzeug.D[id]; wach(); s.betrete('wohnen'); s.ich.x=1.6; s.ich.z=1.3; s.ich.w=-1.2; s.hunde.mach('folgen'); let n=0; while((H.ort!=='wohnen'||Math.hypot(H.x-s.ich.x,H.z-s.ich.z)>1.6)&&n<60*40){ lauf(20); n+=20; }
    s.spielzeug.tippKiste(); document.querySelector(`#kiste [data-nimm=${id}]`).click(); if(t.wo!=='hand') f(id+' nicht in der Hand'); lauf(150); if(s.hunde.name!=='erwartung') f(id+': Hund freut sich nicht ('+s.hunde.name+')');
@@ -114,14 +115,10 @@ async def beruehrung(pg):
     await stell('wohnen', 1.2, 2.2, 0.0); await hund('wohnen', -2.5, -2.0); await nimm(); await lauf(30); await tippe(2.0,0.0,0.9); await lauf(200); t=await wo()
     ok(t['wo']!='hand' and ((t['x']-2.0)**2+(t['z']-0.9)**2)**0.5<0.35, f'auf den Boden tippen legt es nicht dorthin: {t}')
     ok(not await pg.is_visible('#kiste') and await js('()=>!document.getElementById("hand")'), 'da ist noch ein Menü fürs Spielzeug')
-    # Hund antippen: Menü, noch nicht Gebautes, Sitz und Pfote (ohne Knopf), Ansehen, Zurück
+    # Hund antippen: Menü, Ansehen, Zurück (Trainieren hat seinen eigenen Test)
     await stell('wohnen', 0.2, 1.4); await hund('wohnen', 1.2, 0.2); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30)
     H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1]); ok(await pg.is_visible('#hundmenu'), 'Hund-Menü geht nicht auf')
     ok(await js('[...document.querySelectorAll("#hundmenu button")].map(b=>b.hidden?"":b.dataset.tun).filter(Boolean).join()')=='streicheln,trainieren,ansehen', 'falsche Knöpfe im Hund-Menü')
-    for n in ['trainieren']:
-        await knopf(n); ok(not await pg.is_visible('#hundmenu') and 'kommt bald' in await pg.inner_text('#meldung'), n+' sagt nicht „kommt bald“')
-        H = await js('()=>[__spiel.HUND.x,__spiel.HUND.z]'); await tippe(H[0],0.25,H[1])
-    await js('()=>__spiel.hunde.druck("sitz")'); await lauf(90); ok(await js('__spiel.hunde.name')=='sitz', 'Sitz klappt nicht mehr'); await js('()=>__spiel.hunde.druck("pfote")'); await lauf(60)
     await knopf('ansehen'); ok(await js('__spiel.nah') and await pg.is_visible('#hundknopf'), 'Ansehen geht nicht')
     # Ansehen hört nur mit „Zurück“ auf (Nisi, 29.12.): kein Wischen, Antippen, Zwicken, keine Taste und auch er selbst beendet es nicht
     vor=await js('()=>[__spiel.ich.x,__spiel.ich.z,__spiel.ort]'); schaut=lambda: js('__spiel.nah&&!document.getElementById("hundknopf").hidden')
@@ -819,6 +816,211 @@ async def buersten(pg):      # Bürsten und das Fach Pflege mit echten Fingern
     await js('a=>{const s=__spiel,[z,p,w,i,m]=JSON.parse(a); Object.assign(s.stand.hund.zustand,z); s.stand.hund.pflege=p; Object.assign(s.stand.haus.wanne,w); s.stand.haus.inventar.pflege=i; s.stand.haus.muenzen=m; s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; s.hunde.mach("umschauen"); s.merke()}', alt); await lauf(120)
     return info, fehler
 
+TRICKRECHNUNG = '''async()=>{ const T=await import("./tricks.js"), STD=3.6e6, alle=Object.keys(T.TRICKS);
+ const lauf=({runden,gibt,sorte,saat,lob=true})=>{ let z=saat*7919+1; const w=()=>(z=z*48271%2147483647)/2147483647, h={werte:{lernfreude:5,gelassenheit:6},zustand:{bindung:0.1,laune:0.7,energie:1},training:{}}, da={}, sitzt={}, perfekt={}; let erste=0;
+  for(let d=0;d<60;d++){ h.zustand.bindung=Math.min(1,h.zustand.bindung+0.035*(1-0.6*h.zustand.bindung)); for(const r of runden){ let t=(d*24+r)*STD, gab=0, l; h.zustand.energie=1; const tag=d+(r-runden[0])/24;
+   while(h.zustand.energie>0.3&&(l=T.offene(h).filter(q=>T.koennen(h,q)<0.999&&!T.matt(h,q,t))).length){ const oben=Math.max(...l.map(q=>T.TRICKS[q].stufe)), id=l[0], v=T.versuch(h,id,w), u=T.uebt(h,id,v.klappt,t); t+=7000; if(d===0&&r===runden[0]) erste++; if(v.klappt&&lob) T.belohnt(h,id,'lob',0,u.f); if(v.klappt&&gab<gibt&&u.f>0.6&&T.TRICKS[id].stufe===oben){ T.belohnt(h,id,sorte,1,u.f); gab++; } }
+   for(const q of T.offene(h)) da[q]??=tag; for(const q of alle){ if(T.koennen(h,q)>=0.9) sitzt[q]??=tag; if(T.koennen(h,q)>=0.995) perfekt[q]??=tag; } } } return {da,sitzt,perfekt,erste}; };
+ const mitte=l=>{ l=l.map(x=>x??99).sort((a,b)=>a-b); return Math.round(l[l.length>>1]*10)/10; }, aus={};
+ for(const [n,o] of Object.entries({'zweimal am Tag, 4 Kekse':{runden:[8,19],gibt:4,sorte:'keks'},'zweimal am Tag, nur streicheln':{runden:[8,19],gibt:0},'zweimal am Tag, ganz ohne Lob':{runden:[8,19],gibt:0,lob:false},'viermal am Tag, 4 Kekse':{runden:[8,12,16,20],gibt:4,sorte:'keks'},'einmal am Tag, 4 Kekse':{runden:[18],gibt:4,sorte:'keks'}})){ const R=Array.from({length:41},(_,i)=>lauf({...o,saat:i+1})), stufe=k=>alle.filter(q=>T.TRICKS[q].stufe===k), dauer=k=>mitte(R.flatMap(r=>stufe(k).map(q=>r.sitzt[q]-r.da[q])));
+  aus[n]={'leichter Trick sitzt nach Tagen':dauer(1),'mittlerer':dauer(2),'schwerer':dauer(3),'Kombo':dauer(4),'alles sitzt an Tag':mitte(R.map(r=>Math.max(...alle.map(q=>r.sitzt[q]??99)))),'alles perfekt an Tag':mitte(R.map(r=>Math.max(...alle.map(q=>r.perfekt[q]??99)))),'Übungen in der ersten Runde':mitte(R.map(r=>r.erste))}; } return aus; }'''
+TIEFE = '''()=>{ const s=__spiel, n=s.welpe.netz, p=n.geometry.attributes.position, v=new __THREE.Vector3(); s.welpe.objekt.updateMatrixWorld(true); let m=9; for(let i=0;i<p.count;i+=5){ n.getVertexPosition(i,v); n.localToWorld(v); if(v.y<m) m=v.y; } return m-s.zimmerAlle[s.ort].hoeheBei(s.HUND.x,s.HUND.z); }'''
+BLEIB = '()=>{ __spiel.hunde.T.sitz={text:"bleibt, wo er ist", *f(){ while(true) yield; }}; }'      # nur für die Tests: er rührt sich nicht vom Fleck. Nach pg.reload() noch einmal nötig
+async def tricks(pg):      # Trainieren mit echten Fingern
+    fehler=[]; info={}; js=pg.evaluate; ZI=['wohnen','kueche','schlaf','bad']; ALLE=['sitz','pfote','platz','laut','drehen','verbeugung','tot','maennchen','rolle','finale','tanzen','bitte','schauspieler']
+    async def lauf(n): await js('n=>{window.__ohneBild=1; const s=__spiel,H=s.HUND; for(let i=0;i<n;i++){ s.bildschritt(1/60); const z=s.stand.hund.zustand; if(!isFinite(H.x+H.y+H.z+H.w+z.energie+z.laune+z.magen+s.sicht.w)) throw Error("NaN beim Trainieren: "+s.training.zeigt); }}', n)
+    def ok(b, t):
+        if not b: fehler.append('Tricks: '+t)
+    async def bis(f, sek):
+        for i in range(int(sek*6)):
+            if await js(f): return True
+            await lauf(10)
+        return await js(f)
+    text=lambda: pg.inner_text('#meldung'); setz=lambda d: js('d=>Object.assign(__spiel.stand.hund.zustand,d)', d); GUT={'hunger':0.1,'durst':0.1,'energie':0.95,'laune':0.7,'magen':0,'fell':0.1,'bindung':0.3}
+    kann=lambda d: js('d=>{ const t=__spiel.stand.hund.training; for(const k in t) delete t[k]; for(const k in d) t[k]={k:d[k],f:1,am:0,n:5,gut:3}; }', d); k=lambda i: js('i=>__spiel.stand.hund.training[i]?.k||0', i)
+    klappt=lambda b: js('b=>{ Math.random_??=Math.random; Math.random=b===null?Math.random_:()=>b?0.001:0.999; }', b)
+    async def stell(ort='wohnen', hund=(1.2,0.2), ich=(0.2,1.4)): await js('([o,h,i])=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.bade.weg(); s.buerste.weg(); s.stand.hund.schlaf.bis=0; s.stand.haus.fleck=null; s.betrete(o); const a=s.zimmerAlle[o].punkt(...i,3), b=s.zimmerAlle[o].punkt(...h,3); s.ich.x=a.x; s.ich.z=a.z; s.ziel.set(a.x,0.8,a.z); Object.assign(s.sicht,{w:Math.atan2(a.x-b.x,a.z-b.z)+0.3,h:0.6,d:5}); Object.assign(H,{ort:o,x:b.x,z:b.z,y:0.022,platz:null}); s.hunde.mach("sitz"); for(const t of Object.values(s.spielzeug.D)) if(t.wo==="hand"||t.wo==="raum"&&t.ort===o){ s.spielzeug.nimm(t); s.spielzeug.leg(s.zimmerAlle[o].punkt(-1.5,2.2,4)); }}', [ort,hund,ich]); await setz(GUT); await lauf(10)
+    async def los(ort='wohnen'): await stell(ort); await js('()=>__spiel.trainieren()'); da=await bis('__spiel.training.phase==="da"',20); await lauf(70); return da
+    tipp=lambda i: pg.tap(f'[data-trick={i}]', force=True); fertig=lambda: bis('!__spiel.training.zeigt&&!__spiel.training.wartet',14)
+    alt=await js('JSON.stringify([__spiel.stand.hund.zustand,__spiel.stand.hund.training,__spiel.stand.haus.tasche])'); await js(ZIMMER); await js(BLEIB); await kann({}); await js('()=>{__spiel.stand.haus.tasche={keks:5,lachs:2}}')
+
+    r=info['Rechnung']=await js(TRICKRECHNUNG); n=r['zweimal am Tag, 4 Kekse']; ok(1<=n['leichter Trick sitzt nach Tagen']<=2.2 and 3.5<=n['schwerer']<=6.5 and 10<=n['alles sitzt an Tag']<=15 and r['zweimal am Tag, nur streicheln']['alles sitzt an Tag']>=n['alles sitzt an Tag']+3, f'Lernen zu schnell oder zu langsam: {n}'); ok(r['viermal am Tag, 4 Kekse']['alles sitzt an Tag']>=5 and n['alles sitzt an Tag']+1<=r['zweimal am Tag, nur streicheln']['alles sitzt an Tag']<=r['zweimal am Tag, ganz ohne Lob']['alles sitzt an Tag'], f'Dauerüben zu stark oder ohne Leckerli zu schwer: {r}')
+
+    # über das Hund-Menü mit echten Fingern, in jedem Zimmer
+    await stell(); await lauf(60); H=await js('()=>{const s=__spiel,v=new __THREE.Vector3(s.HUND.x,0.3,s.HUND.z); __kam.updateMatrixWorld(); v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); await pg.touchscreen.tap(*H); await lauf(5); await pg.wait_for_timeout(420); ok(await pg.is_visible('#hundmenu [data-tun=trainieren]') and not await js('document.querySelector("[data-tun=trainieren]").classList.contains("bald")'), 'Trainieren fehlt im Hund-Menü'); await pg.tap('#hundmenu [data-tun=trainieren]'); ok(await bis('__spiel.training.phase==="da"',20), 'Trainieren fängt nicht an: '+await text()); await lauf(80)
+    s=await js('()=>{const s=__spiel; return [s.nah,!s.figur.objekt.visible,[...document.querySelectorAll("#trickreihe button")].map(b=>b.dataset.trick).join(),[...document.querySelectorAll("#trickhappen button")].map(b=>b.dataset.happen+b.querySelector("b").textContent).join(),document.getElementById("trickname").textContent]}'); ok(s==[True,True,'sitz,pfote,platz,laut','keks5,lachs2','Tipp auf einen Trick'], f'Ansicht am Anfang: {s}'); ok(not await pg.is_visible('#muenzen') and await pg.is_visible('#hundknopf'), 'Knöpfe beim Trainieren')
+    g=await js('()=>[...document.querySelectorAll("#training button")].map(b=>{const r=b.getBoundingClientRect(); return [r.width,r.height,r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight]})'); ok(all(a>=44 and b>=44 and c for a,b,c in g), f'Knöpfe zu klein oder außerhalb: {g}')
+    await js('()=>document.getElementById("hundknopf").click()'); await lauf(80); ok(not await js('__spiel.training.phase||__spiel.nah') and not await pg.is_visible('#training') and await js('__spiel.sicht.d')>=2.6, 'Zurück beendet das Trainieren nicht')
+    for z in ZI:
+        ok(await los(z), f'{z}: Trainieren fängt nicht an ({await text()})'); q=await js('()=>{const s=__spiel,P=s.training.platz; return [Math.hypot(P.x-s.HUND.x,P.z-s.HUND.z),!s.zimmerAlle[s.ort].hindernisse.some(h=>s.moebel.abstand(h,s.HUND.x,s.HUND.z)<0.1)]}'); ok(q[0]<0.15 and q[1], f'{z}: er steht falsch {q}')
+
+    # alle Tricks: nichts steckt im Boden, er steht danach wieder an seinem Platz und schaut zu dir
+    await los(); await kann({i:1 for i in ALLE}); await klappt(True); await js('()=>__spiel.training.male()'); ok(await js('document.querySelectorAll("#trickreihe button").length')==13 and await js('document.getElementById("training").offsetHeight')<200, 'nicht alle Knöpfe da oder zu hoch'); tief={}; dauer={}
+    for i in ALLE:
+        await setz(GUT); await tipp(i); ok(await bis('__spiel.training.zeigt===%s'%json.dumps(i),3), f'{i} fängt nicht an'); t=0; m=9
+        while await js('__spiel.training.zeigt') and t<14: await lauf(4); t+=4/60; m=min(m,await js(TIEFE))
+        tief[i]=round(m*100,1); dauer[i]=round(t,1); ok(await js('__spiel.training.letzter?.klappt'), f'{i} klappt nicht'); await lauf(110); q=await js('()=>{const s=__spiel,P=s.training.platz,H=s.HUND; return [Math.hypot(P.x-H.x,P.z-H.z),Math.abs(Math.sin((H.w-P.w)/2)),H.y]}'); ok(q[0]<0.09 and q[1]<0.08 and q[2]==0.022, f'nach {i} steht er falsch: {q}')
+    info['tiefster Punkt in cm']=tief; info['Sekunden je Trick']=dauer; ok(min(tief.values())>-4.5, f'steckt im Boden: {tief}'); ok(max(dauer.values())<8, f'dauert zu lange: {dauer}')
+    # jeder Fehler in jeder Haltung geht gut aus
+    for art in ('ratlos','halb','anders','abgelenkt'):
+        for i in ('sitz','rolle','tanzen','drehen'):
+            await setz(GUT); await js('([i,art])=>{ const t=__spiel.training, a=t.auftrag; t.sag(i); t.auftrag=()=>{ const v=a(); if(v){ t.auftrag=a; Object.assign(v,{klappt:false,art,statt:i==="sitz"?"tot":"pfote"}); } return v; }; }', [i,art]); await lauf(12); await fertig(); await lauf(120); q=await js('()=>{const s=__spiel,P=s.training.platz,H=s.HUND; return [Math.hypot(P.x-H.x,P.z-H.z),Math.abs(Math.sin((H.w-P.w)/2)),H.y,s.training.letzter?.klappt]}'); ok(q[0]<0.09 and q[1]<0.08 and q[2]==0.022 and q[3] is False, f'nach Fehler {art} bei {i}: {q}')
+    await js('()=>__spiel.nahAn(false)')
+
+    # Lernen: anfangs klappt wenig, nach sieben Mal muss es sacken, nach vier Stunden geht es weiter
+    r=await js('''async()=>{ const T=await import("./tricks.js"), h={werte:{lernfreude:5,gelassenheit:6},zustand:{bindung:.1,laune:.7,energie:1},training:{}}, a=[T.chance(h,"sitz")], t0=Date.now(); let n=0; for(;!T.matt(h,"sitz",t0)&&n<30;n++) T.uebt(h,"sitz",true,t0); a.push(n,T.koennen(h,"sitz")); const k=T.koennen(h,"sitz"); for(let i=0;i<50;i++) T.uebt(h,"sitz",true,t0); a.push(T.koennen(h,"sitz")-k, T.frisch(h,"sitz",t0+2*3.6e6), T.frisch(h,"sitz",t0+4*3.6e6));
+      h.training={sitz:{k:1,f:1,am:0,n:9,gut:9}}; h.zustand.bindung=.7; a.push(T.chance(h,"sitz")); h.training={}; const zu=T.offene(h).join(); h.training={sitz:{k:.6},pfote:{k:.6}}; const mittel=T.offene(h).join(); h.training={drehen:{k:.6},tot:{k:.6}}; const schwer=T.offene(h).join(); h.training={drehen:{k:.95},verbeugung:{k:.89}}; const f1=T.offene(h).includes("finale"); h.training.verbeugung.k=.9; a.push(zu,mittel,schwer,f1,T.offene(h).includes("finale")); return a }'''); ok(0.15<r[0]<0.32 and r[1]==7 and 0.15<r[2]<0.3 and r[3]==0 and 0.3<r[4]<0.8 and r[5]==1 and r[6]>0.95, f'Lernregeln: {r}'); ok(r[7]=='sitz,pfote,platz,laut' and r[8]=='sitz,pfote,platz,laut,drehen,verbeugung,tot' and 'maennchen' in r[9] and 'rolle' in r[9] and r[10] is False and r[11] is True, f'Freischalten: {r[7:]}'); info['klappt anfangs']=f'{round(r[0]*100)} %'
+    r=await js('async()=>{const m=await import("./stand.js"), s=m.pruefe(JSON.stringify({spiel:"PawVale",v:1,haushalt:{},hunde:{liste:[{id:"hund1",tricks:[],training:{sitz:{k:7,f:"x",am:9e15,n:-3},quatsch:{k:1},platz:null,rolle:{k:0.4,f:0.5,am:5,n:3,gut:1}}}]}})).hunde.liste[0].training; const alt=m.pruefe(JSON.stringify({spiel:"PawVale",v:1,haushalt:{},hunde:{liste:[{id:"hund1"}]}})).hunde.liste[0].training; return [s.sitz.k,s.sitz.f,s.sitz.am<=Date.now(),s.sitz.n,Object.keys(s).join(),s.rolle.k,Object.keys(alt).length]}'); ok(r==[1,1,True,0,'sitz,rolle',0.4,0], f'alte oder kaputte Stände: {r}')
+
+    # Leckerli: gleich danach hilft es, nach einem Fehler nicht, zu spät nicht, jedes zählt einmal
+    async def ueben(gut,warte=0,gib=True):
+        await kann({'sitz':0.3}); await setz(GUT); await js('()=>{__spiel.stand.haus.tasche={keks:5}; __spiel.training.male()}'); await klappt(gut); await tipp('sitz'); await lauf(8); await fertig(); a=await k('sitz')
+        if warte: await lauf(warte)
+        h=await js('__spiel.training.hofft')
+        if gib: await pg.tap('[data-happen=keks]', force=True); ok(await bis('!__spiel.training.wurf&&__spiel.stand.hund.zustand.magen>0.2',5), 'er fängt das Leckerli nicht')
+        return round(a-0.3,4), round(await k('sitz')-a,4), h
+    ok(await los(), 'fängt nicht an'); a=await ueben(True); b=await ueben(False); c=await ueben(True,300); d=await ueben(True,170); ok(a[0]>0.04 and abs(a[1]-a[0]*2.2)<0.002 and a[2], f'Leckerli nach dem Trick: {a}'); ok(0<b[0]<a[0]*0.4 and b[1]==0 and not b[2], f'Leckerli nach einem Fehler: {b}'); ok(c[1]==0 and not c[2], f'Leckerli zu spät: {c}'); ok(0<d[1]<a[1]*0.8, f'langsames Leckerli: {d}'); info['Übung ohne und mit Leckerli']=[a[0],round(a[0]+a[1],3)]
+    # Lob mit dem Finger: Streicheln gleich danach hilft auch, aber viel weniger. Wo er es nicht mag, zählt es nicht, und zu spät auch nicht
+    async def loben(warte=0, mag=True):
+        await kann({'sitz':0.3}); await setz(GUT); await klappt(True); await js('m=>{ const s=__spiel; s.vorher_??=s.stand.hund.petDislikeZones; s.stand.hund.petDislikeZones=m?["tail"]:["head","ears","chin"]; }', mag); await tipp('sitz'); await lauf(8); await fertig(); await lauf(20+warte); a=await k('sitz')
+        q=await js('()=>{const s=__spiel; s.welpe.objekt.updateMatrixWorld(true); __kam.updateMatrixWorld(); const v=s.welpe.K.kopf.getWorldPosition(new __THREE.Vector3()); v.y+=0.10; v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); c=await pg.context.new_cdp_session(pg); P=lambda x: [{'x':q[0]+x,'y':q[1]}]
+        await c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':P(0)})
+        for i in range(14): await c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':P(26*(1 if i%2 else -1))}); await lauf(4)
+        o=await js('__spiel.training.miene({blick:[0,0]})'); await c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await lauf(4); return round(a-0.3,4), round(await k('sitz')-a,4), o.get('anlegen',0)
+    a=await loben(); b=await loben(mag=False); c=await loben(300); info['Streicheln als Lob']=a[:2]; ok(abs(a[1]-a[0]*0.25)<0.002 and a[2]==0, f'Streicheln als Lob: {a}'); ok(b[1]==0 and b[2]>0.5, f'Streicheln, wo er es nicht mag: {b}'); ok(c[1]==0, f'Streicheln zu spät: {c}'); w=await js('__spiel.sicht.w'); await js('()=>{__spiel.stand.hund.petDislikeZones=__spiel.vorher_}')
+    await ueben(True); v=await k('sitz'); await lauf(120); await pg.tap('[data-happen=keks]', force=True); await lauf(90); ok(await k('sitz')==v and await js('__spiel.stand.haus.tasche.keks')==3, 'zweites Leckerli zählt noch einmal oder kostet nichts')
+    await setz({'magen':0.8}); await lauf(150); await pg.tap('[data-happen=keks]', force=True); ok(await bis('!__spiel.training.phase',12) and await bis('!!__spiel.stand.haus.fleck',25), f'zu viele Leckerli: {await js("[__spiel.hunde.name,__spiel.stand.hund.zustand.magen]")}'); await js('()=>{__spiel.stand.haus.fleck=null}')
+    # schnell hintereinander tippen: nur das letzte zählt, und nach sieben Mal ist der Knopf blass
+    await los(); await kann({'sitz':0.5,'pfote':0.5}); await klappt(True); await tipp('sitz'); await lauf(20); await tipp('platz'); await tipp('pfote'); await fertig(); await lauf(30); await fertig(); t=await js('__spiel.stand.hund.training'); ok(t['sitz']['n']==6 and t['pfote']['n']==6 and 'platz' not in t, f'schnelles Tippen: {t}')
+    for i in range(8): await tipp('sitz'); await lauf(8); await fertig()
+    s=await js('()=>{const b=document.querySelector("[data-trick=sitz]"); return [b.classList.contains("matt"),document.getElementById("trickname").textContent,b.getAttribute("aria-label")]}'); ok(s[0] and 'muss sacken' in s[1] and 'sacken' in s[2], f'Sacken sieht man nicht: {s}')
+    await kann({'sitz':0.88,'pfote':0.6}); await tipp('sitz'); await lauf(8); await fertig(); ok('Sitz sitzt' in await text() , f'„sitzt“ wird nicht gemeldet: {await text()}'); await kann({'sitz':0.6,'pfote':0.53}); await tipp('pfote'); await lauf(8); await fertig(); ok('Neu zum Üben: Drehen, Verbeugung, Toter Hund' in await text() and await js('document.querySelectorAll("#trickreihe button").length')==7, f'Freischalten wird nicht gemeldet: {await text()}')
+
+    # Notfälle: großer Durst oder Hunger geht immer vor, auch mitten im Sitz, dazu Müdigkeit
+    await js('()=>{Object.assign(__spiel.stand.haus.napf,{futter:"basis",menge:1,wasser:1})}')
+    for d,name,wort in (({'durst':0.95},'trinken','Durst'),({'hunger':0.95},'fressen','Hunger')):
+        for mitten in (True,False):
+            await js('()=>{Object.assign(__spiel.stand.haus.napf,{futter:"basis",menge:1,wasser:1})}')
+            await los(); await kann({'sitz':1}); await klappt(True)
+            if mitten: await tipp('sitz'); await lauf(45); ok(await js('__spiel.training.zeigt')=='sitz', 'sitzt nicht')
+            await setz(d); await lauf(12); ok(await js('__spiel.hunde.name')==name and wort in await text() and not await js('__spiel.training.phase||__spiel.nah'), f'{name}: geht {"im Sitz" if mitten else "im Stehen"} nicht zum Napf ({await js("__spiel.hunde.name")})')
+        ok(await bis(f'__spiel.stand.hund.zustand.{list(d)[0]}<0.5',45), f'{name}: kommt nicht am Napf an')
+    await los(); await kann({'sitz':0.5}); await setz({'energie':0.152}); await tipp('sitz'); await lauf(8); ok(await bis('!__spiel.training.phase',8) and 'müde' in await text(), 'zu müde hört nicht auf'); await stell(); await setz({'energie':0.1}); await js('()=>__spiel.trainieren()'); ok('müde' in await text() and not await js('__spiel.training.phase'), 'zu müde fängt trotzdem an')
+    for d,wort in (({'magen':1},'schlecht'),({'hunger':0.95},'Hunger'),({'laune':0.2},'keine Lust')): await stell(); await setz(d); await js('()=>__spiel.trainieren()'); ok(wort in await text() and not await js('__spiel.training.phase||!!__spiel.gang'), f'trainiert trotz {d}')
+    # weggehen und Rufen brechen ab, ein fliegendes Leckerli geht nicht verloren, aus dem Sofa heraus geht es auch
+    await stell(hund=(-1.5,-1.5),ich=(2.2,1.6)); await js('()=>__spiel.trainieren()'); await lauf(10); await js('()=>{__spiel.joy.x=0.6}'); await lauf(30); await js('()=>{__spiel.joy.x=0}'); await lauf(60); ok(not await js('__spiel.training.phase||__spiel.nah'), 'Weggehen bricht das Trainieren nicht ab')
+    await los(); await js('()=>{__spiel.stand.haus.tasche={keks:2}; __spiel.training.male()}'); await pg.tap('[data-happen=keks]', force=True); await lauf(5); await js('()=>__spiel.nahAn(false)'); await lauf(20); ok(await js('__spiel.stand.haus.tasche.keks')==2 and not await js('!!__spiel.training.wurf'), 'fliegendes Leckerli ist weg')
+    await stell(); await js('()=>{const s=__spiel; s.setzHin(s.zimmerAlle.wohnen.tipp.find(t=>t.id==="sofa"&&t.pose))}'); await bis('!!__spiel.lage',15); await lauf(60); await js('()=>__spiel.trainieren()'); ok(await bis('__spiel.training.phase==="da"',25), 'vom Sofa aus geht es nicht: '+await text())
+    r=await js('''()=>{ const s=__spiel,H=s.HUND,O=Object.keys(s.zimmerAlle),schief=[]; for(let i=0;i<48;i++){ s.nahAn(false); const o=O[i%4], von=O[(i%4+1+(i>>2)%3)%4], z=s.zimmerAlle[o], q=s.zimmerAlle[von], r=(m,k)=>(((i*37+k*53)%100)/50-1)*m, a=z.punkt(r(z.B,1),r(z.T,2),3), b=q.punkt(r(q.B,3),r(q.T,4),3); s.betrete(o); s.ich.x=a.x; s.ich.z=a.z; Object.assign(H,{ort:von,x:b.x,z:b.z,y:0.022,platz:null}); Object.assign(s.stand.hund.zustand,{energie:1,laune:.8,magen:0,hunger:.1,durst:.1}); s.hunde.druck("rufen"); for(let n=0;n<2400&&!(s.hunde.da&&Math.hypot(s.ich.x-H.x,s.ich.z-H.z)<1.6);n++) s.bildschritt(1/60); s.trainieren(); for(let n=0;n<1200&&s.training.phase==="ruf";n++) s.bildschritt(1/60); if(s.training.phase!=="da") schief.push(von+"->"+o+" "+s.hunde.will); } s.nahAn(false); return schief }'''); ok(not r, f'Trainieren gleich nach dem Rufen bricht ab: {r}')
+    # im Pfoten-Menü steht, was sitzt, und nach dem Speichern ist alles noch da
+    await kann({'sitz':0.95,'platz':0.92,'drehen':0.5}); await js('()=>{__spiel.nahAn(false); document.getElementById("pfotenknopf").click()}'); ok(await pg.inner_text('#kann')=='Das sitzt schon: Sitz, Platz', f'Pfoten-Menü: {await pg.inner_text("#kann")}'); await js('()=>document.querySelector("#pfoten [data-zu]").click()'); await js('()=>__spiel.merke()'); ok(abs(await js('JSON.parse(localStorage.pawvale_hunde).liste[0].training.platz.k')-0.92)<1e-9, 'Tricks werden nicht gespeichert')
+    await klappt(None); await js('a=>{const s=__spiel,[z,t,h]=JSON.parse(a); s.nahAn(false); Object.assign(s.stand.hund.zustand,z); const T=s.stand.hund.training; for(const k in T) delete T[k]; Object.assign(T,t); s.stand.haus.tasche=h; s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; s.hunde.mach("umschauen"); s.merke()}', alt); await lauf(120)
+    return info, fehler
+
+# Rechnet Übung und Wettkämpfe über Wochen durch: wann der erste Sieg, der Aufstieg, der Titel kommt und wie viele Münzen es gibt
+WETTRECHNUNG = '''async()=>{ const T=await import("./tricks.js"), K=await import("./klassen.js"), STD=3.6e6, D={sitz:3.2,pfote:3.8,platz:3.5,laut:2.7,drehen:2.3,verbeugung:3.3,tot:4.3,maennchen:3.9,rolle:3.4,finale:4.7,tanzen:5.6,bitte:4.4,schauspieler:5};
+  function lauf(runden,gibt,saat){ let z=saat*7919+1; const w=()=>(z=z*48271%2147483647)/2147483647, haus={muenzen:0}, h={name:"x",werte:{lernfreude:5,gelassenheit:6},klassen:{},wettkampf:{starts:2,am:0},zustand:{bindung:.1,laune:.7,energie:1,fell:.1,glanz:w()<.5?1:0,hunger:0,durst:0,magen:0},schlaf:{bis:0},training:{}}, r={auf:[]};
+    for(let d=0;d<70&&r.champion===undefined;d++){ h.zustand.bindung=Math.min(1,h.zustand.bindung+.035*(1-.6*h.zustand.bindung)); for(const u of runden){ let t=(d*24+u)*STD, gab=0, l; const tag=d+(u-runden[0])/24; h.zustand.energie=1;
+      while(h.zustand.energie>.3&&(l=T.offene(h).filter(q=>T.koennen(h,q)<.999&&!T.matt(h,q,t))).length){ const oben=Math.max(...l.map(q=>T.TRICKS[q].stufe)), id=l[0], v=T.versuch(h,id,w), q=T.uebt(h,id,v.klappt,t); t+=7000; if(v.klappt) T.belohnt(h,id,"lob",0,q.f); if(v.klappt&&gab<gibt&&q.f>.6&&T.TRICKS[id].stufe===oben){ T.belohnt(h,id,"keks",1,q.f); gab++; } }
+      h.zustand.energie=1; while(K.starts(h,t)>=1&&r.champion===undefined){ const k=K.klasse(h); if(K.fehlt(h,k).length||K.vorrat(k).some(q=>T.koennen(h,q)<.5)) break; h.zustand.energie=1; K.starte(h,t); const pf=K.pflicht(k,w).map(id=>K.noteTrick(T.versuch(h,id,w),1.5+w()*2,w()<.03,w)), kuer=[], mal={}; let zeit=30;
+        while(zeit>0){ const b=T.offene(h).filter(q=>T.koennen(h,q)>.3).map(q=>[q,[1,.35,.1,0][mal[q]||0]*[0,1,1.7,2.4,3.1][T.TRICKS[q].stufe]*T.chance(h,q)/D[q]]).sort((a,b)=>b[1]-a[1])[0]; if(!b||(zeit-=D[b[0]])<-1.5) break; const v=T.versuch(h,b[0],w); if(v.klappt) mal[v.id]=(mal[v.id]||0)+1; kuer.push(v); }
+        const x=K.abrechnen(haus,h,k,K.werten(h,{pflicht:pf,halten:w()<.12?.6:1,kuer},w).summe,K.konkurrenz(k,"x",w)); if(x.platz===1) r.erster??=tag; if(x.auf) r.auf[x.neu]=tag; if(x.champion){ r.champion=tag; r.muenzen=haus.muenzen; r.starts=h.klassen.gehorsam.starts; } } } } return r; }
+  const mitte=l=>{ l=l.map(x=>x??99).sort((a,b)=>a-b); return Math.round(l[l.length>>1]*10)/10; }, aus={};
+  for(const [n,r,g] of [["zweimal am Tag, 4 Kekse",[8,19],4],["zweimal am Tag, nur streicheln",[8,19],0],["viermal am Tag, 4 Kekse",[8,12,16,20],4],["einmal am Tag, 4 Kekse",[18],4]]){ const R=Array.from({length:80},(_,i)=>lauf(r,g,i+1)); aus[n]={erster:mitte(R.map(q=>q.erster)), aufstiege:[1,2,3,4].map(k=>mitte(R.map(q=>q.auf[k]))), champion:mitte(R.map(q=>q.champion)), muenzen:mitte(R.map(q=>q.muenzen)), starts:mitte(R.map(q=>q.starts))}; } return aus; }'''
+# lässt den Wettkampf laufen, ohne zu zeichnen. wie: drückt es die richtigen Knöpfe? falsch: den verkehrten, faul: gar keinen
+WETTLAUF = '''([sek,wie])=>{ const s=__spiel, W=s.wett, S=window.__wl??={}, q=x=>document.querySelector(x); window.__ohneBild=1; for(let i=0;i<sek*60;i++){ s.bildschritt(1/60); const st=W.stand+(W.stand==="kommando"?q("#wettoben small")?.textContent:""); if(st!==S.st){ S.st=st; S.z=0; } S.z+=1/60; const H=W.ich?.H; if(W.an&&!isFinite(H.x+H.y+H.z+H.w+W.kam.position.x+W.kam.position.y+W.kam.position.z)) throw Error("NaN im Wettkampf: "+W.stand);
+    if(W.stand==="kommando"&&S.z>1&&wie!=="faul") (wie==="falsch"?[...document.querySelectorAll("#wettunten [data-trick]")].find(b=>b.dataset.trick!==W.soll):q(`#wettunten [data-trick=${W.soll}]`))?.click(); if(W.stand==="bleib"&&W.unruhig&&wie==="gut"&&(S.u=(S.u||0)+1/60)>.5){ S.u=0; q("#wettunten [data-tun]").click(); }
+    if(W.stand==="kuer"&&wie!=="faul"&&!q("#wettunten .dran")){ const l=[...document.querySelectorAll("#wettunten [data-trick]")]; S.k=((S.k??99)+1)%l.length; l[l.length-1-S.k].click(); } if(!W.laeuft) break; } return W.stand; }'''
+async def wettkampf(pg):      # der Gehorsams-Wettkampf: Haustür, Bühne, Siegerehrung, mit echten Fingern
+    fehler=[]; info={}; js=pg.evaluate; ALLE=['sitz','pfote','platz','laut','drehen','verbeugung','tot','maennchen','rolle','finale','tanzen','bitte','schauspieler']; GUT={'hunger':0.1,'durst':0.1,'energie':0.95,'laune':0.7,'magen':0,'fell':0.1,'bindung':0.5}
+    def ok(b, t):
+        if not b: fehler.append('Wettkampf: '+t)
+    lauf=lambda n: js('n=>{window.__ohneBild=1; for(let i=0;i<n;i++) __spiel.bildschritt(1/60);}', n); setz=lambda d: js('d=>Object.assign(__spiel.stand.hund.zustand,d)', d); wl=lambda s,w='gut': js(WETTLAUF,[s,w])
+    async def bis(f, sek):
+        for i in range(int(sek*6)):
+            if await js(f): return True
+            await lauf(10)
+        return await js(f)
+    async def bisStand(st, wie='gut', sek=120):
+        for i in range(int(sek*2)):
+            if await wl(0.5,wie)==st: return True
+            if not await js('__spiel.wett.laeuft'): return st==''
+        return False
+    async def bereit(k=0, p=0, kann=0.95, starts=2): await setz(GUT); await js('([k,p,kann,starts,A])=>{ const h=__spiel.stand.hund; h.klassen.gehorsam={k,p,champion:false,siege:0,starts:0}; h.wettkampf={starts,am:Date.now()}; h.schlaf.bis=0; for(const q in h.training) delete h.training[q]; for(const q of A) h.training[q]={k:kann,f:1,am:0,n:5,gut:5}; }', [k,p,kann,starts,ALLE])
+    alt=await js('JSON.stringify([__spiel.stand.hund.zustand,__spiel.stand.hund.training,__spiel.stand.hund.klassen,__spiel.stand.hund.wettkampf,__spiel.stand.haus.muenzen])'); await js(ZIMMER); await js(BLEIB)
+
+    r=info['Rechnung']=await js(WETTRECHNUNG); n=r['zweimal am Tag, 4 Kekse']; v=r['viermal am Tag, 4 Kekse']; ok(1<=n['erster']<=4 and 17<=n['champion']<=26 and n['aufstiege']==sorted(n['aufstiege']) and 2000<=n['muenzen']<=5000, f'zu leicht oder zu schwer: {n}'); ok(v['champion']>=14 and r['einmal am Tag, 4 Kekse']['champion']<=35, f'Dauerspielen zu stark oder einmal am Tag zu schwer: {r}')
+
+    # Regeln: Starts nach der Uhr, Prüfliste, Aufstieg, Preisgeld, Noten
+    r=await js('''async()=>{ const K=await import("./klassen.js"), H=3.6e6, z={hunger:.1,durst:.1,energie:1,laune:.7,magen:0,fell:.1,glanz:0,bindung:.3}, h={name:"Bobby",werte:{lernfreude:5,gelassenheit:6},klassen:{},wettkampf:{starts:2,am:0},zustand:z,schlaf:{bis:0},training:{}}, t=100*H, a=[K.starts(h,t)];
+      a.push(K.starte(h,t),K.starte(h,t),K.starte(h,t),K.starts(h,t),K.naechsterStart(h,t),K.starts(h,t+7.9*H),K.starts(h,t+8*H),K.starts(h,t+15.9*H),K.starts(h,t+16*H),K.starts(h,t+99*H),K.starts(h,t-50*H)); z.energie=1; const gut=K.pruefliste(h).every(q=>q[1]), nein={}; for(const [f,w] of [["hunger",.7],["durst",.7],["energie",.2],["laune",.3],["magen",.8],["fell",.9]]){ const vor=z[f]; z[f]=w; nein[f]=K.pruefliste(h).filter(q=>!q[1]).length; z[f]=vor; }
+      const haus={muenzen:0}, G=s=>[{name:"A",summe:s},{name:"B",summe:s-1},{name:"C",summe:s-2}], p=[]; for(const [k,s,g] of [[0,9,5],[1,5,6],[1,4.5,6],[1,1,6],[0,9,5]]){ const e=K.abrechnen(haus,h,k,s,G(g)); p.push([e.platz,e.geld,e.neu,e.punkte,e.auf,haus.muenzen]); } h.klassen.gehorsam.k=4; const c1=K.abrechnen(haus,h,4,9,G(5)), c2=K.abrechnen(haus,h,4,9,G(5));
+      const V=(id,k=1,klappt=true)=>({id,klappt,k,art:klappt?"klappt":"halb"}); return {a,gut,nein,p,c:[c1.champion,c1.geld,c1.auf,c2.champion,c2.geld], kuer:[["tanzen","rolle","finale"],["tanzen","tanzen","tanzen"],["sitz","sitz","sitz","sitz","sitz","sitz"]].map(l=>K.noteKuer(K.kuerPunkte(l.map(q=>V(q))))), note:[K.noteTrick(V("sitz"),1,false,()=>.5),K.noteTrick(V("sitz"),6,false,()=>.5),K.noteTrick(V("sitz"),1,true,()=>.5),K.noteTrick(null)], fell:[...Array(40)].every(()=>new Set(K.konkurrenz(2,"Mokka").map(q=>q.fell)).size===5&&!K.konkurrenz(2,"Mokka").some(q=>q.name==="Mokka")), pf:K.KLASSEN.map((_,k)=>{ const l=K.pflicht(k); return l.length===new Set(l).size&&l.every(q=>K.vorrat(k).includes(q)); })}; }''')
+    ok(r['a']==[2,True,True,False,0,480,0,1,1,2,2,0], f'Starts laufen falsch: {r["a"]}'); ok(r['gut'] and all(x==1 for x in r['nein'].values()), f'Prüfliste stimmt nicht: {r["nein"]}'); ok(r['p']==[[1,30,1,3,True,30],[2,30,1,2,False,60],[3,15,1,3,False,75],[4,0,1,3,False,75],[1,6,1,3,False,81]], f'Preisgeld oder Punkte falsch: {r["p"]}'); ok(r['c']==[True,350,False,False,70], f'Champion falsch: {r["c"]}')
+    ok(r['kuer'][0]>r['kuer'][1]*1.4 and r['kuer'][0]>r['kuer'][2]*2, f'Kür: Abwechslung zählt zu wenig {r["kuer"]}'); ok(r['note'][0]>=8.5 and r['note'][1]<r['note'][0]-0.5 and r['note'][2]<2.1 and r['note'][3]==0, f'Noten der Pflicht: {r["note"]}'); ok(r['fell'] and all(r['pf']), 'Gegner sehen gleich aus oder Pflicht falsch gezogen')
+
+    # Haustür: antippen (sie geht hin) und dagegenlaufen, das Menü geht dabei nicht gleich wieder auf
+    await bereit(); await js('()=>{const s=__spiel; s.nahAn(false); s.betrete("wohnen"); s.hunde.mach("umschauen"); s.HUND.ort="wohnen"; const p=s.zimmerAlle.wohnen.punkt(0.2,0.6,2); Object.assign(s.ich,p); s.sicht.w=0; s.sicht.h=0.4; s.sicht.d=5}'); await lauf(60)
+    P=await js('()=>{const t=__hier().haustuer, v=new __THREE.Vector3(t.x+0.2,1.5,t.z); __kam.updateMatrixWorld(); v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); await pg.touchscreen.tap(*P); ok(await bis('__spiel.tuerMenue.offen',10), f'Antippen der Haustür öffnet nichts {P}'); ok(await js('()=>{const t=__hier().haustuer; return Math.hypot(t.x-__spiel.ich.x,t.z-__spiel.ich.z)<0.95}'), 'sie steht nicht an der Tür'); await pg.wait_for_timeout(420)
+    g=await js('()=>[...document.querySelectorAll("#tuerkarte button")].map(b=>{const r=b.getBoundingClientRect(); return [r.width>=36&&r.height>=34,r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1]})'); ok(all(a and b for a,b in g) and len(g)==10, f'Knöpfe im Menü: {g}')
+    q=await js('()=>({an:[...document.querySelectorAll(".klassen button")].map(b=>!b.disabled), bald:[...document.querySelectorAll("#tuerkarte nav .bald")].every(b=>b.disabled), los:!document.querySelector("[data-los]").disabled, text:document.getElementById("tuerkarte").innerText})'); ok(q['an']==[True]+[False]*4 and q['bald'] and q['los'] and '2 Starts übrig' in q['text'], f'Menü falsch: {q}')
+    await pg.tap('#tuer [data-zu]'); ok(not await js('__spiel.tuerMenue.offen'), 'Menü geht nicht zu'); await js('()=>{const t=__hier().haustuer; Object.assign(__spiel.ich,{x:t.x-t.n[0]*0.6,z:t.z-t.n[1]*0.6}); __spiel.joy.y=-1}'); await lauf(40); ok(not await js('__spiel.tuerMenue.offen'), 'Menü geht nach dem Schließen gleich wieder auf'); await js('()=>{__spiel.joy.y=1}'); await lauf(70); await js('()=>{__spiel.joy.y=-1}'); offen=await bis('__spiel.tuerMenue.offen',5); await js('()=>{__spiel.joy.y=0}'); ok(offen, 'gegen die Haustür laufen öffnet nichts'); await js('__spiel.tuerMenue.zu()')
+    for d,w in ((dict(durst=0.8),'richtig gut geht'),(dict(),'Pause'),(dict(),'Übt vorher noch: Sitz')):
+        await bereit(starts=0 if w=='Pause' else 2); await setz(d)
+        if 'Sitz' in w: await js('()=>{delete __spiel.stand.hund.training.sitz}')
+        await js('__spiel.tuerMenue.oeffne()'); q=await js('()=>[document.querySelector("[data-los]").disabled,document.getElementById("tuerkarte").innerText]'); ok(q[0] and w in q[1], f'startet, obwohl nicht erlaubt ({w}): {q}'); await js('__spiel.tuerMenue.zu()')
+
+    # Ein ganzer Wettkampf. Zu Hause steht so lange alles still, das Radio schweigt
+    await bereit(0,2); await js('()=>{const s=__spiel; s.stand.hund.name="Bob<b>by"; s.stand.haus.muenzen=100; s.radio.wecke("rug"); s.radio.spiel("rug"); s.hunde.mach("umschauen"); s.tuerMenue.oeffne()}'); await pg.wait_for_timeout(420); await pg.tap('[data-los]'); ok(await js('__spiel.wett.laeuft&&__spiel.stand.hund.wettkampf.starts===1'), 'Start zählt nicht oder es geht nicht los'); ok(await bis('__spiel.wett.an',3), 'die Bühne kommt nicht'); await bis('document.getElementById("wettoben").innerText',2)
+    q=await js('()=>{const s=__spiel; return {koerper:document.body.classList.contains("wettet"), szene:s.welpe.objekt.parent===s.wett.buehne.szene, lied:s.wett.musik.jetzt, datei:s.wett.musik.datei, radio:s.radio.an, podest:s.wett.buehne.podest.visible, name:document.getElementById("wettoben").innerText, unten:s.wett.ich.H.z>4}}'); ok(q['koerper'] and q['szene'] and q['lied']=='buehne' and 'merrymaking' in q['datei'] and not q['radio'] and not q['podest'] and q['unten'] and 'Bob<b>by tritt an' in q['name'], f'Auftritt falsch: {q}')
+    zuhause=await js('JSON.stringify([__spiel.HUND.x,__spiel.HUND.z,__spiel.ich.x,__spiel.ich.z])'); hoch=[]
+    for i in range(24): await lauf(10); hoch.append(await js('()=>{const w=__spiel.wett,o=w.ich.objekt; return [o.position.y-w.buehne.hoehe(o.position.x,o.position.z),w.kam.position.distanceTo(o.position)]}'))
+    ok(min(h for h,_ in hoch)>-0.12 and max(h for h,_ in hoch)<0.75, f'er läuft durch die Stufe oder schwebt: {min(hoch)} {max(hoch)}'); ok(await bisStand('kommando',sek=12), 'die Pflicht fängt nicht an'); d=await js('()=>{const w=__spiel.wett; return [w.kam.position.distanceTo(w.ich.objekt.position),Math.hypot(w.ich.H.x,w.ich.H.z-0.05)]}'); ok(d[0]<2.6<hoch[0][1] and d[1]<0.1, f'die Kamera geht nicht nah heran oder er steht nicht auf der Matte: {d}')
+    g=await js('()=>[...document.querySelectorAll("#wettunten button,#wettraus")].map(b=>{const r=b.getBoundingClientRect(); return r.width>=42&&r.height>=42&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight})'); ok(len(g)==14 and all(g), f'Knöpfe auf der Bühne: {g}')
+    soll=await js('__spiel.wett.soll'); await pg.tap(f'#wettunten [data-trick={soll}]'); await lauf(4); ok(await js('__spiel.wett.stand')=='zeigt', 'der Tipp auf einen Trick zählt nicht'); await wl(4)
+    ok(await bisStand('bleib'), 'es kommt kein Bleib'); ok(await bisStand('kuer'), 'es kommt keine Kür'); ok(await js('document.getElementById("wettlob").textContent') !='Er ist aufgestanden', 'er steht auf, obwohl man ihn ruft'); ok(await bisStand('noten'), 'es kommen keine Noten')
+    q=await js('()=>{const s=__spiel,e=s.wett.ergebnis,l=JSON.parse(localStorage.pawvale_haushalt); return {platz:e.platz,geld:e.geld,m:s.stand.haus.muenzen,fest:l.muenzen,noten:e.noten,summe:e.liste.find(x=>x.eigen).summe,auf:e.auf,k:s.stand.hund.klassen.gehorsam.k,teile:e.teile}}'); info['ein guter Lauf']=q; ok(q['m']==100+q['geld']==q['fest'], f'Preisgeld kommt nicht an oder wird nicht gleich gespeichert: {q}'); ok(abs(sum(q['noten'])/3-q['summe'])<0.02 and q['platz']==1 and q['auf'] and q['k']==1, f'guter Lauf gewinnt nicht: {q}')
+    await wl(6); await pg.tap('#wettunten [data-tun=ehrung]'); ok(await bisStand('ehrung',sek=3), 'keine Siegerehrung')
+    for i in range(80):
+        if await js('__spiel.wett.buehne.podest.visible'): break
+        await wl(0.25); await pg.wait_for_timeout(200)
+    await wl(1.5); q=await js('()=>{const s=__spiel,w=s.wett,L=w.ergebnis.liste.slice(0,3); return {lied:w.musik.jetzt, datei:w.musik.datei, orte:L.map(x=>x.wer.objekt.position.toArray().map(v=>Math.round(v*100)/100)), drei:L.every(x=>x.wer.objekt.parent===w.buehne.szene), weit:w.kam.position.distanceTo(L[0].wer.objekt.position)}}')
+    ok(q['lied']=='ehrung' and 'glueck_auf_vier_pfoten' in q['datei'] and q['drei'], f'Siegerehrung: {q}'); o=q['orte']; ok(abs(o[0][0])<0.05 and o[1][0]<-0.7 and o[2][0]>0.7 and o[0][1]>=o[1][1]>o[2][1]>0.2, f'sie sitzen nicht auf ihren Plätzen: {o}')
+    await wl(6); auf=0
+    for i in range(24): await wl(0.25); auf=max(auf,await js('()=>{const w=__spiel.wett,k=w.ergebnis.liste[0].wer.K.brust,v=new __THREE.Vector3(); k.updateWorldMatrix(true,false); return v.setFromMatrixPosition(k.matrixWorld).y-w.ergebnis.liste[0].wer.objekt.position.y}'))
+    info['Brust beim Männchen in m']=round(auf,2); ok(await bisStand('karte',sek=12), 'keine Zusammenfassung'); await wl(2); await pg.wait_for_timeout(700); q=await js('()=>{const k=document.getElementById("wettkarte"),r=k.getBoundingClientRect(),b=k.querySelector("[data-tun=heim]").getBoundingClientRect(),L=__spiel.wett.ergebnis.liste; return {text:k.innerText,namen:L.slice(0,3).map(x=>x.name),drin:r.top>=0&&r.bottom<=innerHeight&&b.bottom<=r.bottom&&b.height>=44}}')
+    ok(all(x in q['text'] for x in q['namen']+['+30','Gewonnen!','Aufgestiegen!','130 Münzen','Offen']) and 'Bob<b>by' in q['text'] and q['drin'], f'Zusammenfassung unvollständig: {q}')
+    await pg.tap('#wettkarte [data-tun=heim]'); await wl(2); q=await js('()=>{const s=__spiel,H=s.HUND; return {laeuft:s.wett.laeuft, koerper:document.body.classList.contains("wettet"), da:H.ort===s.ort&&s.welpe.objekt.parent===s.zimmerAlle[s.ort].haus, frei:!s.zimmerAlle[s.ort].hindernisse.some(h=>s.moebel.abstand(h,H.x,H.z)<0.08), nah:Math.hypot(H.x-s.ich.x,H.z-s.ich.z), lied:s.wett.musik.jetzt, zu:document.getElementById("wett").hidden, dunkel:+document.getElementById("dunkel").style.opacity}}'); ok(not q['laeuft'] and not q['koerper'] and q['da'] and q['frei'] and q['nah']<2.2 and q['lied']=='' and q['zu'] and q['dunkel']==0, f'daheim stimmt etwas nicht: {q}')
+    await pg.wait_for_timeout(1100); ok(await js('__spiel.radio.an&&__spiel.radio.lied==="rug"'), 'das Radio spielt danach nicht weiter'); await js('__spiel.radio.aus()'); ok(await js('__spiel.stand.hund.zustand.energie')<0.85, 'der Wettkampf macht nicht müde')
+
+    # Schlecht gespielt: falsche Knöpfe, keine Hand, nichts getan. Wenig Punkte, kein Geld, er sitzt neben dem Podest
+    for wie in ('falsch','faul'):
+        await bereit(3,5); await js('()=>{const s=__spiel; s.stand.hund.name="Testwelpe"; s.stand.haus.muenzen=50; s.wett.los(3)}'); await wl(1); ok(await bisStand('noten',wie,200), f'{wie}: bleibt hängen bei {await js("__spiel.wett.stand")}'); q=await js('()=>{const e=__spiel.wett.ergebnis; return [e.platz,e.geld,e.liste.find(x=>x.eigen).summe,e.teile,__spiel.stand.haus.muenzen,e.punkte]}'); info[wie]=q; ok(q[0]==6 and q[1]==0 and q[2]<5 and q[4]==50 and q[5]==5, f'{wie}: wird trotzdem belohnt {q}')
+        if wie=='falsch':
+            await wl(6); await js('()=>document.querySelector("#wettunten [data-tun]").click()')
+            for i in range(80):
+                if await js('__spiel.wett.buehne.podest.visible'): break
+                await wl(0.25); await pg.wait_for_timeout(200)
+            await wl(1); q=await js('()=>{const w=__spiel.wett,o=w.ich.objekt; const v=o.position.clone(); v.y+=0.3; v.project(w.kam); return [o.parent===w.buehne.szene,Math.abs(v.x)<0.95&&Math.abs(v.y)<0.95,w.truppe.length]}'); ok(q==[True,True,4], f'er schaut bei der Siegerehrung nicht zu: {q}'); ok(await bisStand('karte',sek=20), 'keine Karte'); ok('wird 6.' in await js('document.getElementById("wettkarte").innerText'), 'der eigene Platz fehlt')
+        await js('()=>{document.getElementById("wettraus").click(); document.querySelector("#wettfrage [data-tun=raus]").click()}'); await wl(0.3); ok(not await js('__spiel.wett.laeuft'), 'Aufhören geht nicht')
+
+    # Abbrechen: fragt nach, hält solange an, der Start ist weg, sonst bleibt alles gleich
+    await bereit(1,4); await js('()=>{const s=__spiel; s.stand.haus.muenzen=70; s.wett.los(1)}'); await bisStand('kommando'); await pg.tap('#wettraus'); ok(await pg.is_visible('#wettfrage'), 'Aufhören fragt nicht nach'); a=await js('JSON.stringify(__spiel.wett.ich.H)'); await lauf(900); ok(a==await js('JSON.stringify(__spiel.wett.ich.H)') and await js('__spiel.wett.stand')=='kommando', 'es läuft weiter, während gefragt wird'); await pg.tap('#wettfrage [data-tun=bleib]'); await lauf(5); ok(await js('__spiel.wett.an'), 'Weitermachen bricht ab'); await pg.tap('#wettraus'); await pg.tap('#wettfrage [data-tun=raus]'); await lauf(30)
+    q=await js('()=>{const s=__spiel,h=s.stand.hund; return [s.wett.laeuft,s.wett.musik.jetzt,s.stand.haus.muenzen,h.wettkampf.starts,h.klassen.gehorsam.p,s.welpe.objekt.parent===s.zimmerAlle[s.HUND.ort].haus,document.body.className]}'); ok(q==[False,'',70,1,4,True,''], f'nach dem Abbrechen: {q}')
+
+    # quer: alles passt ins Bild
+    await pg.set_viewport_size({'width':844,'height':390}); await bereit(3,27); await js('()=>{const s=__spiel; s.wett.los(3)}'); await bisStand('kommando'); drin='()=>[...document.querySelectorAll("#wettunten button,#wettoben>*,#wettkarte:not([hidden]),#wettkarte:not([hidden]) button")].every(b=>{const r=b.getBoundingClientRect(); return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1})'; await pg.wait_for_timeout(500); ok(await js(drin), 'quer: Knöpfe außerhalb'); await bisStand('noten',sek=200); await wl(6); await pg.wait_for_timeout(500); ok(await js(drin), 'quer: Noten außerhalb'); await js('()=>document.querySelector("#wettunten [data-tun]").click()')
+    for i in range(120):
+        if await wl(0.5)=='karte': break
+        await pg.wait_for_timeout(60)
+    await wl(2); await pg.wait_for_timeout(700); ok(await js(drin), 'quer: die Karte passt nicht'); await js('()=>document.querySelector("#wettkarte [data-tun]").click()'); await wl(2); await pg.set_viewport_size({'width':390,'height':780})
+
+    # Speichern: unsinnige Werte werden abgefangen, alte Stände haben gleich zwei Starts
+    r=await js('async()=>{const m=await import("./stand.js"), p=h=>{ const s=m.pruefe(JSON.stringify({spiel:"PawVale",v:1,haushalt:{},hunde:{liste:[{id:"hund1",...h}]}})).hunde.liste[0]; return [s.wettkampf,s.klassen.gehorsam??null]; }; return [p({}),p({wettkampf:{starts:99,am:9e15},klassen:{gehorsam:{k:77,p:-3,champion:1,siege:"x"}}}),p({wettkampf:{tag:"2026-12-29",zahl:2},klassen:{gehorsam:{k:2,p:5,champion:false,siege:3,starts:9}}})]}'); jetzt=await js('Date.now()')
+    ok(r[0]==[{'starts':2,'am':0},None] and r[1][0]['starts']==2 and r[1][0]['am']<=jetzt and r[1][1]['k']==4 and r[1][1]['p']==0 and r[2][0]['starts']==2 and r[2][1]=={'k':2,'p':5,'champion':False,'siege':3,'starts':9}, f'Laden: {r}')
+    await js('''a=>{ const s=__spiel,[z,t,k,w,m]=JSON.parse(a); Object.assign(s.stand.hund.zustand,z); for(const q in s.stand.hund.training) delete s.stand.hund.training[q]; Object.assign(s.stand.hund.training,t); s.stand.hund.klassen=k; s.stand.hund.wettkampf=w; s.stand.haus.muenzen=m; window.__ohneBild=0; }''', alt)
+    return info, fehler
+
 async def taufen(pg, name):      # beim ersten Start wird nach dem Namen gefragt
     await pg.wait_for_selector('#taufe', state='visible', timeout=5000); await pg.fill('#taufname', name); await pg.tap('#taufe button'); await pg.wait_for_selector('#taufe', state='hidden', timeout=5000)
 
@@ -887,6 +1089,7 @@ async def main():
     async with async_playwright() as p:
         br, pg, fehler = await starte(p)
         if 'bilder' not in sys.argv: await taufen(pg, 'Testwelpe')
+        await pg.evaluate(BLEIB)
         for i in json.loads((W/'manifest.webmanifest').read_text())['icons']:
             if not (W/i['src']).is_file(): fehler.append('Icon fehlt: '+i['src'])
         if 'bilder' in sys.argv:
@@ -897,11 +1100,13 @@ async def main():
         elif 'streicheln' in sys.argv: info, f2 = await streicheln(pg); aus = {'streicheln':info, 'fehler':f2+fehler}
         elif 'leckerli' in sys.argv: info, f2 = await leckerli(pg); aus = {'leckerli':info, 'fehler':f2+fehler}
         elif 'buersten' in sys.argv: info, f2 = await buersten(pg); aus = {'buersten':info, 'fehler':f2+fehler}
+        elif 'tricks' in sys.argv: info, f2 = await tricks(pg); aus = {'tricks':info, 'fehler':f2+fehler}
+        elif 'wettkampf' in sys.argv: info, f2 = await wettkampf(pg); aus = {'wettkampf':info, 'fehler':f2+fehler}
         elif 'baden' in sys.argv: info, f2 = await baden(pg); aus = {'baden':info, 'fehler':f2+fehler}
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())

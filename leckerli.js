@@ -13,6 +13,7 @@ const STUECK={
   kaese:t=>{ t(rbox(0.042,0.036,0.036,0.006), 0xf2c14e); for(const [x,y,r] of [[-0.009,0.006,0.007],[0.010,-0.006,0.005]]) t(kugel(r,8,6), 0xd9a233, {p:[x,y,0.0165], s:[1,1,0.35]}); },
   lachs:t=>{ t(rbox(0.060,0.018,0.030,0.008), 0xef8f6e); for(const x of [-0.016,0,0.016]) t(rbox(0.003,0.0185,0.029,0.001), 0xf9d2bf, {p:[x,0.0005,0], r:[0,0.35,0]}); },
 };
+const stueck={}; export const happen = id => stueck[id]??=lose(STUECK[id]);      // ein einzelnes Leckerli, fürs Training
 const HOLT=0.85, STECKT=0.55, REICHT=0.55, WEG=0.40, GEDULD=25;      // Sekunden · Geduld: kommt er nicht, legt sie es zurück
 
 export function leckerliGeber(){ const da={}, hand=new THREE.Vector3(), soll=new THREE.Vector3(), maul=new THREE.Vector3(), blick=new THREE.Vector3(), T=new THREE.Vector3(); let an=null;

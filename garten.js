@@ -91,3 +91,24 @@ export function durchblick(w,h,{wand='#f3e8d6',boden='#b98455',sockel='#a9bd9c',
       #include <colorspace_fragment>
     }`});
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m); p.renderOrder=1; return p; }   // danach erst der Hund: so sieht man ihn im Nachbarzimmer
+
+/* Der Park hinter der Bühne (buehne.js): weite Wiese, Büsche und Bäume, Himmel. Ein Bild über den ganzen Schirm, gerechnet wie draussen() */
+export function park(boden=-0.55){
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0, 3,-1,0, -1,3,0]),3));
+  const m=new THREE.ShaderMaterial({depthWrite:false, uniforms:{uA:{value:atlas},uZeit:zeit}, vertexShader:`varying vec3 vD; void main(){ vec4 v=inverse(projectionMatrix)*vec4(position.xy,1.,1.); vD=(inverse(viewMatrix)*vec4(v.xyz/v.w,0.)).xyz; gl_Position=vec4(position.xy,.99999,1.); }`,
+    fragmentShader:`uniform sampler2D uA; uniform float uZeit; varying vec3 vD; const float G=${boden.toFixed(3)};
+    float hz(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); } float wo(vec2 p){ return ra(p)*.5+ra(p*2.1+7.)*.3+ra(p*4.3+3.)*.2; }
+    vec4 ring(vec3 o,vec3 d,float r,float breit,float hoch,float band,float weh){ float a=dot(d.xz,d.xz), b=dot(o.xz,d.xz), t=(-b+sqrt(max(0.,b*b-a*(dot(o.xz,o.xz)-r*r))))/a; vec3 q=o+d*t; float v=(q.y-G)/hoch; if(v<0.||v>.995) return vec4(0.); float u=atan(q.x,-q.z)*r+sin(uZeit*.9+q.x*1.7)*weh*v*v; vec2 p=vec2(u/breit,1.-(band+1.-clamp(v,.02,.98)*.992-.004)/4.); vec4 s=vec4(0.); for(int i=0;i<6;i++){ float w=float(i)*1.047+.3; s+=texture2D(uA,p+vec2(cos(w),sin(w))*vec2(.0052,.0040)*(i%2==0?1.:.55)); } return s/6.; }
+    void main(){ vec3 o=cameraPosition, d=normalize(vD); vec3 c=mix(vec3(.88,.94,.96),vec3(.55,.77,.93),smoothstep(-.02,.50,d.y));
+      vec2 w=d.xz/max(d.y+.22,.05); float wk=smoothstep(.50,.74,wo(w*.55+vec2(uZeit*.006,2.))); c=mix(c,vec3(1.,.995,.98),wk*.92*smoothstep(-.05,.10,d.y));
+      vec4 f=ring(o,d,30.,26.,12.5,3.,.0); c=mix(c,mix(f.rgb*vec3(.70,.78,.66)/max(f.a,.2)*max(f.a,.2),vec3(.80,.88,.84),.30),f.a);
+      if(d.y<0.){ float t=(G-o.y)/d.y; vec3 q=o+d*t; float ab=length(q.xz); if(ab<30.){ float n=wo(q.xz*.5), k=wo(q.xz*vec2(3.1,2.7)+5.), naeh=smoothstep(22.,6.,t); vec3 g=mix(vec3(.36,.50,.22),vec3(.56,.68,.34),n*.7+k*.3); float halm=ra(q.xz*vec2(37.,21.))*.6+ra(q.xz*vec2(15.,19.)+3.)*.4; g*=mix(1.,.80+.36*halm,naeh);
+          vec2 z=floor(q.xz*2.2), r=vec2(hz(z),hz(z+7.3)); float l=length(fract(q.xz*2.2)-.25-.5*r), da=step(.86,hz(z+3.1))*smoothstep(3.4,4.4,ab); g=mix(g,r.x<.5?vec3(1.,.99,.94):r.x<.78?vec3(.99,.86,.47):vec3(.95,.72,.80),da*smoothstep(.10,.07,l));
+          g*=mix(1.,.74,smoothstep(.42,.60,wo(q.xz*.33+vec2(3.,1.)))*.5); vec2 h=abs(q.xz-vec2(0.,-.1))-vec2(3.35,1.95); g*=mix(.52,1.,smoothstep(-.05,.9,length(max(h,0.)))); g=mix(g,vec3(.80,.89,.72),smoothstep(9.,30.,ab)*.55); c=g; } }
+      f=ring(o,d,17.,17.,6.4,2.,.05); c=mix(c,mix(f.rgb*vec3(.66,.70,.52),vec3(.78,.85,.74),.16),f.a);
+      f=ring(o+vec3(2.3,0.,0.),d,12.5,12.,2.5,2.,.03); c=mix(c,f.rgb*vec3(.55,.60,.42),f.a);
+      c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.10);
+      gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(2.2)),1.);
+      #include <colorspace_fragment>
+    }`});
+  const n=new THREE.Mesh(g,m); n.frustumCulled=false; n.renderOrder=-1; return n; }

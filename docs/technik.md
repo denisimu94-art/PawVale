@@ -55,7 +55,6 @@ Dateien: `aktion.js`, `hund.js`, `stand.js`
 - Hecheln: `o.hecheln=1, o.froh=1` in einem Verhalten setzen. Beim Streicheln hechelt er, sobald `freude` über 0.3 ist (Nisi, 28.12.), bei einer Abneigung sofort nicht mehr.
 - **Schlaf** (Nisi, 28.12.: 10 bis 15 Minuten echte Zeit, 45 sind ihr zu lang): `hund.schlaf` läuft nach der Uhr (`SCHLAF` in `stand.js`), auch wenn die App zu ist; `T.tief` zeigt ihn nur. Unter Energie 0.1 geht er von selbst, unter 0.45 übers Körbchen. Wecken über das Hund-Menü kostet Laune. Solange `traum.an`, lässt `mach()` fast nichts durch. Nickerchen (`T.schlafen`) hängen an `lust.nick`, nicht an der Energie. Müde nach etwa 13 Minuten Dauerwerfen.
 - **Hundename** (Nisi, 28.12.): wird beim Abholen vergeben (erster Welpe: Frage beim ersten Start, `hund.name` leer), ändern über den Stift im Pfoten-Menü. „Spielstand“ dort ist eingeklappt.
-- `T.sitz` läuft, bis man etwas anderes sagt oder sie weiter als 3,4 m weg ist, und beachtet dabei den Notfall **nicht**. Im Spiel gibt es dafür noch keinen Knopf; vor dem Trainieren (Paket 7) beheben.
 
 ## Shop, Futter, Leckerli
 Dateien: `waren.js`, `laden.js`, `napf.js`, `leckerli.js`
@@ -79,7 +78,34 @@ Dateien: `streicheln.js`, `aktion.js`, `stand.js`
 - **Streicheln** (Paket 4): Ablauf über `streichel.phase`: `ruf` (er bleibt stehen) → `hin` (sie geht zu ihm) → `da` → `jubel` → aus. `T.streicheln` in `aktion.js` liest nur `haltung()`. Zonen kommen aus Knochen und Lage im Netz (`tastpunkte`), gelten also in jeder Haltung und für neue Rassen mit denselben Knochen. Abneigungen: `hund.petDislikeZones`. **Nirgends hinschreiben, was er mag oder nicht** (Nisi, 28.12.), auch nicht nach dem Entdecken: man sieht es nur an seiner Reaktion (Ohren zurück, wegdrehen, schütteln, Hecheln hört auf). `discoveredPetDislikeZones` bleibt darum leer. Ab halbem Herz legt er sich auf die Seite, außer er mag es am Bauch nicht; mag er im Liegen etwas nicht, setzt er sich wieder auf. Finger daneben dreht, zwei Finger zoomen. Weiche Kameraschwenks: `schwenk({w,h,d})` in `spiel.js`; `sicht` springt dabei sofort aufs Ziel, nur das Bild kommt nach.
 - **Kuscheln:** sie sitzt auf dem Sofa oder liegt im Bett; **Rufen** im Pfoten-Menü (Nisi, 28.12.), Möbel nochmal oder den Hund antippen → `T.kuscheln`: er springt hoch und legt sich zu ihr, auch aus anderen Zimmern. Liegt er schon bei ihr, öffnet Antippen das Hund-Menü. Wo er liegt, steht als `kuschel` im `tipp` von Sofa und Bett, passend zu den Haltungen `kuschelt` und `kuschelbett`; ihre Hand macht `kraulen()` in `spiel.js` (ihr Arm reicht nur 33 cm weit). Von selbst springt er weiter nicht zu ihr hoch.
 
+## Tricks und Trainieren
+Dateien: `tricks.js`, `kunst.js`, `training.js`, `trickbild.js`, `aktion.js` (`T.trainieren`), `hund.js`
+
+- **Aufteilung:** `tricks.js` rechnet nur (welche Tricks, Lernen, Chance, Freischalten), `kunst.js` macht die Bewegungen, `training.js` ist die Ego-Ansicht mit Knöpfen. Der Wettkampf benutzt `kunst.js` und `tricks.js` mit. Neuer Trick = Eintrag in `TRICKS`, Ablauf in `K` (`kunst.js`), Symbol in `TRICKBILD`; der Test nimmt ihn von selbst mit, wenn er in `ALLE` steht.
+- **Lernen** (Nisi, 29.12.: Champion nach 3 bis 4 Wochen, 6 bis 8 sind ihr zu lang): `hund.training[id] = {k: Können 0..1, f: Frische, am, n, gut}`. Jede Übung kostet Frische, nach sieben muss der Trick sacken (Knopf blass), nach 4 Stunden ist er wieder voll. Lob gleich nach dem **gelungenen** Trick hilft beim Lernen, nach 4,5 Sekunden nicht mehr: Leckerli viel (`lernt` in `waren.js`), Streicheln wenig (`LERNEN.lob`, ab 20 cm Fell, nicht an Stellen, die er nicht mag). Beides zählt je Trick einmal, auch zusammen. Über 0.9 (`sitzt`) kommt nur noch langsamer Feinschliff. Alle Zahlen in `LERNEN`, danach `pruefen.py tricks`.
+- **Ablauf:** `trainPlatz()` in `spiel.js` sucht eine Stelle, an der er sich drehen und wälzen kann. `training.phase`: `ruf` (beide gehen hin) → `da`. Der Hund holt sich das Kommando mit `auftrag()` (da fällt die Entscheidung, ob es klappt), danach `gezeigt()`. Tippt man schneller, zählt nur das letzte.
+- **Er steht schräg** (`SCHRAEG`), den Kopf zu dir gedreht: Genau von vorne sehen Sitz und Stehen gleich aus. `q.schau` in `kunst.js` ist der Winkel vom Körper zu dir.
+- **Notfall:** Durst, Hunger, Übelkeit und Erschöpfung beenden das Training sofort, auch mitten im Trick (`muss()` in `T.trainieren`).
+- **Neue Bewegungen in `hund.js`:** Haltung `maennchen` (Vorderbeine frei, Winkel in `ARM`), `waelz` 0..1 in der Haltung `seite` (über den Rücken auf die andere Seite, danach dreht sich `seite` von selbst um), `bellt`, `paddeln`, `trippeln`. Beim Wälzen hebt `WAELZ.hoch` ihn so weit an, dass Kopf und Ohren nicht im Boden stecken (ausgemessen).
+- **Symbole** in `trickbild.js` sind seine echten Umrisse von der Seite, nicht gezeichnet.
+- **Gib Laut** ist noch stumm: `laut('bellt',i)` in `kunst.js` wird bei jedem Beller aufgerufen und wartet auf die Töne (Nisi holt sie von Freesound, nur CC0).
+
+## Wettkampf und Bühne
+Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`, `garten.js` (`park()`), `hund.js` (`FELLE`)
+
+- **Aufteilung:** `klassen.js` rechnet nur (Klassen, Starts, Noten, Gegner, Preisgeld, Aufstieg). `wettkampf.js` ist das Menü an der Haustür und der ganze Ablauf als ein `function*` (`spielen()`, `ehrung()`). `darsteller.js` steuert einen Hund auf der Bühne, ohne Möbel und ohne eigenen Willen. Frisbee und Agility können `darsteller`, `musik` und die Karte mitbenutzen.
+- **Eigene Szene:** Die Bühne wird beim ersten Wettkampf gebaut. Solange er läuft, kehrt `bildschritt()` gleich nach `wett.schritt(dt)` zurück: Zu Hause steht alles still, `welpe.objekt` hängt so lange in der Bühnenszene. `wettHin()` und `wettHeim()` in `spiel.js` räumen vorher und nachher auf, danach steht er neben ihr.
+- **`stand`** sagt, wo der Ablauf ist: `hin`, `kommando`, `zeigt`, `bleib`, `kuer`, `noten`, `ehrung`, `karte`. Die Tests richten sich danach.
+- **Abgerechnet wird, sobald die Noten feststehen**, noch vor der Siegerehrung, und gleich gespeichert. Der Start zählt schon beim Losgehen: Abbrechen oder App schließen kostet ihn.
+- **Noten:** Pflicht, Bleib, Kür und Herz (Bindung, Gelassenheit, Lernfreude) je 0 bis 10, jeder Richter gewichtet anders (`RICHTER.g`). In der Kür zählt Abwechslung, die vierte Wiederholung bringt nichts mehr. Nach Änderungen an Zahlen `pruefen.py wettkampf` rechnen lassen, Ziel sind 3 bis 4 Wochen bis zum Champion.
+- **Kamera:** feste Einstellungen (`TOTAL`, `NAH`, `PODIUM`, `SIEGER`), `fahr(ziel, sekunden)` fährt weich hin. `passt(breite, höhe)` rechnet den Abstand aus, damit es hoch und quer ins Bild passt.
+- **Andere Fellfarben:** `ladeHund('schoko')` usw., Strähnen und Schatten bleiben. `uFell` muss für Gelb überall 0 sein, sonst wird Bobby schwarz. Unter den fünf Gegnern kommt jede Farbe einmal vor.
+- **Musik:** `wecke()` muss direkt beim Tipp auf „Los geht’s“ laufen und spielt beide Songs kurz stumm an, sonst bleibt der zweite auf dem iPhone still. Das Radio setzt danach wieder ein.
+- **Bühne:** Boden ist y=0, vorne ist +z, `hoehe(x,z)` kennt Matte, Stufe, Wiese und Podest. Eigenes Holz `MAT.brett`, Farben an Nisis Bild ausgemessen. 13 bis 18 Draw Calls, mit drei Hunden 31.
+
 ## Testen: worauf achten
+- `mach("sitz")` gibt es nur in den Tests (`main()` in `pruefen.py`): Er bleibt stehen, wo er ist.
+- Vor der Spielzeugkiste trifft der Finger die Kiste statt den Hund.
 - Vor `hundTipp()` das Spielzeug wegräumen: Liegt etwas vor ihm, trifft der Finger das statt ihn (so war es beim Tau, 29.12.).
 - Meckert ein Test nur manchmal: nicht einfach lockern, sondern die Stelle oft wiederholen und den Zustand mitschreiben, bis die Ursache klar ist.
 - Mit `window.__ohneBild=1` rechnet `__spiel.bildschritt(dt)`, ohne zu zeichnen: So lassen sich zehn Minuten Spielzeit in Sekunden durchspielen.

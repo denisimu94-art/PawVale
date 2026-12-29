@@ -24,7 +24,7 @@ function tastpunkte(netz){ const g=netz.geometry, p=g.attributes.position, no=g.
     l.push({i, zone, mitte:n==='ruecken'&&zone!=='back', seite:x<0?-1:1, w:new THREE.Vector3()}); } return l; }
 
 /* Kleine Herzen und Glanzpunkte, alle zusammen ein einziger Draw Call */
-function funkeln(szene){ const N=26, pos=new Float32Array(N*3), wie=new Float32Array(N*3), l=Array.from({length:N},()=>({t:1,T:1})), geo=new THREE.BufferGeometry(); let naechst=0;
+export function funkeln(szene){ const N=26, pos=new Float32Array(N*3), wie=new Float32Array(N*3), l=Array.from({length:N},()=>({t:1,T:1})), geo=new THREE.BufferGeometry(); let naechst=0;
   const c=document.createElement('canvas'); c.width=128; c.height=64; const g=c.getContext('2d'); g.lineJoin='round';
   g.beginPath(); g.moveTo(32,54); g.bezierCurveTo(4,34,6,10,20,10); g.bezierCurveTo(27,10,31,15,32,20); g.bezierCurveTo(33,15,37,10,44,10); g.bezierCurveTo(58,10,60,34,32,54); g.closePath(); g.lineWidth=7; g.strokeStyle='#fffaf0'; g.stroke(); g.fillStyle='#e8867c'; g.fill();
   g.beginPath(); for(let i=0;i<8;i++){ const a=i*Math.PI/4, r=i%2?7:25; g.lineTo(96+Math.sin(a)*r,32-Math.cos(a)*r); } g.closePath(); g.fillStyle='#fff4d2'; g.shadowColor='#ffdf9a'; g.shadowBlur=6; g.fill();

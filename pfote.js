@@ -1,5 +1,6 @@
 // Oben links die Münzen, oben rechts die Pfote. Im Pfoten-Menü: dein Hund, seine Zustände, Rufen, Sicherung.
 import {pruefe, tag, FELL, glaenzt} from './stand.js';
+import {TRICKS, LERNEN, koennen} from './tricks.js';
 
 const $ = id => document.getElementById(id);
 const WERTE={tempo:'Tempo', sprungkraft:'Sprungkraft', ausdauer:'Ausdauer', lernfreude:'Lernfreude', gelassenheit:'Gelassenheit'};
@@ -25,6 +26,7 @@ export function pfotenMenue({stand, rufe, merke, auf}){
     $('muenzen').querySelector('span').textContent=haus.muenzen;
     if(huelle.hidden) return;
     $('zustaende').querySelectorAll('dd').forEach((dd,i)=>{ const [,balken,wort]=ZUSTAENDE[i], v=balken(hund.zustand), b=dd.querySelector('b'); b.style.width=Math.round(v*100)+'%'; b.className=v<0.45?'knapp':''; dd.querySelector('span').textContent=wort(hund.zustand,hund); });
+    const l=Object.keys(TRICKS).filter(id=>koennen(hund,id)>=LERNEN.sitzt).map(id=>TRICKS[id].name); $('kann').hidden=!l.length; $('kann').querySelector('span').textContent=l.join(', ');
   }
   const gesichert = () => { text.textContent = haus.gesichert ? 'Zuletzt gesichert: '+wann(haus.gesichert) : 'Noch nie gesichert. Die Datei hebt deinen Stand auf, falls die App weg ist.'; };
   const zeigName = () => { name.textContent=hund.name||'Welpe'; name.hidden=false; feld.hidden=true; };

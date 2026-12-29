@@ -48,7 +48,7 @@ MAT.vorhang = MAT_VORHANG;
 const topf = new Map();   // Gruppe -> Material -> Formen
 const F = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 const HOLZFARBEN = new Set(); export const istHolz = (...f) => { for(const x of f) HOLZFARBEN.add(x); };
-const DICHTE = {holz:[0.9,1.9], stoff:[2.0,2.0], stoffD:[2.0,2.0], korb:[2.0,2.0]};
+export const DICHTE = {holz:[0.9,1.9], stoff:[2.0,2.0], stoffD:[2.0,2.0], korb:[2.0,2.0]};
 
 export function teil(gruppe, geo, farbe, {p=[0,0,0], r=[0,0,0], s=[1,1,1], m}={}){
   m ??= HOLZFARBEN.has(farbe) ? 'holz' : 'matt';
