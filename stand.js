@@ -3,6 +3,7 @@
 import {FUTTER, LECKERLI, PFLEGE, HOECHSTENS, TASCHE} from './waren.js';
 import {trainingAus} from './tricks.js';
 import {klassenAus} from './klassen.js';
+import {FELLE} from './felle.js';
 export const VERSION = 1;
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -33,7 +34,7 @@ export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.na
   if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {
-  const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16);
+  const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16); if(!Object.hasOwn(FELLE,h.farbe)) h.farbe='gelb';
     for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]);
     h.training=trainingAus(h.training); h.klassen=klassenAus(h.klassen); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(2,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};

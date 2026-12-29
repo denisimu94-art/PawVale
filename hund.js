@@ -57,18 +57,21 @@ export async function ladeHund(farbe='gelb'){
         diffuseColor.rgb=mix(diffuseColor.rgb*(1.+bueschel*(vFa.rgb-.5)*1.6), pow(mix(vFa.rgb,uHaut,step(vFa.a,.97)*step(.93,vFa.a)*smoothstep(.3,.95,uLid)),vec3(2.2)), eigen);
         if(uRolle>.01&&eigen<.5){ float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1)), schn=smoothstep(.14,.19,vMaul), fell_=smoothstep(.035+.03*schn,.075+.06*schn,lu)*smoothstep(.36,.17,lu)*smoothstep(.23,.20,vMaul); diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*(.33/max(lu,.05)),vec3(.52,.315,.135)*(.88+lu*.8),.78),fell_*uRolle*.88); }
         float hell=dot(diffuseColor.rgb,vec3(.3,.6,.1)), haar_=(1.-eigen)*smoothstep(.02,.13,hell), nass=max(uNass,vPf.y)*max(haar_,step(vFa.a,.97)*step(.93,vFa.a)), dreck=uDreck*(1.-vPf.z)*haar_;      // Nase und Maul bleiben, wie sie sind
-        if(uFell.a>.5) diffuseColor.rgb=mix(diffuseColor.rgb,uFell.rgb*(.25+.75*hell/.40),haar_);      // andere Fellfarbe, Strähnen und Schatten bleiben
+        float hf=hell, dunkel=0., tief=0.;      // hf: wie hell sein Fell wirklich ist · dunkel: 1 bei Schwarz, etwas bei Schoko, sonst 0 · tief: nur bei Schwarz. Bei Gelb ändert sich nichts
+        if(uFell.a>.5){ float lt=dot(uFell.rgb,vec3(.3,.6,.1)); dunkel=smoothstep(.16,.03,lt); tief=smoothstep(.07,.035,lt); diffuseColor.rgb=mix(diffuseColor.rgb,uFell.rgb*(hell/lt)*mix(1.,.40,dunkel),(1.-eigen)*max(dunkel,.7*smoothstep(.02,.05,hell)));      // Linien an Maul und Nase im Ton des Fells, sonst sind sie bei Schwarz braun
+          diffuseColor.rgb=mix(diffuseColor.rgb,uFell.rgb*(.25+.75*hell/.40),haar_); hf=dot(diffuseColor.rgb,vec3(.3,.6,.1))+.10*dunkel; }      // andere Fellfarbe, Strähnen und Schatten bleiben
         if(dreck>.01){ float n=.65*ra(vRu*26.)+.35*ra(vRu*70.), hoch=mix(-.03,.150,dreck);      // erst stumpf vom Staub, dann Matsch: von den Pfoten die Beine hinauf, am Bauch nur ein paar Spritzer. Der Kopf bleibt frei
-          diffuseColor.rgb=mix(diffuseColor.rgb,hell*vec3(1.10,.86,.60),.34*dreck)*(1.-.10*dreck); float m=smoothstep(.055,-.045,vRu.y-hoch+(n-.5)*.13), sp=smoothstep(.70,.80,ra(vRu*52.+7.+n*2.6))*smoothstep(.45,.9,dreck)*smoothstep(.27,.16,vRu.y+(n-.5)*.1);
-          diffuseColor.rgb*=mix(vec3(1.),vec3(.50,.36,.25)*(.80+.45*n),max(m*mix(.55,.86,dreck),sp*.55)); }
+          diffuseColor.rgb=mix(diffuseColor.rgb,hf*vec3(1.10,.86,.60),.34*dreck)*(1.-.10*dreck); float m=smoothstep(.055,-.045,vRu.y-hoch+(n-.5)*.13), sp=smoothstep(.70,.80,ra(vRu*52.+7.+n*2.6))*smoothstep(.45,.9,dreck)*smoothstep(.27,.16,vRu.y+(n-.5)*.1);
+          float ma=max(m*mix(.55,.86,dreck),sp*.55); diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.),vec3(.50,.36,.25)*(.80+.45*n),ma), mix(diffuseColor.rgb,vec3(.108,.066,.041)*(.80+.45*n),ma*.85), tief); }      // auf schwarzem Fell ist Matsch heller als das Fell
         float straehne=nass>.01?ra(vec3(vRu.xy*105.,vRu.z*24.)):.5; diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.58,.50)*(.84+.32*straehne),nass);
         vec3 schatt=mix(vec3(.80,.71,.64),vec3(1.05,1.04,1.02),smoothstep(.12,.82,l)); schatt*=mix(.90,1.03,smoothstep(-.9,.5,oben));
         diffuseColor.rgb*=mix(schatt,vec3(1.),eigen*.6)*uTon;
         float nase=(1.-eigen)*smoothstep(.07,.03,hell); diffuseColor.rgb+=nase*pow(max(dot(nn,normalize(li+si)),0.),22.)*vec3(.16,.15,.16);
         diffuseColor.rgb+=(1.-eigen)*(1.-nase)*pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vHals)*smoothstep(.02,.13,hell)*vec3(.10,.085,.06);   // Randlicht, nicht in der Halsfalte: da sah es aus wie ein Kratzer
         float gl=max(uGlanz,vPf.w)*haar_*(1.-nass);      // gebürstet: etwas satter und ein seidiger Schein, der dem Licht folgt
+        gl*=mix(1.,.55,dunkel); vec3 schein=mix(vec3(1.),vec3(.62,.78,1.18),dunkel);      // auf Schwarz glänzt es kühl, sonst sieht es golden aus
         if(gl>.01){ float st=.55*ra(vec3(vRu.xy*210.,vRu.z*34.))+.45*ra(vec3(vRu.xy*95.,vRu.z*14.)), s_=max(dot(nn,normalize(li+si)),0.); diffuseColor.rgb*=1.+gl*vec3(.09,.055,.0);
-          diffuseColor.rgb+=gl*(pow(s_,16.)*(.55+.9*st)*vec3(.23,.195,.135)+pow(s_,5.)*vec3(.06,.045,.02)+pow(1.-abs(dot(nn,si)),2.)*smoothstep(-.1,.7,oben)*(1.-vHals)*vec3(.075,.060,.035)); }
+          diffuseColor.rgb+=gl*schein*(pow(s_,16.)*(.55+.9*st)*vec3(.23,.195,.135)+pow(s_,5.)*vec3(.06,.045,.02)+pow(1.-abs(dot(nn,si)),2.)*smoothstep(-.1,.7,oben)*(1.-vHals)*vec3(.075,.060,.035)); }
         if(nass>.01) diffuseColor.rgb+=nass*pow(max(dot(normalize(nn+(straehne-.5)*vec3(.5,.7,.3)),normalize(li+si)),0.),26.)*vec3(.24,.23,.215);      // nasses Fell glänzt in Strähnen
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.93,.96)*mix(.72,1.04,l),(1.-eigen)*smoothstep(.12,.60,vPf.x)*.92);      // Schaum, die Blasen darauf macht fell.js
         if(!gl_FrontFacing && bueschel<.5 && (vMaul>.17||vMaul>-.05&&uOffen>.015)) diffuseColor.rgb=vec3(.085,.018,.02)*uTon;`); };
@@ -113,9 +116,9 @@ export async function ladeHund(farbe='gelb'){
   fl.material.onBeforeCompile = s => { Object.assign(s.uniforms,tor); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+TV).replace('#include <project_vertex>','#include <project_vertex>\nvWe=(modelMatrix*vec4(transformed,1.)).xyz;'); s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+TF).replace('#include <map_fragment>','torblick();\n#include <map_fragment>\nif(uTorN.w>0.&&dot(vWe-uTorA.xyz,uTorN.xyz)>0.) diffuseColor.a=min(.8,diffuseColor.a*1.7);'); };
   netz.renderOrder=auge.renderOrder=2;                      // nach dem Blick durch die Tür malen
   const bw=bewegung(K,eu), bewege=(dt,o)=>{ bw(dt,o); bewege.tritte=bw.tritte; const l=o?.luft||0; fl.visible=l<0.05; const liegt=o?.haltung==='schlaeft'||o?.haltung==='liegt'; fl.position.y=(hund.position.y>0.05?0.016:0.0025)+(o?.bodenHoch||0)+(o?.sinkt||0)/1.5; fl.position.x+=((o?.haltung==='schlaeft'?-(o.seite||1)*0.065:0)-fl.position.x)*Math.min(1,dt*3); fl.material.opacity+=((liegt?1.55:1)-fl.material.opacity)*Math.min(1,dt*3); const seit=o?.haltung==='schlaeft', g=fl.scale.x+((seit?1.95:liegt?1.45:1)-fl.scale.x)*Math.min(1,dt*3); fl.scale.set(g,1+(g-1)*0.36,1); }; bewege.sofort=bw.sofort;
-  function faerbe(f){ const t=FELLE[f]?.ton, lid=t?.map(v=>Math.pow(v*0.9,1/2.2))??A.lid; hautW.value.set(...lid); eu.uHaut.value.set(...lid); fellW.value.set(...(t??[0,0,0]),t?1:0); }      // geht jederzeit, auch bei einem Hund, der schon da ist
+  let farbt=farbe; function faerbe(f){ farbt=f; const t=FELLE[f]?.ton, lid=t?.map(v=>Math.pow(v*0.9,1/2.2))??A.lid; hautW.value.set(...lid); eu.uHaut.value.set(...lid); fellW.value.set(...(t??[0,0,0]),t?1:0); }      // geht jederzeit, auch bei einem Hund, der schon da ist
   faerbe(farbe);
-  return {objekt:hund, netz, K, faerbe, augen:eu, licht, ton, schatten:fl, tor, fell:fellU, bewege};
+  return {objekt:hund, netz, K, faerbe, get farbe(){ return farbt; }, augen:eu, licht, ton, schatten:fl, tor, fell:fellU, bewege};
 }
 
 /* ====================== Bewegung ======================

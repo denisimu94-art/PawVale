@@ -53,9 +53,10 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - Es sind **dieselben Hunde wie im Wettkampf** (Nisi, 29.12.), also `NACHBARN` in `klassen.js`: 42 Stück, davon jeden Tag ein paar andere. Kommen neue Hunde dazu, gelten sie für beides.
 
 ## Tierheim: welche Hunde da sind (Nisi, 29.12., gehört zu Paket 9)
-- Man sucht sich dort Hunde in verschiedenen **Fellfarben** aus, später auch andere Rassen. Die Farben sind dieselben wie bei den Hunden im Wettkampf (`felle.js`).
-- Welche da sind, **wechselt jeden Tag** (echtes Datum, `tag()` in `stand.js`, der Platz dafür ist `rotation.tierheim`).
-- **Manche Farben kommen seltener.** Wie selten, vorher ausrechnen und Nisi zeigen.
+- Jeden Tag sind **5 Hunde** da, ausgewürfelt nach dem echten Datum (`tag()` in `stand.js`, der Platz dafür ist `rotation.tierheim`). Neu laden würfelt nicht neu.
+- **Die Farbe sucht man sich nicht aus:** Sie kommt zufällig, man nimmt einen von den fünf, die heute da sind. Die acht Labrador-Farben gibt es schon (`felle.js`), auch für den eigenen Hund: Das Tierheim muss nur `farbe` beim neuen Hund setzen.
+- **Selten: Silber und Fuchsrot.** Gerechnet, solange es nur Labradore gibt: mit einem Fünftel der Chance der anderen Farben ist Silber etwa einmal in der Woche da, Fuchsrot genauso. Mit fünf Rassen kommt im Schnitt nur noch ein Labrador am Tag, dann wäre es bloß einmal im Monat: Die Chance dann anheben und Nisi zeigen.
+- **Rassen auch auswürfeln?** Vorschlag, noch nicht entschieden: ja, aber höchstens zwei von derselben Rasse am Tag. Dann sind meistens drei oder vier Rassen da, eine bestimmte fehlt an etwa 3 von 10 Tagen. Ganz ohne Grenze wären es an 3 von 10 Tagen drei oder mehr gleiche. Jede Rasse bekommt ihre eigenen Farben und ihre eigenen seltenen (Abschnitt 5 der Spezifikation).
 
 ## Fell: wie oft baden? (Nisi, 29.12., gerechnet mit `pruefen.py baden`)
 Im Spiel gibt es keine Tage, alles läuft in echter Zeit. **Zu Hause** wird er nur langsam schmutzig: nach 5 Stunden mit offener App, 25 Stunden mit geschlossener, also etwa einmal am Tag baden. **Nach jedem Spaziergang** ist er schmutzig (0.65), mit zwei Pfützen sehr schmutzig, dazu je Frisbee 0.35 und Agility 0.30. Schmutzig sinkt die Laune in etwa einer Viertelstunde unter 40 %, Streicheln und Leckerli helfen dann kaum. Unter 40 % geht er nicht spazieren. Also vor jedem neuen Spaziergang erst baden.

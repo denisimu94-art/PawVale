@@ -69,7 +69,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `napf.js`, `leckerli.js` | Näpfe füllen · Leckerli einstecken und geben, Fleck, Wischmopp, Zzz |
 | `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Bewegung |
-| `felle.js` | Fellfarben der anderen Hunde |
+| `felle.js` | Fellfarben für alle Hunde, auch den eigenen |
 | `figur.js`, `figur/`, `stuhl.js` | Avatar (Mädchen): Netz, Bilder, Knochen, Bewegung · Stuhl am Tisch |
 | `streicheln.js`, `baden.js`, `buersten.js`, `training.js`, `ego.js` | die Ego-Ansichten · Finger und Blick darin |
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |

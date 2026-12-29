@@ -1,6 +1,7 @@
 // Oben links die Münzen, oben rechts die Pfote. Im Pfoten-Menü: dein Hund, seine Zustände, Rufen, Sicherung.
 import {pruefe, tag, FELL, MAGEN, glaenzt} from './stand.js';
 import {TRICKS, LERNEN, koennen} from './tricks.js';
+import {FELLE} from './felle.js';
 
 const $ = id => document.getElementById(id);
 const WERTE={tempo:'Tempo', sprungkraft:'Sprungkraft', ausdauer:'Ausdauer', lernfreude:'Lernfreude', gelassenheit:'Gelassenheit'};
@@ -20,6 +21,7 @@ export function pfotenMenue({stand, rufe, merke, auf}){
   const haus=stand.haus, hund=stand.hund, huelle=$('pfoten'), name=$('hundname'), feld=$('namefeld'), taufe=$('taufe'), tauf=$('taufname'), klapp=$('spielstand'), datei=$('datei'), frage=$('frage'), text=$('sichertext');
   let neu=null;
   $('zustaende').innerHTML=ZUSTAENDE.map(([n])=>`<dt>${n}</dt><dd><i><b></b></i><span></span></dd>`).join('');
+  $('hundart').textContent='Labrador · '+FELLE[hund.farbe].name;
   $('werte').innerHTML=Object.entries(WERTE).map(([k,n])=>`<span>${n} <b>${Number(hund.werte[k])||0}</b></span>`).join('');
 
   function male(){
