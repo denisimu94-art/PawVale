@@ -1,26 +1,26 @@
 // Was man vom Hund hört. Jeder Hund hat eine Stimme, die nur zuschaut, was er gerade tut (`o`, dasselbe, was hund.js bekommt): Geht das Maul zum Bellen auf, bellt es, kaut er, knuspert es.
 // Neuer Ton = Datei in sounds/ (geschnitten mit tools/laute.py), Zeile in LAUTE und die Stelle in hoer(), an der er dran ist.
-import {tritt as klangTritt, schlag as klangSchlag} from './klang.js';
+import {schlag as klangSchlag} from './klang.js';
 /* laut: gegen die Musik (0.42 bis 0.50) abgestimmt. art: '' einmal, 'schleife' solange er es tut. teile: Stücke in Sekunden, die in zufälliger Reihenfolge kommen, damit es sich nicht wiederholt. fuge: so lange blenden zwei Stücke ineinander */
 export const LAUTE={
   bellen:     {dateien:['bellen1','bellen2','bellen3'], laut:0.85},
   heulen:     {dateien:['heulen'], laut:0.90},
   winseln1:   {dateien:['winseln1'], laut:0.36}, winseln2:{dateien:['winseln2'], laut:0.36}, winseln3:{dateien:['winseln3'], laut:0.42},      // kurz · bittend · dringend
   gaehnen:    {dateien:['gaehnen'], laut:0.40},
-  hecheln:    {dateien:['hecheln'], laut:0.24, art:'schleife', fuge:0.10},
+  hecheln:    {dateien:['hecheln'], laut:0.10, art:'schleife', fuge:0.10},
   fressen:    {dateien:['fressen'], laut:0.42, art:'schleife', fuge:0.02, teile:[[0,0.62],[0.62,1.08],[1.08,1.46],[1.46,2.05]]},
   trinken:    {dateien:['trinken'], laut:0.40, art:'schleife', fuge:0.05},
   schnueffeln:{dateien:['schnueffeln'], laut:0.36, art:'schleife', fuge:0.10},
   schnarchen: {dateien:['schnarchen'], laut:0.26, art:'schleife', fuge:0.05, pause:[15,45]},      // zwischendurch schläft er eine Weile ganz still
 };
-/* Aus klang.js, gerechnet statt aufgenommen: Pfoten (nur auf den Böden, die hier stehen, die anderen sind still, bis Nisi Aufnahmen hat) und das Fell beim Schütteln (so oft je Sekunde schlägt es, wie hund.js ihn hin und her dreht) */
-export const KLANG={tritt:{weich:0.11}, schlag:0.30, takt:34/Math.PI};
+/* Pfoten: nur Böden, die in tritt stehen, klingen. Gerade keiner (Nisi, 29.12.: Trappeln weg). Aus klang.js, gerechnet statt aufgenommen: das Fell beim Schütteln (so oft je Sekunde schlägt es, wie hund.js ihn hin und her dreht) */
+export const KLANG={tritt:{}, schlag:0.30, takt:34/Math.PI};
 /* Nebenan hört man ihn leise und dumpf. Hechelt er lange, wird es bald leiser. So lange muss er schlafen, bis er schnarcht */
 const NEBENAN={laut:0.40, dumpf:900}, HECHELT=[5,0.35], SCHNARCHT=5;
 
 export function hundeLaute(){ let ac=null, uhr=null, geladen=null; const P={}, zufall=(a,b)=>a+Math.random()*(b-a), log=[];
   const speicher=x=>{ const b=ac.createBuffer(1,x.length,ac.sampleRate); b.copyToChannel(x,0); return b; }, mehrere=(n,f)=>Array.from({length:n},()=>speicher(f(ac.sampleRate))), G={};
-  function rechne(){ G.weich=mehrere(6,klangTritt); G.nass=mehrere(5,R=>klangSchlag(true,R)); G.trocken=mehrere(4,R=>klangSchlag(false,R)); }
+  function rechne(){ G.nass=mehrere(5,R=>klangSchlag(true,R)); G.trocken=mehrere(4,R=>klangSchlag(false,R)); }
   const lade=()=>geladen??=(rechne(),Promise.all(Object.values(LAUTE).flatMap(l=>l.dateien).map(async d=>{ try{ P[d]=await ac.decodeAudioData(await (await fetch(`sounds/hund_${d}.mp3`)).arrayBuffer()); }catch(e){ console.warn('Ton fehlt: '+d); } })));      // fehlt einer, bleibt nur der stumm
   /* Browser erlauben Ton erst nach dem ersten Fingertipp. Bis dahin tut er alles stumm */
   function wecke(){ if(uhr) return; const A=window.AudioContext||window.webkitAudioContext; if(!A) return; ac??=new A(); if(ac.state!=='running'&&!document.hidden) ac.resume(); lade(); }

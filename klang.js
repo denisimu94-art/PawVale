@@ -1,4 +1,4 @@
-// Selbst gerechnete Geräusche (Nisi, 29.12.: Pfoten auf dem Teppich und Schütteln). Jede Funktion gibt die Töne als Zahlenreihe zurück, laute.js macht daraus Tonspeicher.
+// Selbst gerechnete Geräusche (Nisi, 29.12.: Schütteln). Jede Funktion gibt die Töne als Zahlenreihe zurück, laute.js macht daraus Tonspeicher.
 // Von jedem Geräusch gibt es mehrere Fassungen, damit nicht jeder Schritt gleich klingt.
 const W=Math.random, zw=(a,b)=>a+W()*(b-a);
 /* Bandpass: lässt nur die Töne um f herum durch, g: je größer, desto schmaler */
@@ -10,9 +10,7 @@ function ton(s,R,f0,f1,tau,an=0.0006){ const y=leer(s,R); let p=W()*6; for(let i
 const huelle=(x,R,an,tau)=>x.map((v,i)=>v*Math.min(1,i/R/an)*Math.exp(-Math.max(0,i/R-an)/tau));
 function gleich(x,spitze){ let m=0; for(const v of x) m=Math.max(m,Math.abs(v)); const n=Math.min(200,x.length); return x.map((v,i)=>v/m*spitze*Math.min(1,(x.length-i)/n)); }
 
-/* Handylautsprecher geben unter etwa 400 Hz kaum etwas wieder: Was man dort hören soll, muss höher liegen.
-   Eine Pfote auf dem Teppich: der Ballen dumpf, dazu der Stoff. Holz, Fliesen und Wassertropfen klangen gerechnet nicht echt genug (Nisi, 29.12.), dafür sucht sie Aufnahmen */
-export function tritt(R){ const z=leer(0.12,R); misch(z,ton(0.10,R,150*zw(0.92,1.1),85,0.017),1); misch(z,huelle(band(rausch(0.06,R),zw(480,700),0.9,R),R,0.001,0.009),1.1); misch(z,huelle(band(rausch(0.10,R),720*zw(0.85,1.15),0.8,R),R,0.006,0.022),1.3); return gleich(z,0.8*zw(0.8,1)); }
+/* Handylautsprecher geben unter etwa 400 Hz kaum etwas wieder: Was man dort hören soll, muss höher liegen. */
 
 /* Einmal Schütteln: das Fell wischt durch die Luft, die Ohren schlagen an den Kopf. nass: schwerer, es klatscht und zischt */
 export function schlag(nass,R){ const z=leer(0.13,R); misch(z,huelle(band(rausch(0.13,R),zw(520,760),0.7,R),R,0.014,0.026),1.5); misch(z,huelle(band(rausch(0.13,R),zw(1500,2100),0.8,R),R,0.010,0.018),nass?1.0:0.7);

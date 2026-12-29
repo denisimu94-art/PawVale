@@ -77,7 +77,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
 | `fell.js`, `wanne.js` | Fell Stelle für Stelle, Schaum, Tropfen, Staub · Badewanne |
 | `spielzeug.js`, `radio.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio (`SONGS`) · alle Töne, Herkunft in `HERKUNFT.md` |
-| `laute.js`, `klang.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` · gerechnete Geräusche: Schritte auf dem Teppich, Schütteln |
+| `laute.js`, `klang.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` · gerechnetes Geräusch: Schütteln |
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer die Hülle und `STUECKE` (Möbel) |
 | `moebel.js`, `werk.js` | alle Stücke, Anstoßen, Wegekarte, Plätze, was wohin passt · `werk()` baut Wände, Fenster, Durchgänge, Boden |
 | `pinsel.js`, `foto.js` | Umstellen und Lager; kleine Bilder fürs Lager |
