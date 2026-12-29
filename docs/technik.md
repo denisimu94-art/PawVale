@@ -3,6 +3,17 @@
 Ausgelagert aus `CLAUDE.md` (29.12.). **Nicht ganz lesen:** nur den Abschnitt zu dem, woran du gerade arbeitest (`grep -n "^## " docs/technik.md`, dann den Ausschnitt).
 Neue Details kommen hierher, nicht in `CLAUDE.md`. Was mit „Nisi“ und Datum markiert ist, hat sie so bestimmt.
 
+## Start und Ladebildschirm
+Dateien: `start.js`, `start/`, `tools/ladeliste.py`, `index.html` (`#start`), `spiel.js` (`meldeStart`)
+
+- **Nisis Bild** (29.12.): Text, Balken und Tipp sind aus dem Bild herausgenommen und die Wiese aufgefüllt, weil sie sich bewegen. `start/text.webp` ist der Schriftzug aus ihrem Bild, Balken, Pfote und Stern sind nachgebaut. Ist der Schirm kurz, fällt oben Himmel weg, nie das Logo.
+- **Der Balken lügt nicht** (Nisi: nur, wenn er wirklich den Ladestand zeigt): 55 % für die Dateien, nach Größe gewichtet (`PerformanceObserver`), der Rest für die Schritte `code`, `raum`, `licht`, `figur`, `hund`, `bild`, die `spiel.js` meldet. Er bewegt sich nie von allein und nie rückwärts.
+- **Neue oder gelöschte Datei: `python3 tools/ladeliste.py`**, sonst meckert `pruefen.py start`. Die Liste sorgt auch dafür, dass alles gleichzeitig lädt statt nacheinander. Die Art muss passen (`bild` ohne, `bild fremd` mit `crossorigin`), sonst lädt der Browser die Datei doppelt.
+- **Erst das Bild, dann der Rest.** Solange geladen wird, malt das Spiel nichts. Der Ladebildschirm geht nach dem zweiten fertigen Bild weg, dann ist auch das Übersetzen der Shader vorbei.
+- **Tipps** (`TIPPS` in `start.js`): Jeder muss im Spiel stimmen, höchstens 85 Zeichen. `pawvale_tipp` merkt sich, welcher dran war, so kommt jeder einmal, bevor sich einer wiederholt. Sie sind die einzige Ausnahme von „keine Erklärungen im Bild“.
+- **Fehlt etwas** (kein Internet, Datei weg), steht es in der Karte, mit einem Knopf zum Neuladen.
+- **Schnell halten:** Alles, was beim Einlesen einer Datei schon rechnet, verlängert den Start und hält den Balken an. `ctx.filter='blur'` nie vor vielen Formen setzen, sondern einmal auf das fertige Blatt (`garten.js`, das waren in Chrome 2,5 Sekunden).
+
 ## Möbel und Räume
 Dateien: `moebel.js`, `raum.js`, `bad.js`, `kueche.js`, `schlaf.js`, `werk.js`, `pinsel.js`
 

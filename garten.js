@@ -22,7 +22,8 @@ const atlas = bild(W,H,(c)=>{ c.clearRect(0,0,W,H);
     for(let i=0;i<120;i++) kreis(wuerfel()*W,u-20-wuerfel()*70,2.5+wuerfel()*2,['#f9c4d2','#fff4d6','#ffffff'][i%3]); });
   // 3: ferne Baumreihe, weich und bläulich
   band(3,u=>{ const g=c.createLinearGradient(0,u-120,0,u); g.addColorStop(0,'#b9d8ae'); g.addColorStop(1,'#a3cb8b'); c.fillStyle=g; c.beginPath(); c.moveTo(0,u); for(let x=0;x<=W;x+=8) c.lineTo(x,u-86-Math.sin(x/W*Math.PI*2)*22-Math.sin(x/W*Math.PI*6+1)*8); c.lineTo(W,u); c.fill();
-    c.filter='blur(2px)'; for(let i=0;i<26;i++) busch(i*40+wuerfel()*26,u-60,36+wuerfel()*20,60+wuerfel()*74,['#8fbb84','#9fc892','#b0d4a0','#c2dfb0'],70,13); c.filter='none'; });
+    const haupt=c, q=document.createElement('canvas'); q.width=W+32; q.height=H; c=q.getContext('2d'); c.translate(16,0);      // erst alle Blätter auf ein eigenes Blatt, dann einmal weichzeichnen: jedes einzeln dauerte beim Start zwei Sekunden
+    for(let i=0;i<26;i++) busch(i*40+wuerfel()*26,u-60,36+wuerfel()*20,60+wuerfel()*74,['#8fbb84','#9fc892','#b0d4a0','#c2dfb0'],70,13); c=haupt; c.filter='blur(2px)'; c.drawImage(q,-16,0); c.filter='none'; });
 });
 atlas.generateMipmaps=false; atlas.minFilter=THREE.LinearFilter; atlas.wrapS=THREE.RepeatWrapping;
 

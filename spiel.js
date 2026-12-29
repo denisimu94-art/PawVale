@@ -34,6 +34,9 @@ import {spielzeugKiste} from './spielzeug.js';
 import {draussen} from './garten.js';
 
 const $ = id => document.getElementById(id);
+/* Ladebildschirm (start.js): was fertig ist, meldet spiel.js, danach darf er kurz malen */
+const meldeStart = s => { window.__start?.schritt(s); return new Promise(ok=>{ const t=setTimeout(ok,120); requestAnimationFrame(()=>setTimeout(()=>{ clearTimeout(t); ok(); })); }); };
+await meldeStart('code');
 const rd = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 rd.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -54,7 +57,7 @@ function neuesLicht(z,ohne){ z.licht=backe(z,ohne); if(!backen.includes(z)) back
 function lichtFertig(z){ if(z.licht){ for(const _ of z.licht); z.licht=null; } z.hell=true; }
 function hintergrund(ms){ const t=performance.now(); while(performance.now()-t<ms){ const z=backen[0]; if(!z){ const n=Object.keys(BAUER).find(n=>!zimmerAlle[n]); if(n&&bereit&&!wechsel) baue(n); return; } if(!z.licht||z.licht.next().done){ z.licht=null; z.hell=true; backen.shift(); return; } } }
 let bereit = false;
-baue('wohnen'); lichtFertig(zimmerAlle.wohnen); backen.length=0;
+baue('wohnen'); await meldeStart('raum'); lichtFertig(zimmerAlle.wohnen); backen.length=0; await meldeStart('licht');
 const RADIO = moebel.alle.radio, radio = baueRadio(moebel.hol(RADIO));
 
 let ort='wohnen', hier=zimmerAlle.wohnen;
@@ -154,10 +157,10 @@ const WO={wohnen:'im Wohnzimmer',kueche:'in der Küche',bad:'im Bad',schlaf:'im 
 const stuhlWeg = () => { if(stuhl){ moebel.setze(stuhl.q.s); stuhl=null; } };
 function betrete(name){ stuhlWeg(); badeEnde(); buerstEnde(); trainingEnde(); schenk.ab(); gebe.ab(); wisch.ab(); zuschau=null; zuschauT=0; rest=null; lage=letzte=gang=null; weit=hin=0; menuesZu(); hier=baue(name); ort=name; garten.haus(hier.B,hier.T); if(!hier.hell){ lichtFertig(hier); backen.splice(backen.indexOf(hier),1); } for(const n in zimmerAlle) zimmerAlle[n].haus.visible = n===name; }
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
-const fehlt = (was) => e => { $('lade').hidden=false; $('lade').textContent = was+' konnte nicht geladen werden. Bitte die Seite neu öffnen.'; console.error(e); };
-Promise.all([ladeFigur().then(f => { figur=f; szene.add(f.objekt); }).catch(fehlt('Die Figur')),
-  ladeHund(meinHund.farbe).then(h => { welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, kuschelBei:kuschelPlatz, fest:()=>weit>0.95&&(!letzte?.kante||hin>1.95), zustand:meinHund.zustand, binde:(was,wert)=>binde(meinHund,was,wert), satt:()=>schmusesatt(meinHund), geschmust:()=>geschmust(meinHund), zehre:dt=>zehrt(meinHund,dt), launeZiel, launeDauer, zaeh, napfe, traum, flecken, heisst, stimme, uebelZeit:()=>{ meldung(heisst()+' ist schlecht geworden'); merke(); }}); streichel=streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier:meinHund, zeig:herzVoll, meldung}); streichel.schwenk=schwenk; streichel.fertig=mehr=>{ nahAn(false); meldung(heisst()+(meinHund.zustand.fell>=FELL.schmutzig?' freut sich, fühlt sich schmutzig aber nicht wohl':mehr?' ist glücklich. Laune und Bindung steigen!':' ist glücklich. Die Laune steigt!')); }; streichel.genug=()=>{ nahAn(false); meldung(heisst()+' reicht es gerade'); }; badeModusBauen(); if(schlaeft(meinHund)) hunde.mach('tief',D0?.schlaf,true); else if(D0?.schlaf) hunde.mach('schlafen',D0.schlaf); }).catch(fehlt('Dein Welpe'))
-]).then(() => { if(figur&&welpe){ $('lade').hidden=true; speicherbar=true; pfoten.abholen(); if(stand.gesperrt) meldung(stand.gesperrt); } bereit=true; window.__spiel.bereit=true; });
+const fehlt = (was) => e => { window.__start?.fehler(was+' konnte nicht geladen werden.'); console.error(e); };
+Promise.all([ladeFigur().then(f => { figur=f; szene.add(f.objekt); meldeStart('figur'); }).catch(fehlt('Die Figur')),
+  ladeHund(meinHund.farbe).then(h => { meldeStart('hund'); welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, kuschelBei:kuschelPlatz, fest:()=>weit>0.95&&(!letzte?.kante||hin>1.95), zustand:meinHund.zustand, binde:(was,wert)=>binde(meinHund,was,wert), satt:()=>schmusesatt(meinHund), geschmust:()=>geschmust(meinHund), zehre:dt=>zehrt(meinHund,dt), launeZiel, launeDauer, zaeh, napfe, traum, flecken, heisst, stimme, uebelZeit:()=>{ meldung(heisst()+' ist schlecht geworden'); merke(); }}); streichel=streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier:meinHund, zeig:herzVoll, meldung}); streichel.schwenk=schwenk; streichel.fertig=mehr=>{ nahAn(false); meldung(heisst()+(meinHund.zustand.fell>=FELL.schmutzig?' freut sich, fühlt sich schmutzig aber nicht wohl':mehr?' ist glücklich. Laune und Bindung steigen!':' ist glücklich. Die Laune steigt!')); }; streichel.genug=()=>{ nahAn(false); meldung(heisst()+' reicht es gerade'); }; badeModusBauen(); if(schlaeft(meinHund)) hunde.mach('tief',D0?.schlaf,true); else if(D0?.schlaf) hunde.mach('schlafen',D0.schlaf); }).catch(fehlt('Dein Welpe'))
+]).then(() => { if(!figur||!welpe) return; speicherbar=true; pfoten.abholen(); if(stand.gesperrt) meldung(stand.gesperrt); bereit=true; if(window.__halt) window.__start?.fertig(); window.__spiel.bereit=true; });      // sonst geht der Ladebildschirm nach dem ersten Bild weg
 
 /* ---------- Steuerung: links laufen (der Stick entsteht unsichtbar unter dem Daumen), rechts die Kamera drehen, zwei Finger zoomen ---------- */
 const joy = {x:0, y:0}, tasten = {}, finger = new Map(), STICK=48, SCHWELLE=10; let abstand = 0, paar = null, gespielt = -9e9;
@@ -418,4 +421,4 @@ const pinsel = pinselModus({rd, kamera, sicht, ziel, moebel, raeume:()=>zimmerAl
     for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum') s.liegt=false; } if(moebel.ortVon(RADIO)===null&&radio.an) radio.aus(); ziel.set(ich.x,0.8,ich.z); merke(); }});
 window.__spiel = {tasche, laute, stimme, stand, merke, moebel, wanne, laden, radioWahl, schenk, fuelle, gebe, wisch, leckerli, einstecken, putzen, wecken, baden, get bade(){ return bade; }, buersten, get buerste(){ return buerste; }, trainieren, get training(){ return training; }, get wett(){ return wett; }, tuerMenue, zurTuer, napfWahl, blick, get fell(){ return fell; }, traum, setzHin, pinsel, neuesLicht, get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, streicheln, get streichel(){ return streichel; }, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get stuhl(){ return stuhl; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
 zurueck();
-rd.setAnimationLoop(() => { const t=performance.now(), dt=Math.min(0.05,(t-vorher)/1000); vorher=t; if(!window.__halt){ bildschritt(dt); if(bereit) hintergrund(pinsel.an&&!pinsel.zieht?10:5); } });
+let bilder=0; rd.setAnimationLoop(() => { const t=performance.now(), dt=Math.min(0.05,(t-vorher)/1000); vorher=t; if(!bereit||window.__halt) return; bildschritt(dt); if(++bilder===2) window.__start?.fertig(); hintergrund(pinsel.an&&!pinsel.zieht?10:5); });      // solange er lädt, wird nichts gemalt, das man eh nicht sieht

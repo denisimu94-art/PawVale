@@ -13,6 +13,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 
 | Du arbeitest an | Abschnitt |
 |---|---|
+| Ladebildschirm, neuen Dateien | Start und Ladebildschirm |
 | Möbeln, Zimmern, Türen, Hundeplätzen | Möbel und Räume |
 | Formen, Farben, Schatten, Draw Calls | Zeichnen und Licht |
 | Bewegung und Sitzen des Mädchens | Avatar: Haltungen und Gang |
@@ -48,7 +49,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 **Das will Nisi nicht:**
 - Joystick, Zoom-Knöpfe, viele Menüpunkte, Emojis beim Antippen
-- Erklärungen direkt im Bild: Alles steht beim Fragezeichen (`hilfe.js`), Neues bekommt dort eine Zeile
+- Erklärungen direkt im Bild: Alles steht beim Fragezeichen (`hilfe.js`), Neues bekommt dort eine Zeile (Tipps nur auf dem Ladebildschirm)
 - dass das Mädchen winkt, dauerhaft gebeugte Knie hat, langsamer rennt als jetzt (3,5 m/s) oder sich direkt ins Bett wirft
 - dass man den Hund wegschieben kann
 - dass irgendwo steht, welches Streicheln er mag oder nicht mag (auch nicht nach dem Entdecken)
@@ -60,6 +61,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Seite, Münzen (`#muenzen`), Pinsel-Modus (`#pinsel`, `#lager`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Napf-Menü (`#napfmenu`), Katalog (`#laden`), Spielzeug-Menü (`#kiste`), importmap |
+| `start.js`, `start/` | Ladebildschirm: echter Ladestand, Tipps · Nisis Bild dazu |
 | `spiel.js`, `blick.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel · Kamera weicht beim Ansehen Möbeln aus |
 | `stand.js` | Spielstand: Haushalt und Hunde getrennt, Sicherungsdatei, was passiert, während die App zu war (`vergeht`) |
 | `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
@@ -92,13 +94,14 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 - **Zustände** stehen nur in `hund.zustand` (`stand.js`). hunger, durst, fell: 0 = gut; energie, laune, bindung: 1 = gut. **Bindung** nur über `binde()` bzw. `freut()`, neue Beschäftigung = neuer Eintrag in `BINDUNG`.
 - **Notfall:** Ab Durst oder Hunger 0.9 geht der Hund immer selbst zum Napf, egal was gerade läuft.
 - Preise und Wirkung nur in `waren.js`, Tempo von Hunger, Durst und Fell nur in `stand.js`.
+- **Datei neu oder gelöscht:** `python3 tools/ladeliste.py`, sonst stimmt der Ladebalken nicht.
 - Eigene Netze mit `netz()` anlegen; jedes `Mesh` kostet einen Draw Call.
 - Menüs, die beim Antippen aufgehen, brauchen die Sperre wie in `oeffne()`, sonst trifft derselbe Tipp gleich einen Knopf.
 - **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()` (nur der Test darf, in seinem eigenen Browser). Feld umbauen = `VERSION` und Umzug in `stand.js`, sonst gehen Nisis Stände verloren.
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen.
 

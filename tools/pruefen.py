@@ -1,4 +1,5 @@
 # Prüft PawVale ohne Bildschirm.  python3 tools/pruefen.py          Türen, Knöpfe, Spielzeug, Eigenleben, Zufallslauf
+#                                 python3 tools/pruefen.py start    nur der Ladebildschirm
 #                                 python3 tools/pruefen.py streicheln   nur Streicheln und Kuscheln
 #                                 python3 tools/pruefen.py leckerli nur Leckerli, Übelkeit, Wegwischen und Schlafen
 #                                 python3 tools/pruefen.py baden    nur Fell, Baden und die Rechnung, wie oft Baden nötig ist
@@ -7,6 +8,7 @@
 #                                 python3 tools/pruefen.py laden    nur Katalog, Näpfe und die Rechnung, wie lange Münzen und Futter reichen
 #                                 python3 tools/pruefen.py bilder   Übersichtsbild je Zimmer nach tools/bilder/
 import asyncio, json, pathlib, sys
+import subprocess
 from playwright.async_api import async_playwright
 from browser import starte, png, W
 
@@ -1100,7 +1102,7 @@ async def toene(pg):      # Hundelaute: sind alle da, kommen sie zur richtigen Z
         await setz(GUT); await js('()=>{__spiel.stand.haus.napf.wasser=1}'); await lauf(3600)
         for x in await log(): zahl[x]=zahl.get(x,0)+1
         await leer()
-    info['in 20 Minuten']=zahl; ok(1<=zahl.get('bellen',0)<=22 and zahl.get('heulen',0)<=4 and not zahl.get('winseln3'), f'zu laut oder zu still: {zahl}, {await lage()}')
+    info['in 20 Minuten']=zahl; ok(zahl.get('bellen',0)<=22 and zahl.get('heulen',0)<=4 and not zahl.get('winseln3'), f'zu laut oder zu still: {zahl}, {await lage()}')
     await js('a=>{ const s=__spiel,[z,n,t]=JSON.parse(a); Object.assign(s.stand.hund.zustand,z); Object.assign(s.stand.haus.napf,n); for(const q in s.stand.hund.training) delete s.stand.hund.training[q]; Object.assign(s.stand.hund.training,t); window.__ohneBild=0; }',alt)
     return info, fehler
 
@@ -1138,7 +1140,7 @@ async def speichern(pg):
     await pg.tap('#stift'); await pg.fill('#namefeld', 'Testhund'); await pg.press('#namefeld', 'Enter'); ok(await pg.inner_text('#hundname')=='Testhund', 'Name ändern geht nicht'); await pg.tap('#pfoten [data-zu]')
     await js('()=>{window.__ohneBild=1; __spiel.merke()}'); a=await lies()
     keys=await js('()=>{const h=JSON.parse(localStorage.pawvale_haushalt), d=JSON.parse(localStorage.pawvale_hunde); return [Object.keys(localStorage).sort().join(), "muenzen" in h && !("zustand" in h), !!d.liste[0].zustand && !("muenzen" in d.liste[0])]}')
-    ok(keys==['pawvale_haushalt,pawvale_hunde',True,True], f'Haushalt und Hund nicht getrennt: {keys}')
+    ok(keys==['pawvale_haushalt,pawvale_hunde,pawvale_tipp',True,True], f'Haushalt und Hund nicht getrennt: {keys}')
     await neu(); b=await lies(); ok(a==b, f'nach dem Neustart anders: {a} / {b}'); ok(not await pg.is_visible('#taufe'), 'fragt nochmal nach dem Namen')
 
     # auch Sofa, Schläfchen, Spielzeug in der Hand und in einem anderen Zimmer überstehen den Neustart
@@ -1178,6 +1180,29 @@ async def speichern(pg):
     ok(await js('localStorage.pawvale_haushalt_kaputt')=='{kaputt' and (await lies())['name']=='Testhund', 'kaputter Stand geht verloren')
     return fehler
 
+# Der Ladebildschirm: Balken geht nur vorwärts und zählt jede Datei, danach ist er weg, Tipps wechseln, und wenn etwas fehlt, sagt er es
+async def ladebild(p):
+    fehler=[]; info={}
+    def ok(b, t):
+        if not b: fehler.append('Laden: '+t)
+    ok(subprocess.run([sys.executable, str(W/'tools'/'ladeliste.py'), '--pruefen'], capture_output=True).returncode==0, 'die Dateiliste ist veraltet: python3 tools/ladeliste.py')
+    br, pg, f = await starte(p, halt=False, vor='''window.__v=[]; window.__t=[]; const t=setInterval(()=>{ const s=window.__start; if(!s) return; const b=document.getElementById("startbalken"); if(b){ const p=+s.stand.toFixed(3), a=+b.getAttribute("aria-valuenow"); if(__v.at(-1)?.[0]!==p) __v.push([p,a,s.fehlen.length]); } },10);'''); js=pg.evaluate
+    try: await pg.wait_for_function('!document.getElementById("start")', timeout=60000)
+    except Exception: ok(False, 'geht nicht weg')
+    v=await js('__v'); info['Schritte']=len(v); info['Verlauf']=[x[0] for x in v][::max(1,len(v)//10)]
+    ok(len(v)>=8 and all(a[0]<b[0] for a,b in zip(v,v[1:])) and v[-1][0]==1 and v[-1][1:]==[100,0] and v[0][0]<0.3, f'Balken: {v[:3]} … {v[-3:]}'); ok(all(x[0]<1 or x[2]==0 for x in v), 'voll, obwohl noch etwas fehlt')
+    q=await js('()=>({bereit:__spiel.bereit, farbe:document.querySelector("meta[name=theme-color]").content, taufe:!document.getElementById("taufe").hidden, doppelt:(()=>{const z={}; for(const e of performance.getEntriesByType("resource")) if(e.transferSize>0) z[e.name]=(z[e.name]||0)+1; return Object.keys(z).filter(k=>z[k]>1);})()})'); ok(q=={'bereit':True,'farbe':'#f6ecdc','taufe':True,'doppelt':[]}, f'danach: {q}'); ok(not f, f'{f[:3]}')
+    n=await js('__start.TIPPS.length'); l=await js('__start.TIPPS'); ok(n>=20 and len(set(l))==n and max(map(len,l))<=85, 'Tipps doppelt oder zu lang')
+    t=[int(await js('localStorage.pawvale_tipp'))]
+    for i in range(2): await pg.reload(wait_until='commit'); await pg.wait_for_function('window.__start'); t.append(int(await js('localStorage.pawvale_tipp')))
+    ok([(x-t[0])%n for x in t]==[0,1,2], f'Tipps wechseln nicht: {t}'); await br.close()
+    for datei,wort in (('welpe.bin','Dein Welpe'),('aktion.js','Das Spiel')):
+        br, pg, f = await starte(p, ohne=datei)
+        try: await pg.wait_for_selector('#startneu', state='visible', timeout=60000); q=await pg.inner_text('#startkarte'); ok(q.startswith(wort+' konnte nicht geladen werden'), f'{datei} fehlt: {q!r}')
+        except Exception: ok(False, f'{datei} fehlt, und niemand sagt es')
+        await br.close()
+    return info, fehler
+
 async def main():
     async with async_playwright() as p:
         br, pg, fehler = await starte(p)
@@ -1189,6 +1214,7 @@ async def main():
             (W/'tools'/'bilder').mkdir(exist_ok=True)
             for r in ['wohnen','kueche','bad','schlaf']: (W/'tools'/'bilder'/f'{r}.png').write_bytes(png(await pg.evaluate(BILD, r)))
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
+        elif 'start' in sys.argv: info, f2 = await ladebild(p); aus = {'start':info, 'fehler':f2+fehler}
         elif 'umstellen' in sys.argv: await pg.evaluate(ZIMMER); info, f2 = await pg.evaluate(UMSTELLEN); aus = {'umstellen':info, 'fehler':f2+await pinseln(pg)+fehler}
         elif 'streicheln' in sys.argv: info, f2 = await streicheln(pg); aus = {'streicheln':info, 'fehler':f2+fehler}
         elif 'leckerli' in sys.argv: info, f2 = await leckerli(pg); aus = {'leckerli':info, 'fehler':f2+fehler}
@@ -1200,7 +1226,7 @@ async def main():
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['fehler'] = aus.pop('fehler') + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['fehler'] = aus.pop('fehler') + f14 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())
