@@ -10,7 +10,7 @@ export function baueRadio(gruppe){
   const noten=[0,1,2].map(() => { const s=new THREE.Sprite(new THREE.SpriteMaterial({map:bild, transparent:true, depthWrite:false})); s.scale.setScalar(0.15); s.visible=false; s.renderOrder=3; gruppe.add(s); return s; });
   function schritt(dt, hier){ for(const s of noten) s.visible=ton.an; if(!ton.an) return; t+=dt; ton.raum(hier);
     noten.forEach((s,i) => { const u=(t*0.42+i/3)%1; s.position.set(Math.sin(u*6+i*2)*0.09, 0.46+u*0.5, 0); s.material.opacity=Math.sin(Math.PI*u); }); }
-  return {wecke:ton.wecke, spiel:ton.spiel, aus:ton.aus, merke:ton.merke, schritt, get an(){ return ton.an; }, get wahl(){ return ton.wahl; }, get lied(){ return ton.lied; }, get datei(){ return ton.datei; }, get ton(){ return ton.ton; }, get laeuft(){ return ton.laeuft; }, get zeit(){ return ton.zeit; }, get abspieler(){ return ton.abspieler; }};
+  return {wecke:ton.wecke, spiel:ton.spiel, aus:ton.aus, merke:ton.merke, schritt, get an(){ return ton.an; }, get wahl(){ return ton.wahl; }, get lied(){ return ton.lied; }, get datei(){ return ton.datei; }, get ton(){ return ton.ton; }, get laeuft(){ return ton.laeuft; }, get zeit(){ return ton.zeit; }, get laufend(){ return ton.laufend; }, springe:ton.springe};
 }
 
 /* Kleine Karte über dem Radio: antippen spielt den Song oder alle, was läuft, wird mit demselben Knopf wieder ausgeschaltet */

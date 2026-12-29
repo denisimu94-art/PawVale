@@ -14,13 +14,14 @@ export const KLASSEN = [
   {id:'meister',   name:'Meister',  pflicht:[0,2,2,2], halten:16, preis:[200,100,50],  punkte:28, gegner:[8.05,0.25]},
   {id:'champion',  name:'Champion', pflicht:[0,1,2,3], halten:18, preis:[350,175,90],  punkte:0, gegner:[8.62,0.15]},
 ];
-export const WETTKAMPF = {vorrat:2, stunden:8, geschafft:0.2, kraft:0.15, kuer:30, gegner:5};      // höchstens so viele Starts auf Vorrat, alle `stunden` kommt einer dazu · geschafft: so viel vom Preisgeld gibt es in Klassen, die er schon hinter sich hat · kraft: kostet ein Start an Energie · kuer: Sekunden
+export const WETTKAMPF = {vorrat:3, dazu:2, stunden:8, geschafft:0.2, kraft:0.15, kuer:30, gegner:5};      // je Disziplin (Nisi, 29.12.): so viele Starts auf Vorrat, alle `stunden` kommen `dazu` auf einmal · geschafft: so viel vom Preisgeld gibt es in Klassen, die er schon geschafft hat
 
-/* ---------- Starts: laufen nach der Uhr, auch wenn die App zu ist ---------- */
-const stand_ = (hund,jetzt) => { const w=hund.wettkampf; return Math.min(WETTKAMPF.vorrat, w.starts+Math.max(0,jetzt-w.am)/H/WETTKAMPF.stunden); };
-export const starts = (hund,jetzt=Date.now()) => Math.floor(stand_(hund,jetzt)+1e-6);
-export const naechsterStart = (hund,jetzt=Date.now()) => { const v=stand_(hund,jetzt); return v>=WETTKAMPF.vorrat ? 0 : Math.ceil((1-(v%1))*WETTKAMPF.stunden*60); };      // Minuten
-export function starte(hund,jetzt=Date.now()){ if(starts(hund,jetzt)<1) return false; const w=hund.wettkampf; w.starts=stand_(hund,jetzt)-1; w.am=jetzt; hund.zustand.energie=klemm(hund.zustand.energie-WETTKAMPF.kraft); return true; }
+/* ---------- Starts: laufen nach der Uhr, auch wenn die App zu ist. `am` ist, seit wann die Stunden bis zum nächsten Schub zählen: ab dem ersten Start vom vollen Vorrat ----------
+   Bisher gibt es nur Gehorsam, `hund.wettkampf` ist sein Vorrat. Frisbee und Agility bekommen je einen eigenen */
+const schuebe = (w,jetzt) => Math.floor(Math.max(0,jetzt-w.am)/H/WETTKAMPF.stunden);
+export const starts = (hund,jetzt=Date.now()) => Math.min(WETTKAMPF.vorrat, Math.floor(hund.wettkampf.starts+1e-6)+schuebe(hund.wettkampf,jetzt)*WETTKAMPF.dazu);
+export const naechsterStart = (hund,jetzt=Date.now()) => { if(starts(hund,jetzt)>=WETTKAMPF.vorrat) return 0; const je=WETTKAMPF.stunden*H; return Math.ceil((je-Math.max(0,jetzt-hund.wettkampf.am)%je)/60000); };      // Minuten
+export function starte(hund,jetzt=Date.now()){ const n=starts(hund,jetzt); if(n<1) return false; const w=hund.wettkampf; w.am = n>=WETTKAMPF.vorrat ? jetzt : w.am+schuebe(w,jetzt)*WETTKAMPF.stunden*H; w.starts=n-1; hund.zustand.energie=klemm(hund.zustand.energie-WETTKAMPF.kraft); return true; }
 
 /* ---------- Darf er? Nur, wenn es ihm richtig gut geht. Gibt je Punkt [Name, ist gut?] ---------- */
 export const pruefliste = hund => { const z=hund.zustand; return [['satt',z.hunger<=0.55],['nicht durstig',z.durst<=0.55],['ausgeruht',!schlaeft(hund)&&z.energie>=0.4],['gute Laune',z.laune>=0.5],['Magen in Ordnung',z.magen<MAGEN.flau],['sauber',z.fell<FELL.schmutzig]]; };

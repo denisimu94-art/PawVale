@@ -18,20 +18,20 @@ export const ton = (() => {
   /* Zu hören ist erst ab spiel() */
   function wecke(id){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return;
     if(!ac){ ac=new A(); laut=ac.createGain(); laut.gain.value=0; laut.connect(ac.destination); kette=nahtlos(ac,laut,{naechstes, pegel:l=>l.laut, gewechselt:l=>{ lied=l; }}); }
-    if(ac.state!=='running') ac.resume(); if(!an) kette.oeffne(such(id)??lied); }
+    if(ac.state!=='running') ac.resume(); if(!an) kette.lade(such(id)??lied).catch(()=>{}); }
   /* was gerade schon läuft, fängt beim Umschalten nicht von vorn an */
   function spiel(w=wahl){ const lief=an, l=such(w)??lied; wahl=w; an=true; if(!kette||(lief&&l===lied)) return; lied=l;
-    laut.gain.cancelScheduledValues(ac.currentTime); laut.gain.setValueAtTime(0,ac.currentTime); kette.starte(l); laut.gain.setTargetAtTime(LAUT,ac.currentTime,0.15); }
+    laut.gain.cancelScheduledValues(ac.currentTime); laut.gain.setValueAtTime(LAUT,ac.currentTime); kette.starte(l); }
   function aus(){ an=false; laut?.gain.setTargetAtTime(0,ac.currentTime,0.08); setTimeout(() => { if(!an) kette?.halt(); }, 400); }
   function raum(hier){ if(an) laut?.gain.setTargetAtTime(hier?LAUT:NEBENAN, ac.currentTime, 0.3); }
   const merke=w=>{ try{ localStorage.setItem(MERKE, w||'aus'); }catch{} };
 
-  document.addEventListener('visibilitychange', () => { if(document.hidden){ kette?.halt(); ac?.suspend(); } else if(an){ ac?.resume(); kette?.weiter(); } });
+  document.addEventListener('visibilitychange', () => { if(document.hidden) ac?.suspend(); else if(an) ac?.resume(); });      // angehalten bleibt jeder Song genau an seiner Stelle
   /* Die meisten Browser (das iPhone immer) lassen Ton erst nach einem Fingertipp zu: Dann fängt die Musik beim ersten an, auch auf dem Ladebildschirm */
-  const tipp=()=>{ if(!an||!kette||document.hidden) return; if(ac.state!=='running') ac.resume(); kette.weiter(); kette.oeffne(lied); };
+  const tipp=()=>{ if(an&&ac&&!document.hidden&&ac.state!=='running') ac.resume(); };
   for(const n of ['pointerup','touchend','click','keydown']) addEventListener(n,tipp,{capture:true, passive:true});
 
   let war=null; try{ war=localStorage.getItem(MERKE); }catch{}
   if(war!=='aus'){ const w=war===ALLE||such(war)?war:SONGS[0].id; wecke(w); spiel(w); }      // wo der Browser es erlaubt (App auf dem Home-Bildschirm unter Android), gleich
-  return {wecke, spiel, aus, raum, merke, get an(){ return an; }, get wahl(){ return wahl; }, get lied(){ return lied.id; }, get datei(){ return kette?.a.src??''; }, get ton(){ return ac?.state; }, get laeuft(){ return !!kette&&!kette.a.paused; }, get zeit(){ return kette?.a.currentTime??0; }, get abspieler(){ return kette?.beide??[]; }};
+  return {wecke, spiel, aus, raum, merke, get an(){ return an; }, get wahl(){ return wahl; }, get lied(){ return lied.id; }, get datei(){ return kette?.datei??''; }, get ton(){ return ac?.state; }, get laeuft(){ return !!kette?.laeuft; }, get zeit(){ return kette?.zeit??0; }, get laufend(){ return kette?.laufend??[]; }, springe:s=>kette?.springe(s)};
 })();

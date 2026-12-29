@@ -44,7 +44,7 @@ const THEMEN = [
     ['Energie','Sinkt beim Spielen und Trainieren, im Schlaf wird sie wieder voll. Ist das Spiel zu, ruht er sich aus: Nach spätestens 2 Stunden ist sie voll.'],
     ['Laune','Steigt, wenn ihr etwas zusammen macht. Hungrig, durstig oder schmutzig hat er schlechte Laune.'],
     ['Bindung','Wächst langsam über viele Tage, durch alles, was ihr zusammen macht. Sie hilft euch auch im Wettkampf.'],
-    ['In Echtzeit, wenn das Spiel zu ist','<ul><li>Pause beim Tricklernen: etwa 3½ Stunden</li><li>Streichel-Pause nach zweimal: 3 Stunden</li><li>Neuer Start im Wettkampf: alle 8 Stunden</li><li>Schlaf: 10 bis 15 Minuten</li><li>Übelkeit: höchstens 10 Minuten</li><li>Leckerli verdauen</li></ul>'],
+    ['In Echtzeit, wenn das Spiel zu ist','<ul><li>Pause beim Tricklernen: etwa 3½ Stunden</li><li>Streichel-Pause nach zweimal: 3 Stunden</li><li>Neue Starts im Wettkampf: alle 8 Stunden zwei</li><li>Schlaf: 10 bis 15 Minuten</li><li>Übelkeit: höchstens 10 Minuten</li><li>Leckerli verdauen</li></ul>'],
     ['Langsamer, wenn das Spiel zu ist','<ul><li>Hunger und Durst: dreimal so langsam, höchstens bis „hungrig“ und „durstig“</li><li>Schmutz: fünfmal so langsam</li><li>Glanz: hält dreimal so lang</li><li>Laune: ändert sich gemächlicher, außer er ist schmutzig</li></ul>'],
     ['Gar nicht, wenn das Spiel zu ist','Er frisst und trinkt nicht, auch wenn der Napf voll ist. Tricks und Bindung gehen dabei nicht verloren.']]],
   [()=>symbol('futter'), 'Futter und Wasser', [
@@ -74,7 +74,7 @@ const THEMEN = [
     ['Trick ist blass','Davon hat er genug geübt, das muss jetzt sacken. Tipp ihn an, dann steht da, wie lange noch. Die Zeit läuft auch, wenn das Spiel zu ist.'],
     ['Neue Tricks','Kommen dazu, wenn die leichteren gut klappen.']]],
   [()=>bild(POKAL), 'Wettkampf', [
-    ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Ihr habt höchstens zwei Starts, alle acht Stunden kommt einer dazu.'],
+    ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Jede Disziplin hat höchstens drei Starts, alle acht Stunden kommen zwei dazu.'],
     ['Pflicht','Oben steht ein Trick. Tipp ihn unten so schnell wie möglich an.'],
     ['Bleib','Er soll still sitzen. Schaut er weg, ruf ihn mit der Hand.'],
     ['Kür','30 Sekunden, in denen ihr zeigt, was ihr wollt. Abwechslung zählt am meisten.'],

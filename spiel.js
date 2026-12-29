@@ -254,7 +254,7 @@ function getippt(x,y,menueWar,napfWar,radioWar){ const q=treffer(x,y); if(!q) re
 /* ---------- Haustür: davor gibt es die Wettkämpfe (wettkampf.js). Solange der läuft, steht zu Hause alles still ---------- */
 let tuerWar=false;      // sie ist schon dagegen gelaufen: erst wieder, wenn sie einen Schritt zurück ist
 const anDerTuer = () => { const t=hier.haustuer; return !!t && Math.hypot(t.x-ich.x,t.z-ich.z)<0.95; };
-function zurTuer(){ const t=hier.haustuer, auf=()=>{ tuerWar=true; tuerMenue.oeffne(); }; if(anDerTuer()&&!lage) return auf(); const p=hier.punkt(t.x-t.n[0]*0.45,t.z-t.n[1]*0.45,0.5); if(!p) return meldung('Da komme ich gerade nicht hin'); geheZu(p, Math.atan2(t.n[0],t.n[1]), auf); }
+function zurTuer(){ const t=hier.haustuer, auf=()=>{ tuerWar=true; tuerMenue.oeffne(); wett.musik.lade(); }; if(anDerTuer()&&!lage) return auf(); const p=hier.punkt(t.x-t.n[0]*0.45,t.z-t.n[1]*0.45,0.5); if(!p) return meldung('Da komme ich gerade nicht hin'); geheZu(p, Math.atan2(t.n[0],t.n[1]), auf); }
 const tuerMenue = wettMenue({haus:stand.haus, hund:meinHund, heisst, auf:()=>{ los(); menuesZu(); }, los:k=>{ if(wechsel||!wett) return; los(); nahAn(false); wett.los(k); }});
 /* sie gehen los: alles, was er gerade tut, hört auf. Was er im Maul hat, bleibt liegen */
 function wettHin(){ stimme.still(); menuesZu(); schenk.ab(); gebe.ab(); wisch.ab(); bade.weg(); buerste.weg(); gang=null; warte=true; hunde.pause(); if(hier.haustuer&&!lage) ich.w=Math.atan2(-hier.haustuer.n[0],-hier.haustuer.n[1]); }
