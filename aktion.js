@@ -9,6 +9,11 @@ export const R = 0.24, GR = 1.5;                      // Platzbedarf und Größe
 /* Von ihm zu dir: kürzester Weg ab der Linie von seiner Brust bis zum Po. Er ist länger als breit, ein Kreis würde nicht passen. */
 export function vomHund(h,p){ const s=Math.sin(h.w), c=Math.cos(h.w), t=Math.max(-0.24,Math.min(0.24,(p.x-h.x)*s+(p.z-h.z)*c)), x=p.x-h.x-s*t, z=p.z-h.z-c*t; return {x,z,d:Math.hypot(x,z)}; }
 
+/* Von allein zu dir aufs Sofa oder ins Bett (Nisi, 30.12.) kommt er erst, wenn er an dir hängt. Darunter ist er schüchtern und du musst ihn rufen.
+   traut: die Chance je Sekunde, solange er frei ist. Bei halber Bindung dauert es im Mittel eine knappe Minute, bei voller ein paar Sekunden */
+export const ZUTRAULICH=0.3;
+const traut = b => Math.max(0,Math.min(1,(b-ZUTRAULICH)/0.6))**2/6;
+const FREI=['','umschauen','sitzen','schnueffeln','schuetteln','strecken','fenster','ausruhen','zuDir','folgen','wandern'];      // dabei lässt er sich ablenken
 export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu, spielzeug, nah, meldung, besetzt, geht, kuschelBei, fest, zustand:Z_, binde, satt, geschmust, zehre, launeZiel, launeDauer, zaeh, napfe, traum, flecken, uebelZeit, heisst, stimme}){
   const raum = () => raeume()[HUND.ort];
   let dt=0, uhr=0, ablauf=null, name='', o={}, hechel=0, drehV=0, wLetzt=HUND.w;
@@ -243,6 +248,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     zehre(dt); lust.nick=Math.min(1,lust.nick+dt/240); if(!traum.an) lust.muede+=dt/4500*napfe.fit; lust.spiel=Math.min(1,lust.spiel+dt/80); lust.naehe=Math.min(1,lust.naehe+dt/100); hechel=Math.max(0,hechel-dt);
     Z_.laune=klemm(Z_.laune+(Z_.hunger>0.85||Z_.durst>0.85||Z_.energie<0.15 ? -dt/1800 : (launeZiel(Z_)-Z_.laune)*dt/launeDauer(Z_)));
     if(spielzeug.hand&&duDa()&&!['erwartung','bringen','trainieren','streicheln','kuscheln','genug','fressen','trinken','platz','nascht','uebel','wach','baden','buersten'].includes(kommt||name)&&!zumNapf()&&!insBett()&&!schlecht()&&!(HUND.platz&&name==='schlafen')&&dAbstand()<4.5) mach('erwartung');
+    const S=duDa()&&!spielzeug.hand&&kuschelBei(); if(S&&HUND.platz?.id!==S.id&&FREI.includes(kommt||name)&&Math.random()<traut(Z_.bindung)*dt&&!zumNapf()&&!insBett()&&!schlecht()&&!traum.an) mach('kuscheln',kuschelBei);
     ablauf??=erst(T.ankommen.f(),'ankommen'); if(ablauf.next().done) ablauf=leben();
     // Du schiebst ihn nie (Nisi, 28.12.): läufst du, gehst du um ihn herum (gehe() in spiel.js). Nur wenn du stehst und er dir zu nah kommt, tritt er selbst zurück.
     if(duDa()&&!HUND.platz&&HUND.y<0.05&&!geht()){ const v=vomHund(HUND,ich), a=v.d; if(a<0.33&&a>1e-4){ const m=Math.min((0.33-a)*Math.min(1,dt*9),dt*1.2); HUND.x-=v.x/a*m; HUND.z-=v.z/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }

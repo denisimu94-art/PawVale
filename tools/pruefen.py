@@ -454,6 +454,25 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
     info['Bett']={k:round(z[k],2) for k in ('d','kopf','hand')}
     # im Bett nochmal antippen geht auch; sie steht auf, er kommt mit runter
     await js('()=>{__spiel.joy.y=-0.6}'); await lauf(30); await js('()=>{__spiel.joy.y=0}'); ok(await runter(60*6) and not await js('__spiel.lage'), 'bleibt allein im Bett')
+    # von allein aufs Sofa (Nisi, 30.12.): mit wenig Bindung ist er schüchtern, mit viel kommt er; Rufen geht immer
+    async def hinsetzen(b):
+        await js('b=>{const s=__spiel,H=s.HUND; s.nahAn(false); s.betrete("wohnen"); const q=s.zimmerAlle.wohnen.punkt(1.5,1.0,4); s.ich.x=-1.0; s.ich.z=0.6; Object.assign(H,{ort:"wohnen",x:q.x,z:q.z,platz:null,y:0.022}); Object.assign(s.stand.hund.zustand,{durst:0.1,hunger:0.1,energie:0.9,magen:0,bindung:b}); s.stand.hund.schlaf.bis=0; s.hunde.mach("sitzen"); s.setzHin(s.zimmerAlle.wohnen.tipp.find(t=>t.id==="sofa"&&t.pose))}', b)
+        for i in range(150):
+            await lauf(10)
+            if await js('__spiel.lage?.id')=='sofa': break
+    bisher=await js('__spiel.stand.hund.zustand.bindung')
+    await hinsetzen(0.15); kam=False
+    for i in range(60):
+        await lauf(60); await js('()=>{__spiel.stand.hund.zustand.bindung=0.15}'); kam=kam or await js('__spiel.hunde.name')=='kuscheln'
+    ok(not kam, 'schüchtern, kommt aber von allein aufs Sofa')
+    await ruf(); ok(await js('__spiel.hunde.name')=='kuscheln', 'schüchtern kommt er nicht mal, wenn man ihn ruft')
+    await js('()=>{__spiel.joy.y=-0.6}'); await lauf(30); await js('()=>{__spiel.joy.y=0}'); await runter(60*4)
+    await hinsetzen(0.95)
+    for i in range(240):
+        await lauf(60)
+        if await js('__spiel.hunde.text')=='kuschelt mit dir': break
+    ok(await js('__spiel.HUND.platz?.id')=='sofa', f'kommt trotz Bindung nicht von allein: {await js("__spiel.hunde.name")}'); info['von allein nach Sekunden']=i+1
+    await js('()=>{__spiel.joy.y=-0.6}'); await lauf(30); await js('()=>{__spiel.joy.y=0}'); await runter(60*4); await js('b=>{__spiel.stand.hund.zustand.bindung=b}', bisher)
     # Bett an der Wand: sie liegt auf der freien Seite, er auf der anderen
     r=await js('()=>{const s=__spiel,m=s.moebel,z=s.zimmerAlle.schlaf, alt={}; for(const id of ["nachttisch2","hundebett","pokalregal","bett"]) alt[id]={...m.alle[id].lage}; for(const id of ["nachttisch2","hundebett","pokalregal"]){ m.alle[id].lage={lager:true}; m.setze(m.alle[id]); } const b=m.alle.bett; b.lage=m.klemme(b,{ort:"schlaf",x:-3,z:-1.77,w:0}); m.setze(b); m.ordne(z); const t=z.tipp.find(t=>t.id==="bett"), k=t.kuschel?.[0]; const o=[!!k, k&&k.auf.x<t.pose.x, k&&m.abstand(m.formen(b)[0],k.auf.x,k.auf.z), k&&!z.hindernisse.some(h=>m.abstand(h,k.vor.x,k.vor.z)<0.2)]; for(const id in alt){ m.alle[id].lage=alt[id]; m.setze(m.alle[id]); } m.ordne(z); return o}'); ok(r[0] and r[1] and r[2]<-0.2 and r[3], f'Bett an der Wand: kein Platz für ihn {r}')
     await js('()=>{const s=__spiel; s.betrete("wohnen"); const p=s.zimmerAlle.wohnen.punkt(1.2,1.2,3); s.ich.x=p.x; s.ich.z=p.z; Object.assign(s.HUND,{ort:"wohnen",x:0.3,z:-1.5,platz:null,y:0.022}); s.hunde.mach("sitzen")}'); await lauf(20); await ruf(); ok(await js('__spiel.hunde.name')=='folgen', 'Rufen im Stehen geht nicht mehr')
@@ -888,6 +907,17 @@ async def tricks(pg):      # Trainieren mit echten Fingern
     for z in ZI:
         ok(await los(z), f'{z}: Trainieren fängt nicht an ({await text()})'); q=await js('()=>{const s=__spiel,P=s.training.platz; return [Math.hypot(P.x-s.HUND.x,P.z-s.HUND.z),!s.zimmerAlle[s.ort].hindernisse.some(h=>s.moebel.abstand(h,s.HUND.x,s.HUND.z)<0.1)]}'); ok(q[0]<0.15 and q[1], f'{z}: er steht falsch {q}')
 
+    # blass, solange gerade gar kein Trick geht (Nisi, 30.12.); antippen sagt, warum
+    async def blass(z={}):
+        await stell(); await lauf(60); await setz(z); P=await js('()=>{const s=__spiel,v=new __THREE.Vector3(s.HUND.x,0.3,s.HUND.z); __kam.updateMatrixWorld(); v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); await pg.touchscreen.tap(*P); await lauf(5); await pg.wait_for_timeout(420)
+        return await js('document.querySelector("#hundmenu [data-tun=trainieren]").classList.contains("bald")')
+    await kann({}); await setz(GUT); ok(not await blass(), 'Trainieren ist blass, obwohl es geht')
+    ok(await blass({'energie':0.15}), 'zu müde, aber Trainieren nicht blass'); ok(await blass({'laune':0.2}), 'keine Lust, aber Trainieren nicht blass')
+    await js('()=>{const t=__spiel.stand.hund.training, j=Date.now(); for(const id of ["sitz","pfote","platz"]) t[id]={k:0.3,f:0,am:j,bis:j+3*36e5,n:7,gut:5}; }'); ok(not await blass(), 'Trainieren blass, obwohl Gib Laut noch geht')
+    await js('()=>{const j=Date.now(); __spiel.stand.hund.training.laut={k:0.3,f:0,am:j,bis:j+2*36e5,n:7,gut:5}}'); ok(await blass(), 'alle müssen sacken, aber Trainieren nicht blass')
+    await pg.tap('#hundmenu [data-tun=trainieren]'); await lauf(10); ok('sacken lassen, noch 2 Std.' in await text() and not await js('__spiel.training.phase'), f'blass angetippt: {await text()}')
+    await js('()=>{__spiel.stand.hund.training.laut.bis=Date.now()-1}'); ok(not await blass(), 'bleibt blass, obwohl ein Trick wieder geht')
+    await kann({})
     # alle Tricks: nichts steckt im Boden, er steht danach wieder an seinem Platz und schaut zu dir
     await los(); await kann({i:1 for i in ALLE}); await klappt(True); await js('()=>__spiel.training.male()'); ok(await js('document.querySelectorAll("#trickreihe button").length')==13 and await js('document.getElementById("training").offsetHeight')<200, 'nicht alle Knöpfe da oder zu hoch'); tief={}; dauer={}
     for i in ALLE:

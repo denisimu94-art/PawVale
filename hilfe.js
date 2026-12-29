@@ -64,7 +64,7 @@ const THEMEN = [
   [vom('#hundmenu [data-tun=streicheln]'), 'Streicheln und Kuscheln', [
     ['Streicheln','Streich mit dem Finger über sein Fell. Schau ihn dabei gut an, er zeigt dir, wie er es findet. Oben füllt sich ein Herz.'],
     ['Hand ist blass','Dann hat er gerade genug. Später mag er wieder.'],
-    ['Kuscheln','Setz dich aufs Sofa oder leg dich ins Bett. Dann ruf ihn oder tipp ihn an.']]],
+    ['Kuscheln','Setz dich aufs Sofa oder leg dich ins Bett. Dann ruf ihn oder tipp ihn an. Am Anfang ist er schüchtern. Je mehr er an dir hängt, desto eher kommt er von allein.']]],
   [()=>symbol('spielzeug'), 'Spielen', [
     ['Spielzeug holen','Aus der Kiste, oder du tippst an, was herumliegt.'],
     ['Werfen','Wisch nach oben. Je länger du wischst, desto weiter fliegt es. Er bringt es dir zurück.'],
@@ -74,6 +74,7 @@ const THEMEN = [
     ['Loben','Hat es geklappt, gib ihm gleich ein Leckerli oder streichle ihn. Mit Leckerli lernt er schneller.'],
     ['Ring um den Trick','So gut kann er ihn schon. Ist er grün, sitzt der Trick.'],
     ['Trick ist blass','Davon hat er genug geübt, das muss jetzt sacken. Tipp ihn an, dann steht da, wie lange noch. Die Zeit läuft auch, wenn das Spiel zu ist.'],
+    ['Trainieren ist blass','Gerade geht es nicht: Alle Tricks müssen sacken, oder er ist müde, hat keine Lust oder braucht erst etwas. Tipp trotzdem drauf, dann steht da, warum.'],
     ['Neue Tricks','Kommen dazu, wenn die leichteren gut klappen.']]],
   [()=>bild(TRICKBILD.maennchen), 'Wettkampf', [
     ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Jede Disziplin hat höchstens drei Starts, alle acht Stunden kommen zwei dazu.'],

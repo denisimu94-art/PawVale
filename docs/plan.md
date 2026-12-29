@@ -56,6 +56,11 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - **Andere Hunde (NPC):** Welche da sind, wechselt jeden Tag (echtes Datum, `tag()` in `stand.js`). Mit ihnen kann er **Freundschaften schließen**, das dauert eine Weile. Wie lange, vorher ausrechnen und Nisi zeigen.
 - Es sind **dieselben Hunde wie im Wettkampf** (Nisi, 29.12.), also `NACHBARN` in `klassen.js`: 42 Stück, davon jeden Tag ein paar andere. Kommen neue Hunde dazu, gelten sie für beides.
 
+## Bis zu 3 Hunde in der Wohnung (Nisi, 30.12.; für später, gehört zu Paket 9)
+- Man soll bis zu drei Hunde gleichzeitig haben können. **Alle Menüs** müssen dafür angepasst werden (Pfoten-Menü mit Zuständen und Rufen, Hund-Menü, Wettkämpfe).
+- **Jeder neue Hund fängt von vorn an:** Tricks, Bindung, Klassen, Abneigungen. Im Spielstand steht das schon je Hund; der Code drumherum kennt bisher nur einen (`meinHund`, `HUND`, `welpe`).
+- Noch offen: Gelten die Wettkampf-Starts je Hund oder für alle zusammen? Je Hund wären es dreimal so viele Münzen.
+
 ## Tierheim: welche Hunde da sind (Nisi, 29.12., gehört zu Paket 9)
 - Es sind immer **5 Hunde** da, und **alle 12 Stunden kommen neue** (um 0 und um 12 Uhr). Ausgewürfelt nach Datum und Tageshälfte (`tag()` in `stand.js`, der Platz dafür ist `rotation.tierheim`), neu laden würfelt nicht neu.
 - **Die Farbe sucht man sich nicht aus:** Sie kommt zufällig, man nimmt einen von den fünf, die gerade da sind. Die acht Labrador-Farben gibt es schon (`felle.js`), auch für den eigenen Hund: Das Tierheim muss nur `farbe` beim neuen Hund setzen.

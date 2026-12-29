@@ -15,6 +15,7 @@ import {fellPflege} from './fell.js';
 import {badeModus, badePlatz} from './baden.js';
 import {buerstModus} from './buersten.js';
 import {trainingModus} from './training.js';
+import {wartezeit, dauer as wielang} from './tricks.js';
 import {wettkampf, wettMenue} from './wettkampf.js';
 import {stuhlAblauf} from './stuhl.js';
 import {ladeFigur} from './figur.js';
@@ -147,7 +148,9 @@ function trainPlatz(){ let best=null, bw=1e9; const m={x:(HUND.x+ich.x)/2, z:(HU
       { const dx=p.x-ich.x, dz=p.z-ich.z, u=klemm(((x-ich.x)*dx+(z-ich.z)*dz)/(dx*dx+dz*dz||1)); if(Math.hypot(ich.x+dx*u-x,ich.z+dz*u-z)<0.5) k+=1.2; }      // lieber so, dass sie nicht erst um ihn herum muss
       if(k<bw){ bw=k; best={x,z,w:w+SCHRAEG*seite,kam:w,seite,steh:p}; } } } return best; }
 let wartet=0;      // Sekunden, bis beide an ihrem Platz sind. Kommt sie nicht ganz hin, geht es trotzdem los: man sieht sie dabei ja nicht
-function trainieren(){ if(HUND.ort!==ort) return meldung('Dein Welpe ist gerade '+WO[HUND.ort]); const nein=magNicht()||(training.muede()?' ist zu müde zum Trainieren':''); if(nein) return meldung(heisst()+nein); if(meinHund.zustand.laune<0.25) return meldung(heisst()+' hat gerade keine Lust');
+/* warum gerade nicht trainiert werden kann: '' = es geht, sonst der Rest vom Satz. Dann ist auch der Knopf im Hund-Menü blass (Nisi, 30.12.) */
+const ohneTraining = () => { const n=magNicht()||(training.muede()?' ist zu müde zum Trainieren':'')||(meinHund.zustand.laune<0.25?' hat gerade keine Lust':''); if(n) return n; const m=wartezeit(meinHund); return m?' muss das Geübte erst sacken lassen, noch '+wielang(m):''; };
+function trainieren(){ if(HUND.ort!==ort) return meldung('Dein Welpe ist gerade '+WO[HUND.ort]); const nein=ohneTraining(); if(nein) return meldung(heisst()+nein);
   nahAn(false); const P=trainPlatz(); if(!P) return meldung('Hier ist zu wenig Platz zum Trainieren'); if(spielzeug.hand) spielzeug.leg();
   geheZu(P.steh, P.kam+Math.PI, ()=>{ training.daheim=true; }); wartet=0; training.ruf(P); hunde.mach('trainieren',training); }
 function trainingStart(){ const P=training.platz; vorSicht=alteSicht(); nah=true; hundKnopf.hidden=false; document.body.classList.add('streichelt','trainiert'); los(); meldeT=0; $('meldung').style.opacity=0; schwenk({w:P.kam, h:0.30, d:innerWidth<innerHeight?2.15:2.0}); training.los(); }
@@ -240,6 +243,7 @@ function getippt(x,y,menueWar,napfWar,radioWar){ const q=treffer(x,y); if(!q) re
     if(!menueWar){ menue.hidden=false; for(const b of menue.children) b.hidden = b.dataset.tun==='ansehen' ? nah : (b.dataset.tun==='wecken')!==schlaeft(meinHund);      // schläft er tief, gibt es nur Wecken und Ansehen
       taschenKnopf();
       menue.querySelector('[data-tun=streicheln]').classList.toggle('bald',hatGenug(meinHund));      // blass: gerade hat er genug
+      menue.querySelector('[data-tun=trainieren]').classList.toggle('bald',!!ohneTraining());
       menueSeit=performance.now(); menueSetzen(); } }
   else if(q.sitz){ if(lage?.id===q.id){ if(lage.kuschel?.length && !['kuscheln','streicheln'].includes(hunde.name)){ funke(x,y); hunde.mach('kuscheln', kuschelPlatz); } return; } if(!q.pose) return meldung('Da komme ich gerade nicht hin 🐾'); funke(x,y); setzHin(q); }
   else if(q.art==='radio'){ if(!radioWar){ radioWahl.oeffne(); radioSetzen(); } }

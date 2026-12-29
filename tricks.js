@@ -33,6 +33,9 @@ export const frisch = (hund,id,jetzt=Date.now()) => { const t=hund.training[id];
 /* matt: dieser Trick macht gerade Pause · pause: noch so viele Minuten */
 export const matt = (hund,id,jetzt=Date.now()) => (hund.training[id]?.bis||0)>jetzt;
 export const pause = (hund,id,jetzt=Date.now()) => Math.max(0,Math.ceil(((hund.training[id]?.bis||0)-jetzt)/60000));
+/* so viele Minuten, bis wieder irgendein Trick geht: 0 = jetzt */
+export const wartezeit = (hund,jetzt=Date.now()) => Math.min(...offene(hund).map(id=>pause(hund,id,jetzt)));
+export const dauer = min => [min>=60?Math.floor(min/60)+' Std.':'', min%60||min<60?min%60+' Min.':''].filter(Boolean).join(' ');
 const sacktBis = (f,am) => am+(1-f)*LERNEN.sackt*H;      // dann ist er wieder ganz frisch
 export const wort = k => k>=0.995 ? 'perfekt' : k>=LERNEN.sitzt ? 'sitzt' : k>=LERNEN.kann ? 'klappt oft' : k>=0.2 ? 'übt noch' : 'ganz neu';
 

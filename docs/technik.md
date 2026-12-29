@@ -77,6 +77,7 @@ Dateien: `aktion.js`, `hund.js`, `stand.js`
 - Hecheln: `o.hecheln=1, o.froh=1` in einem Verhalten setzen. Beim Streicheln hechelt er, sobald `freude` über 0.3 ist (Nisi, 28.12.), bei einer Abneigung sofort nicht mehr.
 - **Schlaf** (Nisi, 28.12.: 10 bis 15 Minuten echte Zeit, 45 sind ihr zu lang): `hund.schlaf` läuft nach der Uhr (`SCHLAF` in `stand.js`), auch wenn die App zu ist; `T.tief` zeigt ihn nur. Unter Energie 0.1 geht er von selbst, unter 0.45 übers Körbchen. Wecken über das Hund-Menü kostet Laune. Solange `traum.an`, lässt `mach()` fast nichts durch. Nickerchen (`T.schlafen`) hängen an `lust.nick`, nicht an der Energie. Müde nach etwa 13 Minuten Dauerwerfen.
 - **Hundename** (Nisi, 28.12.): wird beim Abholen vergeben (erster Welpe: Frage beim ersten Start, `hund.name` leer), ändern über den Stift im Pfoten-Menü. „Spielstand“ dort ist eingeklappt.
+- **Von allein aufs Sofa oder Bett** (Nisi, 30.12.): erst ab Bindung 0,3 (bei voller Pflege frühestens am 5. Tag), darunter nur gerufen oder angetippt. `traut` in `aktion.js` ist eine Chance je Sekunde, kein Würfeln beim Hinsetzen: Aufstehen und neu Hinsetzen bringt nichts.
 
 ## Shop, Futter, Leckerli
 Dateien: `waren.js`, `laden.js`, `napf.js`, `leckerli.js`
@@ -111,6 +112,7 @@ Dateien: `tricks.js`, `kunst.js`, `training.js`, `trickbild.js`, `aktion.js` (`T
 - **Neue Bewegungen in `hund.js`:** Haltung `maennchen` (Vorderbeine frei, Winkel in `ARM`), `waelz` 0..1 in der Haltung `seite` (über den Rücken auf die andere Seite, danach dreht sich `seite` von selbst um), `bellt`, `paddeln`, `trippeln`. Beim Wälzen hebt `WAELZ.hoch` ihn so weit an, dass Kopf und Ohren nicht im Boden stecken (ausgemessen).
 - **Symbole** in `trickbild.js` sind seine echten Umrisse von der Seite, nicht gezeichnet.
 - **Gib Laut** bellt bei jedem `bellt:1` in `kunst.js`, den Ton macht `laute.js` von selbst.
+- **Trainieren blass** (Nisi, 30.12.): `ohneTraining()` in `spiel.js` sagt, warum es gerade nicht geht (braucht etwas, zu müde, keine Lust, alle Tricks müssen sacken). Derselbe Satz kommt beim Antippen. Neuer Grund gehört dort hinein.
 
 ## Wettkampf und Bühne
 Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`, `garten.js` (`park()`), `hund.js` (`FELLE`)

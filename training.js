@@ -1,7 +1,7 @@
 // Trainieren (Hund-Menü): er steht vor dir, unten die Knöpfe für seine Tricks, rechts die Leckerli aus der Tasche. Klappt etwas, gibt man ihm gleich danach eins, dann lernt er schneller. Oder man lobt ihn mit Streicheln, das hilft auch ein bisschen.
 // Welche Tricks es gibt und wie er lernt: tricks.js. Wie er sie macht: kunst.js. Was der Hund dabei liest: T.trainieren in aktion.js.
 import * as THREE from 'three';
-import {TRICKS, LERNEN, offene, koennen, frisch, matt, pause, wort, versuch, uebt, belohnt, haelt} from './tricks.js';
+import {TRICKS, LERNEN, offene, koennen, frisch, matt, pause, dauer, wort, versuch, uebt, belohnt, haelt} from './tricks.js';
 import {TRICKBILD} from './trickbild.js';
 import {LECKERLI, dabei, symbol} from './waren.js';
 import {nascht, MAGEN} from './stand.js';
@@ -31,7 +31,6 @@ export function trainingModus({kamera, szene, sicht, tier, haus, HUND, welpe, st
     for(const b of reihe.children){ const id=b.dataset.trick, k=koennen(tier,id), m=matt(tier,id); { const c=b.querySelector('circle+circle'); c.setAttribute('stroke-dasharray',k*100+' 200'); c.style.opacity=k>0.01?1:0; } b.classList.toggle('sitzt',k>=LERNEN.sitzt); b.classList.toggle('matt',m); b.classList.toggle('dran',id===zeigt||id===dran); b.setAttribute('aria-label',TRICKS[id].name+', '+wort(k)+(m?', muss sacken':'')); }
     const S=sorten(), flau=tier.zustand.magen>=MAGEN.flau; wahl.innerHTML=S.map(id=>`<button type="button" data-happen="${id}" class="${flau?'matt':''}" aria-label="${LECKERLI[id].name} geben">${symbol(id)}<b>${dabei(haus,id)}</b></button>`).join(''); wahl.classList.toggle('hofft',!!S_.hofft);
     document.body.style.setProperty('--leiste',huelle.offsetHeight+'px'); }
-  const dauer=min=>[min>=60?Math.floor(min/60)+' Std.':'', min%60||min<60?min%60+' Min.':''].filter(Boolean).join(' ');
   function beschrifte(id){ const m=matt(tier,id); schild.innerHTML=`<b>${TRICKS[id].name}</b> ${m?'muss sacken, noch '+dauer(Math.max(1,pause(tier,id))):wort(koennen(tier,id))}`; schild.hidden=false; schildT=4.5; }
   huelle.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||phase!=='da') return; if(b.dataset.trick) S_.sag(b.dataset.trick); else if(b.dataset.happen) S_.gib(b.dataset.happen); });
 
