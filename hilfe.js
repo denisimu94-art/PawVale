@@ -25,7 +25,7 @@ const THEMEN = [
     ['Badewanne','Baden. Tippst du sie danach noch einmal an, läuft das Wasser ab.'],
     ['Pflegeschrank im Bad','Bürsten.'],
     ['Spielzeugkiste','Spielzeug herausnehmen und wieder wegräumen.'],
-    ['Radio','Musik aussuchen oder ausmachen.'],
+    ['Radio','Einen Song oder alle nacheinander hören. Falls die Musik stört: hier ausmachen.'],
     ['Sofa, Sessel, Stühle, Bett','Hinsetzen und hinlegen. Zum Aufstehen einfach loslaufen.'],
     ['Körbchen','Schickt ihn in sein Körbchen.']]],
   [vom('#pfotenknopf'), 'Die Knöpfe oben', [

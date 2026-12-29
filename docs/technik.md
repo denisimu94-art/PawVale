@@ -126,7 +126,11 @@ Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`,
 - **Bühne:** Boden ist y=0, vorne ist +z, `hoehe(x,z)` kennt Matte, Stufe, Wiese und Podest. Eigenes Holz `MAT.brett`, Farben an Nisis Bild ausgemessen. 13 bis 18 Draw Calls, mit drei Hunden 31.
 
 ## Töne
-Dateien: `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.js`, `musik.js`
+Dateien: `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.js`, `radioton.js`, `musik.js`, `nahtlos.js`
+
+- **Radio von allein an** (Nisi 29.12.): `radioton.js` ist ein eigenes Modul vor `spiel.js` und spielt schon beim Laden, wo der Browser es erlaubt, sonst ab dem ersten Fingertipp. Aus oder ein anderer Song wird in `pawvale_radio` gemerkt. Kein three importieren, sonst wartet die Musik darauf.
+
+- **Songs ohne Naht** (`nahtlos.js`, Nisi 29.12.): zwei Abspieler im Wechsel, ab `raus` setzt der nächste bei `ab` ein, 4 Sekunden Überblendung. `raus` liegt auf einem Taktschlag kurz bevor der Song selbst ausklingt, `ab` auf dem ersten. Neuer Song ohne die Werte: 8 Sekunden vor Schluss, dann nachmessen. Im Radio spielt „Alle nacheinander“ die `SONGS` (in `radioton.js`) der Reihe nach.
 
 - **Die Stimme schaut nur zu:** `stimme.hoer(o, dt, hier)` bekommt jedes Bild dasselbe `o` wie `hund.js` und merkt selbst, was zu hören ist: `bellt`, `heult`, `winselt` (1 kurz, 2 bittend, 3 dringend), `gaehnen` einmal, `hecheln`, `kauen`, `trinken`, `schlaf` und die Haltung `schnueffelt`, solange es dauert. Neues Verhalten braucht darum keinen eigenen Tonaufruf. In `aktion.js` lässt `bell(n)` ihn nebenbei bellen, egal was er gerade tut.
 - **Nicht nerven:** Hecheln wird nach fünf Sekunden leiser, beim Schnarchen gibt es lange Pausen, mit Spielzeug in der Hand bellt er immer seltener, Heulen höchstens alle fünf Minuten. Ein gewöhnlicher Nachmittag wird in `pruefen.py toene` gezählt.

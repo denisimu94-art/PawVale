@@ -13,4 +13,4 @@ Alle von [Freesound](https://freesound.org), Lizenz laut Nisi überall **CC0** (
 | `hund_gaehnen` | 490164 | jinxycat49 | fangsie-yawn |
 | `hund_schnarchen` | 346319 | nielstii | dog-snoring |
 
-Die Songs (Radio und Wettkampf) hat Nisi generieren lassen.
+Die Songs (Radio und Wettkampf) hat Nisi generieren lassen, auch „Sunlight and Wobbly Paws“ (29.12., mit Gemini).

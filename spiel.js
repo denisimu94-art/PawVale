@@ -59,6 +59,7 @@ function hintergrund(ms){ const t=performance.now(); while(performance.now()-t<m
 let bereit = false;
 baue('wohnen'); await meldeStart('raum'); lichtFertig(zimmerAlle.wohnen); backen.length=0; await meldeStart('licht');
 const RADIO = moebel.alle.radio, radio = baueRadio(moebel.hol(RADIO));
+if(moebel.ortVon(RADIO)===null) radio.aus();      // steht es im Lager, schweigt es
 
 let ort='wohnen', hier=zimmerAlle.wohnen;
 const meinHund = stand.hund, W0 = stand.haus.wo || {}, D0 = meinHund.wo, zahl = (v,sonst) => Number.isFinite(v) ? v : sonst;
@@ -290,7 +291,7 @@ function putzen(){ const f=stand.haus.fleck; if(!f||wisch.an) return; let best=n
   geheZu(best, Math.atan2(f.x-best.x,f.z-best.z)+WISCHT.dreh, ()=>{ if(stand.haus.fleck!==f) return; if(spielzeug.hand) spielzeug.leg(); const o=new THREE.Vector3(f.x,hier.hoeheBei(f.x,f.z),f.z); wisch.los(hier.haus, o, ()=>{ flecken.weg(); beruhigt(meinHund); merke(); if(streichel) for(let i=0;i<7;i++) streichel.herzen.neu(o,false,0.16); }); }); }
 function wecken(){ if(HUND.ort!==ort) return meldung('Dein Welpe ist gerade '+WO[HUND.ort]); const p=HUND.platz?.vor??HUND, tu=()=>{ if(!schlaeft(meinHund)) return; hunde.weck(); meldung(heisst()+' wollte noch schlafen'); }; if(Math.hypot(HUND.x-ich.x,HUND.z-ich.z)<1.1||lage) return tu(); const q=hier.punkt(p.x,p.z,0.8); if(q) geheZu(q, Math.atan2(HUND.x-q.x,HUND.z-q.z), tu); else tu(); }
 /* ---------- Radio: erst den Song aussuchen, dann geht sie hin und schaltet es ein (radio.js) ---------- */
-const radioWahl = radioMenue({radio, waehle(id){ if(id) radio.wecke(id);       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
+const radioWahl = radioMenue({radio, waehle(id){ radio.merke(id); if(id) radio.wecke(id);       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
   const tu=()=>{ if(id) radio.spiel(id); else radio.aus(); }; RADIO.g.getWorldPosition(V); const p=lage||Math.hypot(V.x-ich.x,V.z-ich.z)<1.6 ? null : moebel.bei(hier,RADIO); if(!p){ gang=null; tu(); } else geheZu(p, p.w, tu); }});
 function radioSetzen(){ if(!radioWahl.offen) return; if(moebel.ortVon(RADIO)!==ort) return radioWahl.zu(); RADIO.g.localToWorld(V.set(0,0.62,0)).project(kamera); const [b,h]=radioWahl.mass; radioWahl.ort=[THREE.MathUtils.clamp((V.x+1)/2*innerWidth,b/2+12,innerWidth-b/2-12), THREE.MathUtils.clamp((1-V.y)/2*innerHeight,h+70,innerHeight-20)]; }
 const menuesZu = () => { menue.hidden=true; napfWahl.zu(); radioWahl.zu(); };

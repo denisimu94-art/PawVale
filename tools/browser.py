@@ -16,6 +16,10 @@ async def starte(p, breite=390, hoehe=780, dpr=1, halt=True, vor='', ohne=''):  
             if not f.is_file(): fehler.append('fehlt: '+f.name); return await r.fulfill(status=404, body='')
             body = f.read_bytes()
             if f.name == 'spiel.js': body = body.replace(b'window.__spiel = {', b'window.__kam=kamera; window.__hier=()=>hier; window.__THREE=THREE; window.__spiel = {')
+            ab = r.request.headers.get('range','')
+            if f.suffix == '.mp3' and ab.startswith('bytes='):      # ohne Teilstücke lässt sich in einem Song nicht springen
+                von, bis = ab[6:].split('-'); von = int(von or 0); bis = int(bis) if bis else len(body)-1
+                return await r.fulfill(status=206, body=body[von:bis+1], content_type=TYP['.mp3'], headers={'accept-ranges':'bytes', 'content-range':f'bytes {von}-{bis}/{len(body)}'})
             return await r.fulfill(body=body, content_type=TYP.get(f.suffix, 'application/octet-stream'))
         await r.abort()
     if halt: await pg.add_init_script('window.__halt=true')

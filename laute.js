@@ -7,7 +7,7 @@ export const LAUTE={
   heulen:     {dateien:['heulen'], laut:0.90},
   winseln1:   {dateien:['winseln1'], laut:0.36}, winseln2:{dateien:['winseln2'], laut:0.36}, winseln3:{dateien:['winseln3'], laut:0.42},      // kurz · bittend · dringend
   gaehnen:    {dateien:['gaehnen'], laut:0.40},
-  hecheln:    {dateien:['hecheln'], laut:0.10, art:'schleife', fuge:0.10},
+  hecheln:    {dateien:['hecheln'], laut:0.045, art:'schleife', fuge:0.10},
   fressen:    {dateien:['fressen'], laut:0.42, art:'schleife', fuge:0.02, teile:[[0,0.62],[0.62,1.08],[1.08,1.46],[1.46,2.05]]},
   trinken:    {dateien:['trinken'], laut:0.40, art:'schleife', fuge:0.05},
   schnueffeln:{dateien:['schnueffeln'], laut:0.36, art:'schleife', fuge:0.10},
@@ -16,7 +16,7 @@ export const LAUTE={
 /* Pfoten: nur Böden, die in tritt stehen, klingen. Gerade keiner (Nisi, 29.12.: Trappeln weg). Aus klang.js, gerechnet statt aufgenommen: das Fell beim Schütteln (so oft je Sekunde schlägt es, wie hund.js ihn hin und her dreht) */
 export const KLANG={tritt:{}, schlag:0.30, takt:34/Math.PI};
 /* Nebenan hört man ihn leise und dumpf. Hechelt er lange, wird es bald leiser. So lange muss er schlafen, bis er schnarcht */
-const NEBENAN={laut:0.40, dumpf:900}, HECHELT=[5,0.35], SCHNARCHT=5;
+const NEBENAN={laut:0.40, dumpf:900}, HECHELT=[5,0.5], SCHNARCHT=5;
 
 export function hundeLaute(){ let ac=null, uhr=null, geladen=null; const P={}, zufall=(a,b)=>a+Math.random()*(b-a), log=[];
   const speicher=x=>{ const b=ac.createBuffer(1,x.length,ac.sampleRate); b.copyToChannel(x,0); return b; }, mehrere=(n,f)=>Array.from({length:n},()=>speicher(f(ac.sampleRate))), G={};
@@ -47,9 +47,9 @@ export function hundeLaute(){ let ac=null, uhr=null, geladen=null; const P={}, z
         if(bereit()&&(kette(),wo!==+hier)){ const j=jetzt(), sofort=wo<0; wo=+hier; aus.gain.setTargetAtTime(hier?1:NEBENAN.laut,j,sofort?0.001:0.15); dumpf.frequency.setTargetAtTime(hier?20000:NEBENAN.dumpf,j,sofort?0.001:0.15); } else if(!ac) wo=+hier;
         if(neu('bellt')) einmal('bellen'); if(neu('heult')) einmal('heulen'); if(neu('winselt')) einmal('winseln'+Math.min(3,o.winselt|0)); if(neu('gaehnen')&&t-gaehnt>4){ gaehnt=t; einmal('gaehnen'); }
         schuettle(o.schuetteln||0,dt);
-        const w=o.schlaf?'schnarchen':o.trinken>0.5?'trinken':o.kauen>0.5?'fressen':o.haltung==='schnueffelt'?'schnueffeln':o.hecheln>0.45&&!o.maul&&!o.gaehnen?'hecheln':'';
+        const w=o.schlaf?'schnarchen':o.trinken>0.5?'trinken':o.kauen>0.5&&!o.nagt?'fressen':o.haltung==='schnueffelt'?'schnueffeln':o.hecheln>0.45&&!o.maul&&!o.gaehnen?'hecheln':'';
         if(w!==will){ will=w; seit=0; } else seit+=dt;
-        if(S&&S.n!==w&&(w||seit>0.12)) ende(); if(!S&&w&&seit>=(w==='schnarchen'?SCHNARCHT:0.06)) anfang(w,w==='fressen'&&o.haltung==='liegt'?0.5:1);      // am Knochen nagt er leiser, als er Futter knuspert
+        if(S&&S.n!==w&&(w||seit>0.12)) ende(); if(!S&&w&&seit>=(w==='schnarchen'?SCHNARCHT:0.06)) anfang(w);      // nagt er an Spielzeug, ist er still (Nisi, 29.12.: das Knuspern ist Trockenfutter), bis sie dafür Aufnahmen hat
         puste=Math.max(0,Math.min(HECHELT[0]*2,puste+(w==='hecheln'?dt:-dt*0.25)));
         if(S&&S.n===w){ if(w==='hecheln'&&!S.leise&&puste>=HECHELT[0]){ S.leise=true; S.laut*=HECHELT[1]; if(S.g&&bereit()) S.g.gain.setTargetAtTime(S.laut,jetzt(),0.8); } weiter(); } },
       /* n Pfoten setzen gerade auf */
