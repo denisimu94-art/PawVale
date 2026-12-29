@@ -31,14 +31,19 @@ export const auswahl = (haus,art) => Object.keys(PFLEGE).some(id=>PFLEGE[id].art
 export function nimm(haus,fach,id){ if(vorrat(haus,fach,id)<1) return false; if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]--; return true; }
 export function gibZurueck(haus,fach,id){ if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]=vorrat(haus,fach,id)+1; }
 export const HOECHSTENS = 99;
-/* Leckerli-Tasche (Nisi, 29.12.): bis zu TASCHE Stück hat sie dabei, immer nur eine Sorte. Nimmt sie eine andere, kommt der Rest zurück ins Glas */
+/* Leckerli-Tasche (Nisi, 29.12.: alle sollen direkt hinein): bis zu TASCHE Stück hat sie dabei, die Sorten gemischt. haus.tasche = {keks:3, lachs:2} */
 export const TASCHE = 10;
-export const dabei = (haus,id) => haus.tasche&&(id===undefined||haus.tasche.sorte===id) ? haus.tasche.zahl : 0;
-export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli; if(t.sorte!==id){ if(t.zahl) l[t.sorte]=(l[t.sorte]||0)+t.zahl; t.sorte=id; t.zahl=0; }
-  const n=Math.max(0, Math.min(TASCHE-t.zahl, l[id]||0)); if(n){ l[id]-=n; t.zahl+=n; } return n; }
+export const dabei = (haus,id) => { const t=haus.tasche||{}; return id===undefined ? Object.values(t).reduce((s,n)=>s+n,0) : t[id]||0; };
+export const imGlas = haus => Object.keys(LECKERLI).reduce((s,id)=>s+vorrat(haus,'leckerli',id),0);
+/* steckt alles ein, was passt. id: diese Sorte zuerst, dann was vorher in der Tasche war, dann der Rest */
+export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli, alt={...t}, rein=(k,n)=>{ n=Math.min(n, TASCHE-dabei(haus), l[k]||0); if(n>0){ l[k]-=n; t[k]=(t[k]||0)+n; } };
+  if(id&&imGlas(haus)+dabei(haus)>TASCHE){ for(const k in t){ l[k]=(l[k]||0)+t[k]; delete t[k]; } rein(id,TASCHE); for(const k in alt) if(k!==id) rein(k,alt[k]); }
+  for(const k in LECKERLI) rein(k,TASCHE); return dabei(haus); }
 /* so viele Stück gehen gerade höchstens */
 export const kaufbar = (haus,fach,id) => { const w=FAECHER[fach]?.waren?.[id], p=w?.preis; return p>0 ? Math.max(0, Math.min((w.einmal?1:HOECHSTENS)-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
-export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl; return true; }
+export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
+  if(fach==='leckerli'){ const n=Math.min(zahl,TASCHE-dabei(haus)); if(n>0){ haus.inventar[fach][id]-=n; haus.tasche[id]=dabei(haus,id)+n; } }      // Gekauftes geht direkt in die Tasche, nur was nicht passt, ins Glas
+  return true; }
 
 /* ---------- Symbole: 32er Raster, eine Farbe (--tinte), Aussparungen in der Farbe des Kreises dahinter (--loch) ---------- */
 const PFOTE=(x,y,g=1)=>`<g class="loch" transform="translate(${x} ${y}) scale(${g})"><ellipse cx="-3.900" cy="-1" rx="1.250" ry="1.650" transform="rotate(-20 -3.900 -1)"/><ellipse cx="-1.450" cy="-3.300" rx="1.250" ry="1.700"/><ellipse cx="1.450" cy="-3.300" rx="1.250" ry="1.700"/><ellipse cx="3.900" cy="-1" rx="1.250" ry="1.650" transform="rotate(20 3.900 -1)"/><path d="M0-.6c1.900 0 3.500 2.100 3.500 3.600 0 1.200-.9 1.700-1.900 1.700-.6 0-1-.3-1.600-.3s-1 .3-1.600.3c-1 0-1.900-.5-1.900-1.700C-3.500 1.500-1.900-.6 0-.6z"/></g>`;

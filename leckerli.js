@@ -17,10 +17,11 @@ const HOLT=0.85, STECKT=0.55, REICHT=0.55, WEG=0.40, GEDULD=25;      // Sekunden
 
 export function leckerliGeber(){ const da={}, hand=new THREE.Vector3(), soll=new THREE.Vector3(), maul=new THREE.Vector3(), blick=new THREE.Vector3(), T=new THREE.Vector3(); let an=null;
   const hole=id=>da[id]??=lose(STUECK[id]);
+  const handvoll=ids=>{ if(ids.length<2) return hole(ids[0]); const g=new THREE.Group(); ids.slice(0,4).forEach((id,i)=>{ const c=hole(id).clone(); c.position.set([-0.017,0.017,0,0.004][i],[0,0,0.024,-0.006][i],[0.004,-0.004,0.002,0.024][i]); c.rotation.set(0,i*1.9,i*0.7); c.scale.setScalar(0.9); g.add(c); }); return g; };      // beim Einstecken greift sie mehrere auf einmal
   const tasche=(wer,q,z)=>{ const s=Math.sin(wer.w), c=Math.cos(wer.w); return z.set(wer.x+s*0.13+c*q*0.12, 0.60, wer.z+c*0.13-s*q*0.12); };      // die Bauchtasche vom Hoodie
-  /* glas: Weltpunkt überm Glas, ohne = aus der Tasche · steckt: nur einstecken, nicht geben · gegessen(): jetzt hat er es · dann(ja): fertig, ja = er hat es bekommen */
+  /* glas: Weltpunkt überm Glas, ohne = aus der Tasche · steckt: Sorten, die sie nur einsteckt und nicht gibt · gegessen(): jetzt hat er es · dann(ja): fertig, ja = er hat es bekommen */
   const L={get an(){ return !!an; }, get gegessen(){ return !!an?.gegessen; }, get nah(){ return an?.phase==='gibt'; }, get holt(){ return an?.phase==='holt'; }, get steckt(){ return !!an?.steckt; }, bereit:false,
-    los(id, haus, glas, {seite='R', steckt=false, gegessen, dann}){ L.ab(); L.bereit=false; an={id, haus, glas, seite, steckt, isst:gegessen, dann, t:0, phase:'holt', obj:hole(id)}; },
+    los(id, haus, glas, {seite='R', steckt=null, gegessen, dann}){ L.ab(); L.bereit=false; an={id, haus, glas, seite, steckt, isst:gegessen, dann, t:0, phase:'holt', obj:steckt?handvoll(steckt):hole(id)}; },
     ab(){ if(!an) return; const a=an; an=null; a.obj.removeFromParent(); a.dann?.(!!a.gegessen); },
     schritt(dt, figur, wer, welpe){ if(!an) return null; const a=an, q=a.seite==='R'?-1:1, s=Math.sin(wer.w), c=Math.cos(wer.w); a.t+=dt; let w=1, beugt=0;
       soll.set(wer.x+s*0.20+c*q*0.10, 0.70, wer.z+c*0.20-s*q*0.10);      // so hält sie es, bis er da ist
