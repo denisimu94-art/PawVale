@@ -1,7 +1,7 @@
 # PawVale
 
 Hunde-Spiel im Browser (three.js r160), die kleine Schwester von DreamVale (Repo Eierklau). Besitzerin: Nisi. Sprache: Deutsch, locker, kurz, ehrlich.
-Live (sobald GitHub Pages an ist): https://denisimu94-art.github.io/PawVale/
+Live: https://denisimu94-art.github.io/PawVale/
 Das Repo ist die Quelle, die Seite „Hunde-Wohnzimmer“ auf claude.ai ist alt.
 
 Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen halten. Hier steht nur, was immer gilt. Details gehören nach `docs/technik.md`.

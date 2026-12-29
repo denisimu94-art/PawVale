@@ -100,7 +100,7 @@ Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`,
 - **Noten:** Pflicht, Bleib, Kür und Herz (Bindung, Gelassenheit, Lernfreude) je 0 bis 10, jeder Richter gewichtet anders (`RICHTER.g`). In der Kür zählt Abwechslung, die vierte Wiederholung bringt nichts mehr. Nach Änderungen an Zahlen `pruefen.py wettkampf` rechnen lassen, Ziel sind 3 bis 4 Wochen bis zum Champion.
 - **Kamera:** feste Einstellungen (`TOTAL`, `NAH`, `PODIUM`, `SIEGER`), `fahr(ziel, sekunden)` fährt weich hin. `passt(breite, höhe)` rechnet den Abstand aus, damit es hoch und quer ins Bild passt.
 - **Andere Fellfarben:** `ladeHund('schoko')` usw., Strähnen und Schatten bleiben. `uFell` muss für Gelb überall 0 sein, sonst wird Bobby schwarz. Unter den fünf Gegnern kommt jede Farbe einmal vor.
-- **Musik:** `wecke()` muss direkt beim Tipp auf „Los geht’s“ laufen und spielt beide Songs kurz stumm an, sonst bleibt der zweite auf dem iPhone still. Das Radio setzt danach wieder ein.
+- **Musik:** `wecke()` muss direkt beim Tipp auf „Los geht’s“ laufen und spielt beide Songs kurz stumm an, sonst bleibt der zweite auf dem iPhone still. Das Radio setzt danach wieder ein. Der Bühnen-Song beginnt mit 6,7 leisen Sekunden, die genau so lang sind wie der Auftritt: Wird der Auftritt länger oder kürzer, `ab` und `vorspiel` in `LIEDER` prüfen (der Test meckert).
 - **Bühne:** Boden ist y=0, vorne ist +z, `hoehe(x,z)` kennt Matte, Stufe, Wiese und Podest. Eigenes Holz `MAT.brett`, Farben an Nisis Bild ausgemessen. 13 bis 18 Draw Calls, mit drei Hunden 31.
 
 ## Testen: worauf achten
