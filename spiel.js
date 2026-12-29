@@ -8,6 +8,7 @@ import {baueBad} from './bad.js';
 import {baueKueche} from './kueche.js';
 import {baueSchlaf} from './schlaf.js';
 import {einrichtung, frei, zu as zuIm} from './moebel.js';
+import {freierBlick} from './blick.js';
 import {pinselModus} from './pinsel.js';
 import {streichelModus} from './streicheln.js';
 import {fellPflege} from './fell.js';
@@ -76,8 +77,9 @@ const hundKnopf = $('hundknopf');
 /* Ansehen hört nur mit dem Knopf „Zurück“ auf (Nisi, 29.12.): solange schaut() gilt, dreht jeder Finger die Kamera, es zählt nur Antippen des Hundes, und verlässt er das Zimmer, geht sie mit (wechseln). Nur was sie mit ihm zusammen macht (Streicheln, Leckerli geben), löst die Ansicht ab */
 const schaut = () => nah && !ego(), alteSicht = () => schaut() ? vorSicht : {...sicht};
 function egoEnde(){ streichelEnde(); badeEnde(); buerstEnde(); }
+const blick = freierBlick(moebel);
 function nahAn(an){ if(!an) egoEnde(); if(an===nah) return; if(an && HUND.ort!==ort){ meldung('Dein Welpe ist gerade '+WO[HUND.ort]+' 🐾'); return; } nah=an; hundKnopf.hidden=!an; menue.querySelector('[data-tun=ansehen]').hidden=an;
-  if(an){ los(); vorSicht={...sicht}; sicht.w=HUND.w+0.5; sicht.h=0.2; sicht.d=2.2; } else Object.assign(sicht, vorSicht); }
+  if(an){ los(); vorSicht={...sicht}; sicht.w=HUND.w+0.5; sicht.h=0.2; sicht.d=2.2; } else { blick.ende(); Object.assign(sicht, vorSicht); } }
 hundKnopf.addEventListener('click', () => nahAn(false));
 /* ---------- Streicheln (streicheln.js): der Hund bleibt stehen, sie geht zu ihm, dann schwenkt die Kamera in ihren Blick ---------- */
 let drin=false;     // die Kamera ist bei ihren Augen angekommen, sie selbst sieht man nicht mehr
@@ -339,6 +341,7 @@ function bildschritt(dt){
 function zeichne(dt){
   if(meldeT>0 && (meldeT-=dt)<=0) $('meldung').style.opacity=0;
   let {w,h,d} = sicht; if(rest){ const k=uebrig(); w+=rest.w*k; h+=rest.h*k; d+=rest.d*k; if((rest.t+=dt)>=SCHWENK) rest=null; }
+  if(schaut()) d=blick.schritt(hier,ziel,w,h,d,dt); else if(blick.an) blick.ende();      // beim Ansehen rutscht sie nicht durch Möbel (blick.js)
   const f = Math.cos(h)*d; kamera.position.set(ziel.x+Math.sin(w)*f, ziel.y+Math.sin(h)*d, ziel.z+Math.cos(w)*f); kamera.lookAt(ziel); kamera.updateMatrixWorld(); menueSetzen(); radio.schritt(dt, ort===moebel.ortVon(RADIO));
   const {B,T,wand} = hier;                               // Wand weg, sobald die Kamera dahinter steht
   wand.links.visible = kamera.position.x > -B+0.3; wand.rechts.visible = kamera.position.x < B-0.3; wand.hinten.visible = kamera.position.z > -T+0.3; wand.vorne.visible = kamera.position.z < T-0.3;
@@ -374,6 +377,6 @@ const pinsel = pinselModus({rd, kamera, sicht, ziel, moebel, raeume:()=>zimmerAl
   ende(){ const f=stand.haus.fleck; if(f&&zu(f.ort,f.x,f.z,0.1)) stand.haus.fleck={...f,...zimmerAlle[f.ort].punkt(f.x,f.z,9)??{}};      // steht jetzt etwas darauf, liegt er daneben
     for(const [o,r] of [[ich,ort],[HUND,HUND.ort]]) if(zu(r,o.x,o.z,RI)) Object.assign(o, zimmerAlle[r].punkt(o.x,o.z,9)??{}); if(spielzeug.hand) spielzeug.hand.obj.visible=true;
     for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum') s.liegt=false; } if(moebel.ortVon(RADIO)===null&&radio.an) radio.aus(); ziel.set(ich.x,0.8,ich.z); merke(); }});
-window.__spiel = {stand, merke, moebel, wanne, laden, radioWahl, schenk, fuelle, gebe, wisch, leckerli, einstecken, putzen, wecken, baden, get bade(){ return bade; }, buersten, get buerste(){ return buerste; }, napfWahl, get fell(){ return fell; }, traum, setzHin, pinsel, neuesLicht, get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, streicheln, get streichel(){ return streichel; }, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get stuhl(){ return stuhl; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
+window.__spiel = {stand, merke, moebel, wanne, laden, radioWahl, schenk, fuelle, gebe, wisch, leckerli, einstecken, putzen, wecken, baden, get bade(){ return bade; }, buersten, get buerste(){ return buerste; }, napfWahl, blick, get fell(){ return fell; }, traum, setzHin, pinsel, neuesLicht, get hunde(){ return hunde; }, get welpe(){ return welpe; }, spielzeug, nahAn, streicheln, get streichel(){ return streichel; }, HUND, ich, sicht, ziel, bildschritt, rd, szene, baue, betrete, zimmerAlle, lichtFertig, tasten, joy, radio, treffer, get lage(){ return lage; }, get stuhl(){ return stuhl; }, get gang(){ return gang; }, get nah(){ return nah; }, get ort(){ return ort; }, get figur(){ return figur; }};
 zurueck();
 rd.setAnimationLoop(() => { const t=performance.now(), dt=Math.min(0.05,(t-vorher)/1000); vorher=t; if(!window.__halt){ bildschritt(dt); if(bereit) hintergrund(pinsel.an&&!pinsel.zieht?10:5); } });
