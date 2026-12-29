@@ -1,7 +1,8 @@
-// Das Schlafzimmer, mit Kleiderschrank und dem niedrigen Pokalregal (noch leer: Pokale muss man sich erst verdienen)
+// Das Schlafzimmer, mit Kleiderschrank und dem niedrigen Pokalregal (anfangs leer: Pokale muss man sich erst verdienen, pokale.js)
 import * as THREE from 'three';
 import {fertig,rbox,zyl,kugel,ring,dreh,schlauch,bild,netz,weben,stoffMat} from './bau.js';
 import {werk,dielen,fleck,teppich,front,griff,kissen,muster,schirm,HOLZ,HOLZ_H,HOLZ_D,CREME,PFIRSICH,SALBEI,BLAU,GOLD,WEISS} from './werk.js';
+import {regal} from './pokalbau.js';
 
 const B=3.2, T=2.9;
 
@@ -52,8 +53,8 @@ export const STUECKE = {
     t(kugel(0.022,12,9), 0xb98a55, {p:[-0.005,0.077,0.01], s:[1.1,0.9,0.3]}); for(const [u,v] of [[-0.028,0.028],[-0.010,0.042],[0.011,0.042],[0.029,0.028]]) t(kugel(0.009,9,7), 0xb98a55, {p:[-0.005+u,0.077+v,0.008+u*0.2], s:[1,1.2,0.3]}); }},
   tasse:{name:'Tasse', klein:true, start:{auf:'nachttisch2',x:0.08,y:0.553,z:0.10,w:0}, koerper:[[0,0,0.05]], hoch:0.1, bau(t){ t(zyl(0.040,0.034,0.075,20), BLAU, {p:[0,0.037,0], m:'glanz'}); t(ring(0.022,0.007,14,6,Math.PI), BLAU, {p:[0.04,0.037,0], r:[0,0,-Math.PI/2], m:'glanz'}); t(zyl(0.032,0.032,0.004,18), 0x9a6a48, {p:[0,0.074,0]}); }},
 
-  /* ---------- niedriges Pokalregal (noch leer) ---------- */
-  pokalregal:{name:'Pokalregal', start:{x:-B+0.21,z:0.75,w:Q}, koerper:[[0,0,1.56,0.42]], hoch:0.78, bau(t){ const b=1.50, h=0.72;
+  /* ---------- niedriges Pokalregal, die Pokale stellt regal() darauf (pokalbau.js) ---------- */
+  pokalregal:{name:'Pokalregal', start:{x:-B+0.21,z:0.75,w:Q}, koerper:[[0,0,1.56,0.42]], hoch:0.78, tipp:[{art:'pokale', box:[-0.80,0,-0.22,0.80,1.26,0.24]}], bau(t,G){ const b=1.50, h=0.72; regal(G);
     for(const a of [-1,0,1]) t(rbox(0.045,h-0.04,0.36,0.01), HOLZ, {p:[a*(b/2-0.022),h/2+0.015,0]});
     for(const a of [-1,1]) for(const c of [-1,1]) t(rbox(0.07,0.05,0.07,0.014), HOLZ_D, {p:[a*(b/2-0.05),0.025,c*0.13]});
     for(const y of [0.07,0.39]) t(rbox(b-0.04,0.035,0.34,0.01), HOLZ_H, {p:[0,y,0]}); t(rbox(b+0.06,0.05,0.40,0.014), HOLZ, {p:[0,h,0]});

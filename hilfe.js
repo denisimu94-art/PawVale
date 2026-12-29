@@ -2,6 +2,7 @@
 // Neues im Spiel bekommt hier eine Zeile. Was er beim Streicheln mag, wird auch hier nicht verraten.
 import {symbol} from './waren.js';
 import {TRICKBILD} from './trickbild.js';
+import {TRAUMNOTE} from './pokale.js';
 
 const $ = id => document.getElementById(id), bild = d => `<svg viewBox="0 0 32 32" aria-hidden="true">${d}</svg>`, vom = wo => () => $('hundmenu').parentNode.querySelector(wo+' svg').outerHTML;      // dieselben Symbole wie auf den echten Knöpfen
 const FINGER='<path d="M12.300 17.500V6.200a2.300 2.300 0 0 1 4.600 0v7.600l6.900 1.500c2 .4 3.300 2.200 3 4.200l-.8 5.300c-.4 2.700-2.700 4.700-5.500 4.700h-3.700c-1.800 0-3.500-.8-4.600-2.200l-6-7.600c-1.600-2.100.7-4.700 3-3.500z"/>',
@@ -26,6 +27,7 @@ const THEMEN = [
     ['Pflegeschrank im Bad','Bürsten.'],
     ['Spielzeugkiste','Spielzeug herausnehmen und wieder wegräumen.'],
     ['Radio','Einen Song oder alle nacheinander hören. Falls die Musik stört: hier ausmachen.'],
+    ['Regal im Schlafzimmer','Hier kommen eure Pokale hin.'],
     ['Sofa, Sessel, Stühle, Bett','Hinsetzen und hinlegen. Zum Aufstehen einfach loslaufen.'],
     ['Körbchen','Schickt ihn in sein Körbchen.']]],
   [vom('#pfotenknopf'), 'Die Knöpfe oben', [
@@ -73,12 +75,19 @@ const THEMEN = [
     ['Ring um den Trick','So gut kann er ihn schon. Ist er grün, sitzt der Trick.'],
     ['Trick ist blass','Davon hat er genug geübt, das muss jetzt sacken. Tipp ihn an, dann steht da, wie lange noch. Die Zeit läuft auch, wenn das Spiel zu ist.'],
     ['Neue Tricks','Kommen dazu, wenn die leichteren gut klappen.']]],
-  [()=>bild(POKAL), 'Wettkampf', [
+  [()=>bild(TRICKBILD.maennchen), 'Wettkampf', [
     ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Jede Disziplin hat höchstens drei Starts, alle acht Stunden kommen zwei dazu.'],
     ['Pflicht','Oben steht ein Trick. Tipp ihn unten so schnell wie möglich an.'],
     ['Bleib','Er soll still sitzen. Schaut er weg, ruf ihn mit der Hand.'],
     ['Kür','30 Sekunden, in denen ihr zeigt, was ihr wollt. Abwechslung zählt am meisten.'],
     ['Gewinnen','Platz 1 bis 3 bringen Münzen und Punkte für die nächste Klasse.']]],
+  [()=>bild(POKAL), 'Pokale', [
+    ['Wo sie stehen','Im Regal im Schlafzimmer. Tipp einen an, dann siehst du, wofür es ihn gab und wann.'],
+    ['Für die Klassen','Euer erster Sieg in jeder Klasse bringt einen Pokal, vom Holzpokal bis zum großen Champion-Pokal. Fehlt dir einer, könnt ihr in der Klasse jederzeit noch einmal starten.'],
+    ['Goldener Welpe','Wenn er alle Tricks perfekt kann.'],
+    ['Traumnote','Für einen Sieg bei den Champions mit mindestens '+String(TRAUMNOTE).replace('.',',')+' Punkten.'],
+    ['Krone','Wenn ihr den Titel zehnmal verteidigt habt.'],
+    ['Beste Freunde','Bei 100 % Bindung.']]],
   [()=>bild(BUCH), 'Münzen und Katalog', [
     ['Verdienen','Mit Wettkämpfen.'],
     ['Ausgeben','Tipp das Buch auf dem Bücherregal an, such dir ein Fach und etwas daraus aus. Blasse Fächer kommen später dazu.']]],

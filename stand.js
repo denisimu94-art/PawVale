@@ -4,6 +4,7 @@ import {FUTTER, LECKERLI, PFLEGE, HOECHSTENS, TASCHE} from './waren.js';
 import {trainingAus} from './tricks.js';
 import {klassenAus, WETTKAMPF} from './klassen.js';
 import {FELLE} from './felle.js';
+import {pokaleAus} from './pokale.js';
 export const VERSION = 1;
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', OFFEN='pawvale_offen', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
@@ -13,6 +14,7 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
   inventar:{futter:{basis:'immer'}, leckerli:{}, spielzeug:['ball','tau','knochen'], pflege:{}},     // Basis-Futter ist immer gratis
   kleidung:[], deko:[], zimmer:{}, napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
   tasche:{},      // Leckerli, die sie dabeihat: {keks:3, lachs:2}
+  pokale:null,      // {profi:{am, hund}}, null: Stand von vor den Pokalen (pokale.js)
   fleck:null, wanne:{wasser:0, schaum:0, laeuft:0, benutzt:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab · benutzt: darin wurde schon gebadet, jetzt kann man es nur noch ablassen
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
@@ -31,7 +33,7 @@ function fuelle(muster, roh){
 export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI],['pflege',PFLEGE]]) for(const id in waren) if(waren[id].preis&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(waren[id].einmal?1:HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
   { const t=h.tasche, alt=t.sorte?{[t.sorte]:t.zahl}:t; let platz=TASCHE; h.tasche={}; for(const id in LECKERLI){ const n=Math.max(0, Math.min(platz, Math.floor(Number(alt[id])||0))); if(n){ h.tasche[id]=n; platz-=n; } } }      // bis 29.12. war es {sorte, zahl}
-  if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
+  h.pokale=pokaleAus(h.pokale); if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {
   const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16); if(!Object.hasOwn(FELLE,h.farbe)) h.farbe='gelb';

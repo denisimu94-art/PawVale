@@ -41,6 +41,7 @@
     'Sicher deinen Spielstand ab und zu, dann geht er nicht verloren.',
     'Lass deinen Hund ausschlafen. Wecken drückt seine Laune.',
     'Mit zwei Fingern holst du das Bild näher heran.',
+    'Für euren ersten Sieg gibt es einen Pokal. Er kommt ins Regal im Schlafzimmer.',
   ];
   let nr=Math.random()*TIPPS.length|0; try{ const alt=parseInt(localStorage.getItem('pawvale_tipp')); if(alt>=0) nr=alt+1; }catch{}
   function tipp(){ nr%=TIPPS.length; satz.textContent=TIPPS[nr]; try{ localStorage.setItem('pawvale_tipp',nr); }catch{} nr++; }

@@ -25,6 +25,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 | Laune und Bindung, Streicheln, Kuscheln | Streicheln, Kuscheln, Bindung |
 | Tricks, Lernen | Tricks und Trainieren |
 | Wettkampf, Bühne, Siegerehrung, Gegnern | Wettkampf und Bühne |
+| Pokalen, Pokalregal | Pokale |
 | Hundetönen, Musik | Töne |
 | Tests | Testen: worauf achten |
 
@@ -39,7 +40,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 - Kümmern: Wasser, Futter, Baden, Bürsten, Kuscheln, Spielen.
 - Trainieren: Hindernisparcours, Tricks. Dann Wettkämpfe, die Geld bringen.
 - Vom Geld: Klamotten für den Avatar, Accessoires für die Hunde, Deko fürs Zuhause.
-- Anfangs langweilige Haare und Klamotten, schöne muss man sich verdienen. Pokale auch (Regal im Schlafzimmer startet leer).
+- Anfangs langweilige Haare und Klamotten, schöne muss man sich verdienen. Pokale auch (das Regal ist am Anfang leer).
 - **Nichts zu leicht** (Nisi, 28.12.): Das Spiel soll eine Herausforderung sein und lange Spaß machen. Bei allem, was etwas einbringt (Bindung, Laune, Münzen, Tricks, Pokale), gleich Grenzen einbauen, damit man es nicht durch Wiederholen oder Danebensitzen voll bekommt, und ausrechnen, wie viele Tage es dauert.
 - **Keine Spieltage** (Nisi, 29.12.): Alles läuft in echter Zeit, auch wenn die App zu ist. Sperren genau so schnell; nur Hunger, Durst und Schmutz wachsen dann absichtlich langsamer (Nisi: so lassen).
 
@@ -77,6 +78,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `streicheln.js`, `baden.js`, `buersten.js`, `training.js`, `ego.js` | die Ego-Ansichten · Finger und Blick darin |
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |
 | `klassen.js`, `wettkampf.js` | Wettkampf: Regeln, Noten, Preisgeld, Gegner · Menü an der Haustür (`#tuer`) und Ablauf (`#wett`) |
+| `pokale.js`, `pokalbau.js` | Pokale: Regeln und Plätze · Aussehen, Regal füllen |
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
 | `fell.js`, `wanne.js` | Fell Stelle für Stelle, Schaum, Tropfen, Staub · Badewanne |
 | `spielzeug.js`, `radio.js`, `radioton.js`, `nahtlos.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio und Menü · Songs (`SONGS`) und Ton, läuft schon beim Laden · Übergänge ohne Naht · alle Töne, Herkunft in `HERKUNFT.md` |
@@ -103,12 +105,11 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 
 ## Offen
-- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 6 sind fertig, als Nächstes 7, danach die kaufbaren Sachen (Spielzeug und Deko, im Shop noch blass), dann weiter mit 8.
-- Paket 7: Teil 1 (Tricks) und Teil 2 (Gehorsams-Wettkampf) sind fertig. Es fehlt Teil 3 (Pokale), was Nisi dazu bestimmt hat, steht in `docs/plan.md`.
+- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 7 sind fertig, als Nächstes die kaufbaren Sachen (Spielzeug und Deko, im Shop noch blass), dann weiter mit 8.
 - Die Haustür führt zu den Wettkämpfen. Spaziergang (Paket 8), Frisbee und Agility kommen dort dazu, die beiden letzten sind im Menü schon blass zu sehen.
 - Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.

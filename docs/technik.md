@@ -125,6 +125,14 @@ Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`,
 - **Musik:** `wecke()` muss direkt beim Tipp auf „Los geht’s“ laufen und spielt beide Songs kurz stumm an, sonst bleibt der zweite auf dem iPhone still. Das Radio setzt danach wieder ein. Der Bühnen-Song beginnt mit 6,7 leisen Sekunden, die genau so lang sind wie der Auftritt: Wird der Auftritt länger oder kürzer, `ab` und `vorspiel` in `LIEDER` prüfen (der Test meckert).
 - **Bühne:** Boden ist y=0, vorne ist +z, `hoehe(x,z)` kennt Matte, Stufe, Wiese und Podest. Eigenes Holz `MAT.brett`, Farben an Nisis Bild ausgemessen. 13 bis 18 Draw Calls, mit drei Hunden 31.
 
+## Pokale
+- `pokale.js` hat nur Regeln (`POKALE`: Name, Grund, Platz im Regal) und läuft ohne three, `pokalbau.js` baut sie. Neuer Pokal = Eintrag in `POKALE`, Form in `FORM`, Bedingung in `nachWettkampf` oder `zuHause`, Zeile in `hilfe.js`.
+- Stand: `haus.pokale = {id:{am,hund}}`. `null` = Stand von vor den Pokalen, dann trägt `nachtragen()` ein, was schon geschafft ist (`am:0`, das Schild zeigt kein Datum). Sie gehören dem Haushalt, nicht dem Hund.
+- Metall ist ein einziges Matcap-Material (`glanz()`), die Farbe steckt in den Ecken: 2 bis 3 Draw Calls je Pokal. `backen=false`, darum muss beim Dazustellen kein Licht neu gebacken werden.
+- Der goldene Welpe ist das echte Netz vom Hund in Männchen-Haltung, vergröbert. Er wird erst gebaut, wenn er gebraucht wird (`g.wartet`).
+- Fächer innen: etwa 0,28 m hoch, höher darf nur, was oben steht (der Test prüft das).
+- `foto()` macht die kleinen Bilder für Karte, Lager und Spielzeugkiste. Das Bildziel ist schon sRGB: nicht noch einmal umrechnen, sonst werden sie blass (so war es bis 30.12.).
+
 ## Töne
 Dateien: `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.js`, `radioton.js`, `musik.js`, `nahtlos.js`
 

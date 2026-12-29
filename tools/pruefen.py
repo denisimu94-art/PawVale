@@ -1,5 +1,6 @@
 # Prüft PawVale ohne Bildschirm.  python3 tools/pruefen.py          Türen, Knöpfe, Spielzeug, Eigenleben, Zufallslauf
 #                                 python3 tools/pruefen.py start    nur der Ladebildschirm
+#                                 python3 tools/pruefen.py pokale   nur die Pokale und wie viele Tage sie dauern
 #                                 python3 tools/pruefen.py warten   nur die Wartezeiten bei geschlossener App und zwei offene Fenster
 #                                 python3 tools/pruefen.py streicheln   nur Streicheln und Kuscheln
 #                                 python3 tools/pruefen.py leckerli nur Leckerli, Übelkeit, Wegwischen und Schlafen
@@ -1057,7 +1058,7 @@ async def wettkampf(pg):      # der Gehorsams-Wettkampf: Haustür, Bühne, Siege
 
     # Speichern: unsinnige Werte werden abgefangen, alte Stände haben gleich drei Starts
     r=await js('async()=>{const m=await import("./stand.js"), p=h=>{ const s=m.pruefe(JSON.stringify({spiel:"PawVale",v:1,haushalt:{},hunde:{liste:[{id:"hund1",...h}]}})).hunde.liste[0]; return [s.wettkampf,s.klassen.gehorsam??null]; }; return [p({}),p({wettkampf:{starts:99,am:9e15},klassen:{gehorsam:{k:77,p:-3,champion:1,siege:"x"}}}),p({wettkampf:{tag:"2026-12-29",zahl:2},klassen:{gehorsam:{k:2,p:5,champion:false,siege:3,starts:9}}})]}'); jetzt=await js('Date.now()')
-    ok(r[0]==[{'starts':3,'am':0},None] and r[1][0]['starts']==3 and r[1][0]['am']<=jetzt and r[1][1]['k']==4 and r[1][1]['p']==0 and r[2][0]['starts']==3 and r[2][1]=={'k':2,'p':5,'champion':False,'siege':3,'starts':9,'zuletzt':[]}, f'Laden: {r}')
+    ok(r[0]==[{'starts':3,'am':0},None] and r[1][0]['starts']==3 and r[1][0]['am']<=jetzt and r[1][1]['k']==4 and r[1][1]['p']==0 and r[2][0]['starts']==3 and r[2][1]=={'k':2,'p':5,'champion':False,'siege':3,'starts':9,'verteidigt':0,'zuletzt':[]}, f'Laden: {r}')
     await js('''a=>{ const s=__spiel,[z,t,k,w,m]=JSON.parse(a); Object.assign(s.stand.hund.zustand,z); for(const q in s.stand.hund.training) delete s.stand.hund.training[q]; Object.assign(s.stand.hund.training,t); s.stand.hund.klassen=k; s.stand.hund.wettkampf=w; s.stand.haus.muenzen=m; window.__ohneBild=0; }''', alt)
     return info, fehler
 
@@ -1240,6 +1241,58 @@ async def warten(p):
     await pg.wait_for_function('window.__spiel&&window.__spiel.bereit', timeout=240000); q=await js('[__spiel.stand.haus.muenzen,__spiel.merke()]'); ok(q==[777,True], f'altes Fenster holt den neuen Stand nicht: {q}'); ok(not f, f'{f[:3]}'); await br.close()
     return info, fehler
 
+# Die Pokale: wann es sie gibt, dass sie bleiben, wie sie im Regal stehen und was beim Antippen kommt. Dazu die Rechnung, wie viele Tage jeder dauert
+POKALRECHNUNG="""async()=>{ const T=await import('./tricks.js'), K=await import('./klassen.js'), P=await import('./pokale.js'), STD=3.6e6, D={sitz:3.2,pfote:3.8,platz:3.5,laut:2.7,drehen:2.3,verbeugung:3.3,tot:4.3,maennchen:3.9,rolle:3.4,finale:4.7,tanzen:5.6,bitte:4.4,schauspieler:5};
+  function lauf(runden,gibt,saat){ let z=saat*7919+1; const w=()=>(z=z*48271%2147483647)/2147483647, haus={muenzen:0,pokale:{}}, h={name:'x',farbe:'gelb',werte:{lernfreude:5,gelassenheit:6},klassen:{},wettkampf:{starts:K.WETTKAMPF.vorrat,am:0},zustand:{bindung:.1,laune:.7,energie:1,fell:.1,glanz:0,hunger:0,durst:0,magen:0},schlaf:{bis:0},training:{}}, r={};
+    for(let d=0;d<90;d++){ h.zustand.bindung=Math.min(1,h.zustand.bindung+.035*(1-.6*h.zustand.bindung)); for(const u of runden){ let t=(d*24+u)*STD, gab=0, l; const tag=d+1+(u-runden[0])/24, merk=n=>{ for(const id of n) r[id]??=tag; }; h.zustand.energie=1;
+      while(h.zustand.energie>.3&&(l=T.offene(h).filter(q=>T.koennen(h,q)<.999&&!T.matt(h,q,t))).length){ const oben=Math.max(...l.map(q=>T.TRICKS[q].stufe)), id=l[0], v=T.versuch(h,id,w), q=T.uebt(h,id,v.klappt,t); t+=7000; if(v.klappt) T.belohnt(h,id,'lob',0,q.f); if(v.klappt&&gab<gibt&&q.f>.6&&T.TRICKS[id].stufe===oben){ T.belohnt(h,id,'keks',1,q.f); gab++; } }
+      merk(P.zuHause(haus,h)); h.zustand.glanz=w()<.5?1:0; h.zustand.laune=.65+.25*w(); h.zustand.energie=1;
+      while(K.starts(h,t)>=1){ const k=K.klasse(h); if(K.fehlt(h,k).length||K.vorrat(k).some(q=>T.koennen(h,q)<.5)) break; h.zustand.energie=1; K.starte(h,t); const pf=K.pflicht(k,w).map(id=>K.noteTrick(T.versuch(h,id,w),1.4+w()*1.7,w()<.03,w)), kuer=[], mal={}; let zeit=30;
+        while(zeit>0){ const b=T.offene(h).filter(q=>T.koennen(h,q)>.3).map(q=>[q,[1,.35,.1,0][mal[q]||0]*[0,1,1.7,2.4,3.1][T.TRICKS[q].stufe]*T.chance(h,q)/D[q]]).sort((a,b)=>b[1]-a[1])[0]; if(!b||(zeit-=D[b[0]])<-1.5) break; const v=T.versuch(h,b[0],w); if(v.klappt) mal[v.id]=(mal[v.id]||0)+1; kuer.push(v); }
+        const s=K.werten(h,{pflicht:pf,halten:w()<.12?.6:1,kuer},w).summe, e=K.abrechnen(haus,h,k,s,K.konkurrenz(k,h,w)); merk(P.nachWettkampf(haus,h,e,s)); } } } return r; }
+  const aus={}; for(const [n,ru,g] of [['zweimal am Tag',[8,19],4],['einmal am Tag',[18],4]]){ const R=Array.from({length:40},(_,i)=>lauf(ru,g,i+1)); aus[n]=Object.fromEntries(Object.keys(P.POKALE).map(id=>{ const l=R.map(q=>q[id]??99).sort((a,b)=>a-b); return [id,Math.round(l[20]*10)/10]; })); } return aus; }"""
+async def pokale(pg):
+    fehler=[]; info={}; js=pg.evaluate
+    def ok(b, t):
+        if not b: fehler.append('Pokale: '+t)
+    lauf=lambda n: js('n=>{window.__ohneBild=1; for(let i=0;i<n;i++) __spiel.bildschritt(1/60);}', n); merk=await js('JSON.stringify([__spiel.stand.haus.pokale,__spiel.stand.hund.training,__spiel.stand.hund.klassen,__spiel.stand.hund.zustand])')
+    r=info['Tage']=await js(POKALRECHNUNG); a=r['zweimal am Tag']; ok(a['anfaenger']<=5 and [a[k] for k in ('anfaenger','offen','profi','meister','champion')]==sorted(a[k] for k in ('anfaenger','offen','profi','meister','champion')) and 15<=a['champion']<=27 and a['perfekt']>=9 and 28<=a['traum']<=60 and 20<=a['krone']<=45 and 28<=a['freunde']<=60, f'zu leicht oder zu schwer: {a}')
+    # Regeln: nur Platz 1, jeder nur einmal, Traumnote und Krone nur bei den Champions. Alte Stände bekommen nach, was sie schon geschafft haben, Quatsch fliegt raus
+    r=await js("""async()=>{ const P=await import('./pokale.js'), K=await import('./klassen.js'), h={name:'Bobby',klassen:{gehorsam:{k:4,champion:true,verteidigt:9}},zustand:{bindung:.99},training:{}}, u={pokale:{}}, w=(k,platz,s)=>P.nachWettkampf(u,h,{k,platz},s), a=[w(0,2,9.9),w(0,1,9.9),w(0,1,9.9),w(4,1,9.1),w(4,1,9.3)]; h.klassen.gehorsam.verteidigt=10; a.push(w(4,1,8.9)); a.push(P.zuHause(u,h)); h.zustand.bindung=1; a.push(P.zuHause(u,h),P.zuHause(u,h));
+      const g=[], hh={name:'x',farbe:'gelb',klassen:{gehorsam:{k:4,p:0,champion:true,siege:3,starts:9}}}; for(let i=0;i<3;i++) K.abrechnen({muenzen:0},hh,4,i===1?1:9.9,[{name:'A',summe:5},{name:'B',summe:4},{name:'C',summe:3},{name:'D',summe:3}]); g.push(hh.klassen.gehorsam.verteidigt);
+      const alt=k=>{ const q={pokale:null}; P.nachtragen(q,{name:'Bobby',klassen:{gehorsam:k}}); return Object.keys(q.pokale).join(); }; return {a, g, alt:[alt(undefined),alt({k:2}),alt({k:4}),alt({k:4,champion:true})], roh:[P.pokaleAus('x'),P.pokaleAus({profi:{am:9e15,hund:5},quatsch:{am:1}})].map(q=>q&&[Object.keys(q).join(),q.profi.am<=Date.now(),q.profi.hund])}; }""")
+    ok(r=={'a':[[],['anfaenger'],[],['champion'],['traum'],['krone'],[],['freunde'],[]],'g':[2],'alt':['','anfaenger,offen','anfaenger,offen,profi,meister','anfaenger,offen,profi,meister,champion'],'roh':[None,['profi',True,'Welpe']]}, f'Regeln: {r}')
+    # im Regal: leer, dann alle neun (tuerMenue.zu: beim Ton-Test rennt sie manchmal gegen die Haustür), jeder auf seinem Platz und in seinem Fach. Antippen zeigt das Schild, das nächste Tippen schließt es
+    await js("()=>{const s=__spiel; s.tuerMenue.zu(); s.stand.haus.pokale={}; s.stand.hund.klassen={}; s.betrete('schlaf'); const p=s.zimmerAlle.schlaf.punkt(-1.0,-.3,2); Object.assign(s.ich,p); Object.assign(s.HUND,{ort:'wohnen',...s.zimmerAlle.wohnen.punkt(1,1,3),platz:null,y:.022}); s.hunde.mach('umschauen'); s.sicht.w=1.95; s.sicht.h=.34; s.sicht.d=3.2; s.ziel.set(s.ich.x,.8,s.ich.z)}"); await lauf(150)
+    G='__spiel.moebel.alle.pokalregal.g'; wo="""id=>{const T=__THREE,g=__spiel.moebel.alle.pokalregal.g, q=g.children.find(c=>c.name==='pokal_'+id), v=(q??g).localToWorld(new T.Vector3(q?0:-.4,q?(id==='champion'?.2:.1):.45,0)).project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}"""
+    ok(await js(G+'.userData.pokale.da.length')==0, 'das Regal ist am Anfang nicht leer'); await pg.touchscreen.tap(*await js(wo,'nix')); ok(await js('document.getElementById("meldung").textContent')=='Noch keine Pokale' and not await pg.is_visible('#pokalschild'), 'leeres Regal antippen')
+    await js("async()=>{const P=await import('./pokale.js'), h=__spiel.stand.haus.pokale; Object.keys(P.POKALE).forEach((id,i)=>h[id]={am:i?Date.now():0,hund:'Bobby'})}"); await lauf(5); await pg.wait_for_timeout(1500); await lauf(5)
+    q=await js("""()=>{const T=__THREE,g=__spiel.moebel.alle.pokalregal.g, alt=g.matrixWorld.clone(), aus={}; const inv=g.matrixWorld.clone().invert(); for(const c of g.children) if(c.name.startsWith('pokal_')){ const b=new T.Box3().setFromObject(c), e=new T.Box3(); for(const x of [b.min.x,b.max.x]) for(const y of [b.min.y,b.max.y]) for(const z of [b.min.z,b.max.z]) e.expandByPoint(new T.Vector3(x,y,z).applyMatrix4(inv)); aus[c.name.slice(6)]=[e.min.x,e.max.x,e.min.y,e.max.y,e.min.z,e.max.z].map(v=>+v.toFixed(3)).concat(c.children.length); } return aus; }"""); info['Netze']=sum(v[6] for v in q.values()); ok(len(q)==9, f'nicht alle Pokale da: {list(q)}')
+    l=sorted(q.items()); [ok(min(x[1],y[1])<=max(x[0],y[0]) or min(x[3],y[3])<=max(x[2],y[2]), f'{a} steckt in {b}') for i,(a,x) in enumerate(l) for b,y in l[i+1:]]
+    for id,b in q.items(): ok(id=='champion' and b[2]>=0.744 or b[2]>=0.08 and b[3]<=0.375 or b[2]>=0.40 and b[3]<=0.698, f'{id} passt nicht in sein Fach: {b}'); ok(-0.73<b[0] and b[1]<0.73 and -0.17<b[4] and b[5]<0.21, f'{id} steht über: {b}')
+    for id,t in (('perfekt','Goldener Welpe'),('champion','Champion-Pokal'),('anfaenger','Holzpokal')):
+        p=await js(wo,id); await pg.touchscreen.tap(*p); await lauf(2); x=await pg.inner_text('#pokalschild'); ok(x.startswith(t) and 'mit Bobby' in x and ('202' in x)==(id!='anfaenger'), f'{id} antippen zeigt: {x!r}'); b=await js('()=>{const r=document.getElementById("pokalschild").getBoundingClientRect(); return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}'); ok(b, f'Schild von {id} ragt hinaus')
+        await pg.wait_for_timeout(450)
+    await pg.touchscreen.tap(330,700); ok(not await pg.is_visible('#pokalschild'), 'das Schild geht nicht weg')
+    # zu Hause verdient: Meldung, gespeichert, nur einmal. Regal im Lager stört nicht
+    await js("()=>{const s=__spiel; delete s.stand.haus.pokale.freunde; s.stand.hund.zustand.bindung=1; s.pokaleSchauen()}"); await lauf(3); ok('Beste Freunde' in await js('document.getElementById("meldung").textContent') and await js("!!__spiel.stand.haus.pokale.freunde&&__spiel.moebel.alle.pokalregal.g.userData.pokale.da.includes('freunde')"), 'Pokal zu Hause fehlt')
+    await js("()=>{const s=__spiel,m=s.moebel,r=m.alle.pokalregal; window.__lg={...r.lage}; r.lage={lager:true}; m.setze(r); m.ordne(s.zimmerAlle.schlaf); delete s.stand.haus.pokale.freunde; s.pokaleSchauen()}"); await lauf(5); ok('im Schlafzimmer' not in await js('document.getElementById("meldung").textContent'), 'Meldung nennt das Schlafzimmer, obwohl das Regal im Lager ist'); await js("()=>{const s=__spiel,m=s.moebel,r=m.alle.pokalregal; r.lage=__lg; m.setze(r); m.ordne(s.zimmerAlle.schlaf)}"); await lauf(5)
+    # nach dem Wettkampf steht er auf der Karte, und die passt auch auf ein kleines Handy
+    await js("""()=>{const s=__spiel,h=s.stand.hund; s.stand.haus.pokale={}; for(const id of ['sitz','pfote','platz','laut','drehen','verbeugung','tot','maennchen','rolle','finale','tanzen','bitte','schauspieler']) h.training[id]={k:1,f:1,am:0,bis:0,n:9,gut:9}; h.klassen={gehorsam:{k:0,p:0,champion:false,siege:0,starts:0}}; h.wettkampf={starts:3,am:0}; Object.assign(h.zustand,{energie:.95,laune:.8,hunger:.1,durst:.1,magen:0,fell:.1,bindung:.6}); s.betrete('wohnen'); s.hunde.mach('umschauen'); s.wett.los(0)}""")
+    for i in range(400):
+        st=await js(WETTLAUF,[1,'gut'])
+        if st=='noten': break
+    await js(WETTLAUF,[6,'gut']); await js('()=>document.querySelector("#wettunten [data-tun]")?.click()')
+    for i in range(200):
+        st=await js(WETTLAUF,[0.5,'gut'])
+        if st=='karte': break
+        await pg.wait_for_timeout(60)
+    await js(WETTLAUF,[1,'gut']); await pg.wait_for_timeout(300); q=await js("()=>{const k=document.getElementById('wettkarte'), p=k.querySelector('.aufstieg.pokal'); return [__spiel.wett.ergebnis.platz,p?.innerText,p?.querySelector('img').src.length>4000,Object.keys(__spiel.stand.haus.pokale).join()]}"); info['Platz']=q[0]; ok(q[0]!=1 or q[1] and 'Holzpokal' in q[1] and q[2] and 'anfaenger' in q[3], f'Karte nach dem Sieg: {q}')
+    for g in ((390,780),(360,600),(844,390)): await pg.set_viewport_size({'width':g[0],'height':g[1]}); await pg.wait_for_timeout(120); b=await js("()=>{const k=document.getElementById('wettkarte').getBoundingClientRect(); return k.left>=0&&k.top>=0&&k.right<=innerWidth&&k.bottom<=innerHeight}"); ok(b, f'Karte passt nicht auf {g}')
+    await pg.set_viewport_size({'width':390,'height':780}); await js('()=>document.querySelector("#wettkarte [data-tun]").click()'); await js(WETTLAUF,[2,'gut'])
+    await js("a=>{const s=__spiel,[p,t,k,z]=JSON.parse(a), h=s.stand.hund; s.stand.haus.pokale=p??{}; for(const q in h.training) delete h.training[q]; Object.assign(h.training,t); h.klassen=k; Object.assign(h.zustand,z); h.wettkampf={starts:3,am:0}; s.merke()}",merk); await lauf(5)
+    return info, fehler
+
 async def main():
     async with async_playwright() as p:
         br, pg, fehler = await starte(p)
@@ -1251,6 +1304,7 @@ async def main():
             (W/'tools'/'bilder').mkdir(exist_ok=True)
             for r in ['wohnen','kueche','bad','schlaf']: (W/'tools'/'bilder'/f'{r}.png').write_bytes(png(await pg.evaluate(BILD, r)))
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
+        elif 'pokale' in sys.argv: info, f2 = await pokale(pg); aus = {'pokale':info, 'fehler':f2+fehler}
         elif 'warten' in sys.argv: info, f2 = await warten(p); aus = {'warten':info, 'fehler':f2+fehler}
         elif 'start' in sys.argv: info, f2 = await ladebild(p); aus = {'start':info, 'fehler':f2+fehler}
         elif 'umstellen' in sys.argv: await pg.evaluate(ZIMMER); info, f2 = await pg.evaluate(UMSTELLEN); aus = {'umstellen':info, 'fehler':f2+await pinseln(pg)+fehler}
@@ -1264,7 +1318,7 @@ async def main():
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['fehler'] = aus.pop('fehler') + f14 + f15 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['fehler'] = aus.pop('fehler') + f14 + f15 + f16 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())
