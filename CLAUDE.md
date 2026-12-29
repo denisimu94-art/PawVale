@@ -41,7 +41,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 - Vom Geld: Klamotten für den Avatar, Accessoires für die Hunde, Deko fürs Zuhause.
 - Anfangs langweilige Haare und Klamotten, schöne muss man sich verdienen. Pokale auch (Regal im Schlafzimmer startet leer).
 - **Nichts zu leicht** (Nisi, 28.12.): Das Spiel soll eine Herausforderung sein und lange Spaß machen. Bei allem, was etwas einbringt (Bindung, Laune, Münzen, Tricks, Pokale), gleich Grenzen einbauen, damit man es nicht durch Wiederholen oder Danebensitzen voll bekommt, und ausrechnen, wie viele Tage es dauert.
-- **Keine Spieltage** (Nisi, 29.12.): Alles läuft in echter Zeit, auch wenn die App zu ist.
+- **Keine Spieltage** (Nisi, 29.12.): Alles läuft in echter Zeit, auch wenn die App zu ist. Sperren genau so schnell; nur Hunger, Durst und Schmutz wachsen dann absichtlich langsamer (Nisi: so lassen).
 
 ## Stil
 Gemütlich und cute: rund, weich, warmes Holz, Pfirsich, Salbei, Leinen, wie Nisis Wohnzimmerbild (27.12.). Stoff muss wie Stoff aussehen, Holz wie Holz. Räume nicht vollstellen: Deko und mehr Spielzeug soll man später kaufen.

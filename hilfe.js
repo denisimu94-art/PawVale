@@ -41,10 +41,12 @@ const THEMEN = [
     ['Tiefschlaf','Dauert 10 bis 15 Minuten. Du kannst ihn antippen und wecken, aber das findet er nicht so toll.']]],
   [()=>bild(HERZ), 'Wie geht es ihm?', [
     ['Balken im Pfoten-Menü','Je voller, desto besser. Ist einer orange, solltest du dich kümmern.'],
-    ['Energie','Sinkt beim Spielen und Trainieren, im Schlaf wird sie wieder voll.'],
+    ['Energie','Sinkt beim Spielen und Trainieren, im Schlaf wird sie wieder voll. Ist das Spiel zu, ruht er sich aus: Nach spätestens 2 Stunden ist sie voll.'],
     ['Laune','Steigt, wenn ihr etwas zusammen macht. Hungrig, durstig oder schmutzig hat er schlechte Laune.'],
     ['Bindung','Wächst langsam über viele Tage, durch alles, was ihr zusammen macht. Sie hilft euch auch im Wettkampf.'],
-    ['Echte Zeit','Alles läuft weiter, auch wenn das Spiel zu ist, dann aber viel langsamer.']]],
+    ['In Echtzeit, wenn das Spiel zu ist','<ul><li>Pause beim Tricklernen: etwa 3½ Stunden</li><li>Streichel-Pause nach zweimal: 3 Stunden</li><li>Neuer Start im Wettkampf: alle 8 Stunden</li><li>Schlaf: 10 bis 15 Minuten</li><li>Übelkeit: höchstens 10 Minuten</li><li>Leckerli verdauen</li></ul>'],
+    ['Langsamer, wenn das Spiel zu ist','<ul><li>Hunger und Durst: dreimal so langsam, höchstens bis „hungrig“ und „durstig“</li><li>Schmutz: fünfmal so langsam</li><li>Glanz: hält dreimal so lang</li><li>Laune: ändert sich gemächlicher, außer er ist schmutzig</li></ul>'],
+    ['Gar nicht, wenn das Spiel zu ist','Er frisst und trinkt nicht, auch wenn der Napf voll ist. Tricks und Bindung gehen dabei nicht verloren.']]],
   [()=>symbol('futter'), 'Futter und Wasser', [
     ['Füttern','Napf antippen und Futter aussuchen. Trockenfutter ist immer gratis. Das gute aus dem Katalog hält länger satt.'],
     ['Trinken','Wassernapf antippen, dann füllt sie ihn auf.'],

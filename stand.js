@@ -52,6 +52,7 @@ export const hatGenug = hund => schmusesatt(hund)>0.501;
 export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5); hund.schmuse.am=Date.now(); }
 
 /* Hunger und Durst je Stunde: solange gespielt wird und solange die App zu ist. Gutes Futter hält länger satt (`satt` in waren.js). Satt nach dem Fressen ist er bei 0, ab 0.55 „hungrig“, ab 0.9 geht er sicher selbst. */
+/* hilfe.js nennt, um wie viel langsamer es bei geschlossener App geht („Langsamer, wenn das Spiel zu ist“ und die Liste darüber): Zahlen dort mitändern */
 export const ZEHRT = {spiel:{hunger:0.24, durst:0.36, fell:0.10, glanz:0.12}, weg:{hunger:0.08, durst:0.12, fell:0.02, glanz:0.04}};
 export const letztesMahl = hund => FUTTER[hund.mahl]??FUTTER.basis;
 export const launeZiel = z => z.fell>=FELL.juckt ? 0.2 : z.fell>=FELL.schmutzig ? 0.3 : z.hunger>0.6||z.durst>0.6||z.magen>=1 ? 0.4 : glaenzt(z) ? 0.65 : 0.6;      // dahin pendelt sich die Laune ein: hungrig, durstig oder mit Bauchweh tiefer, schmutzig am tiefsten, glänzend ein bisschen höher
