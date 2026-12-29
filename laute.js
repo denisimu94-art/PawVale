@@ -7,7 +7,7 @@ export const LAUTE={
   heulen:     {dateien:['heulen'], laut:0.90},
   winseln1:   {dateien:['winseln1'], laut:0.36}, winseln2:{dateien:['winseln2'], laut:0.36}, winseln3:{dateien:['winseln3'], laut:0.42},      // kurz · bittend · dringend
   gaehnen:    {dateien:['gaehnen'], laut:0.40},
-  hecheln:    {dateien:['hecheln'], laut:0.045, art:'schleife', fuge:0.10},
+  hecheln:    {dateien:['hecheln'], laut:0.10, art:'schleife', fuge:0.10},
   fressen:    {dateien:['fressen'], laut:0.42, art:'schleife', fuge:0.02, teile:[[0,0.62],[0.62,1.08],[1.08,1.46],[1.46,2.05]]},
   trinken:    {dateien:['trinken'], laut:0.40, art:'schleife', fuge:0.05},
   schnueffeln:{dateien:['schnueffeln'], laut:0.36, art:'schleife', fuge:0.10},
@@ -16,7 +16,7 @@ export const LAUTE={
 /* Pfoten: nur Böden, die in tritt stehen, klingen. Gerade keiner (Nisi, 29.12.: Trappeln weg). Aus klang.js, gerechnet statt aufgenommen: das Fell beim Schütteln (so oft je Sekunde schlägt es, wie hund.js ihn hin und her dreht) */
 export const KLANG={tritt:{}, schlag:0.30, takt:34/Math.PI};
 /* Nebenan hört man ihn leise und dumpf. Hechelt er lange, wird es bald leiser. So lange muss er schlafen, bis er schnarcht */
-const NEBENAN={laut:0.40, dumpf:900}, HECHELT=[5,0.5], SCHNARCHT=5;
+const NEBENAN={laut:0.40, dumpf:900}, HECHELT=[5,0.35], SCHNARCHT=5;
 
 export function hundeLaute(){ let ac=null, uhr=null, geladen=null; const P={}, zufall=(a,b)=>a+Math.random()*(b-a), log=[];
   const speicher=x=>{ const b=ac.createBuffer(1,x.length,ac.sampleRate); b.copyToChannel(x,0); return b; }, mehrere=(n,f)=>Array.from({length:n},()=>speicher(f(ac.sampleRate))), G={};
