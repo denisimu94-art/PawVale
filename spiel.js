@@ -388,7 +388,7 @@ function gehe(dx,dz,dt){ const ax=ich.x, az=ich.z, s=Math.hypot(dx,dz); if(s<1e-
     ich.x=ax-nz*q; ich.z=az+nx*q; n=vomHund(HUND,ich); if(n.d<soll&&n.d>1e-3){ ich.x+=n.x/n.d*(soll-n.d); ich.z+=n.z/n.d*(soll-n.d); } kontakt+=dt; }
   else if(n.d>HUNDNAH+0.12){ kontakt=0; seitlich=0; }
   frei(hier,ich,RI); if(vomHund(HUND,ich).d<Math.min(soll,v.d)-0.004){ ich.x=ax; ich.z=az; seitlich=-seitlich; gewendet=0.8; eng+=0.6; }      // da steht ein Möbel: andere Seite
-  const vorwaerts=((ich.x-ax)*dx+(ich.z-az)*dz)/s; eng = kontakt>0 ? Math.max(0, eng+(vorwaerts<s*0.3?dt:-dt*2)) : 0; if(eng>1.6){ eng=0; hunde.platz({x:dx/s, z:dz/s}); }
+  const vorwaerts=((ich.x-ax)*dx+(ich.z-az)*dz)/s; eng = kontakt>0 ? Math.max(0, eng+(vorwaerts<s*0.3?dt:-dt*2)) : 0; if(rudel.length<2){ if(eng>1.6){ eng=0; hunde.platz({x:dx/s, z:dz/s}); } } else if(eng>0.7){ eng=0; for(const q of rudel) if(amWeg(q)){ const v=vomHund(q.HUND,ich); if(v.d<1.1&&v.x*dx+v.z*dz<0.1*s) q.hunde.platz({x:dx/s, z:dz/s}); } }      // stehen mehrere da, gehen gleich alle zur Seite, die vor ihr sind
   if(rudel.length>1) for(const q of rudel) if(q!==q_&&amWeg(q)&&vomHund(q.HUND,ich).d<Math.min(HUNDNAH-0.02,vomHund(q.HUND,{x:ax,z:az}).d-0.002)){ ich.x=ax; ich.z=az; seitlich=-seitlich; gewendet=0.8; if((eng+=dt)>1.2) q.hunde.platz({x:dx/s, z:dz/s}); break; }      // zwischen zwei Hunden kommt sie nicht durch: einer macht Platz
   return Math.hypot(ich.x-ax,ich.z-az); }
 

@@ -20,6 +20,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 | Bewegung und Sitzen des Mädchens | Avatar: Haltungen und Gang |
 | Fingern, Antippen, Zoom, Ego-Ansichten | Steuerung, Antippen, Kamera |
 | Verhalten, Zuständen, Schlaf des Hundes | Hund: Eigenleben und Zustände |
+| allem, was mehr als einen Hund betrifft | Mehrere Hunde |
 | Waren, Preisen, Näpfen, Leckerli | Shop, Futter, Leckerli |
 | Schmutz, Glanz, Wanne, Bürste | Fell, Baden, Bürsten |
 | Laune und Bindung, Streicheln, Kuscheln | Streicheln, Kuscheln, Bindung |
@@ -38,7 +39,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 ## Spielidee (Nisi, 24.12.)
 - Man kauft sich einen Hund (viele Rassen, verschiedene Stats).
 - Jeder Hund bekommt Persönlichkeit, Lieblingsplätze und -spielzeuge (Nisi, 30.12.; später).
-- **Bis zu 3 Hunde** in der Wohnung, später (Nisi, 30.12.): Menüs dafür anpassen, jeder neue fängt bei Training und Bindung bei null an (`docs/plan.md`).
+- **Bis zu 3 Hunde** in der Wohnung (Nisi, 30.12.): Der Code kann es, einen zweiten bekommt man erst im Tierheim. Jeder neue fängt bei null an.
 - Kümmern: Wasser, Futter, Baden, Bürsten, Kuscheln, Spielen.
 - Trainieren: Hindernisparcours, Tricks. Dann Wettkämpfe, die Geld bringen.
 - Vom Geld: Klamotten für den Avatar, Accessoires für die Hunde, Deko fürs Zuhause.
@@ -76,6 +77,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `aktion.js` | Eigenleben: jedes Verhalten ist ein `function*` in `T`, `wahl()` entscheidet nach `lust` |
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Bewegung |
 | `felle.js` | Fellfarben für alle Hunde, auch den eigenen |
+| `rudel.js`, `hundwahl.js` | mehrere Hunde: Abstand, Ausweichen, wem ein Platz gehört · Reihe und Karte zum Aussuchen |
 | `figur.js`, `figur/`, `stuhl.js` | Avatar (Mädchen): Netz, Bilder, Knochen, Bewegung · Stuhl am Tisch |
 | `streicheln.js`, `baden.js`, `buersten.js`, `training.js`, `ego.js` | die Ego-Ansichten · Finger und Blick darin |
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |
@@ -107,7 +109,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… hunde` (drei Hunde zusammen, alter Spielstand; in `tools/hunde.py`), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 

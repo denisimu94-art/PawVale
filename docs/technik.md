@@ -79,6 +79,23 @@ Dateien: `aktion.js`, `hund.js`, `stand.js`
 - **Hundename** (Nisi, 28.12.): wird beim Abholen vergeben (erster Welpe: Frage beim ersten Start, `hund.name` leer), ändern über den Stift im Pfoten-Menü. „Spielstand“ dort ist eingeklappt.
 - **Von allein aufs Sofa oder Bett** (Nisi, 30.12.): erst ab Bindung 0,3 (bei voller Pflege frühestens am 5. Tag), darunter nur gerufen oder angetippt. `traut` in `aktion.js` ist eine Chance je Sekunde, kein Würfeln beim Hinsetzen: Aufstehen und neu Hinsetzen bringt nichts.
 
+## Mehrere Hunde
+Dateien: `rudel.js`, `hundwahl.js`, `spiel.js` (`rudel`, `dran`), `aktion.js`, `stand.js` (`RUDEL`, `teileStarts`), `tools/hunde.py`
+
+- **Bis zu 3** (Nisi, 30.12.). Im Spiel bekommt man noch keinen zweiten, das kommt mit dem Tierheim. Zum Ausprobieren setzt `tools/hunde.py` Labradore in anderen Farben in den Spielstand.
+- **`rudel`** in `spiel.js`: je Hund ein Eintrag mit `tier` (sein Teil vom Stand), `HUND` (wo er ist), `welpe`, `hunde` (Eigenleben), `stimme`, `streichel`, `fell`, `bade`, `buerste`, `training`. **`dran`** ist der, um den es gerade geht; `meinHund`, `HUND`, `welpe`, `hunde` und so weiter zeigen immer auf ihn. Gewechselt wird nur mit `nimmDran(q)`, das beendet, was sie mit dem anderen angefangen hat (`nimmDran(q,true)` wechselt nur, wenn da nichts ist). Gespeichert als `hunde.aktiv`.
+- **Neuer Code in `spiel.js`:** Betrifft es alle Hunde (im Weg stehen, Zeit vergeht, speichern), über `rudel` gehen. Läuft etwas erst später weiter (`geheZu(…, dann)`), den Hund vorher festhalten, sonst trifft es den falschen.
+- **Mit einem Hund ist alles wie vorher:** In `aktion.js` hängt jede Regel für mehrere an `allein`. Kein zusätzliches `Math.random()` außerhalb davon: Der Vergleich alt gegen neu lief 100 Minuten Bild für Bild gleich, inklusive Spielstand.
+- **Wer was beansprucht**, steht am `HUND` (oben in `rudel.js`): `platz`, `will`, `stelle`, `spot`, `spielt`, `tuer`, `wartet`. Neues Verhalten, das einen Ort belegt: vorher `vergeben(P)` fragen, dann `M_.nimm(P)`. Freigegeben wird in `mach()` und `leben()` von selbst.
+- **Ausweichen:** `ausweichen()` sucht beim Laufen eine freie Richtung, `haltAbstand()` lässt keinen in einen anderen hinein, `trennen()` schiebt sanft auseinander, `wegDa()` führt um stehende Hunde herum. Steht einer dauerhaft im Weg, wird er gebeten (`bitte`, `weicht`, `T.beiseite`), außer er schläft, frisst oder ist mit ihr beschäftigt. `hinZu()` sagt, ob er wirklich angekommen ist: vor jedem Sprung auf ein Möbel prüfen.
+- **Türen:** Immer nur einer, die anderen warten davor (`anTuer`).
+- **Näpfe:** Eine Portion macht einen satt. Der Hungrigste kommt zuerst (`durstig()`), gerufene und Notfälle stehen an (`anstehen`), wer nur Appetit hat, macht etwas anderes. Fiepen tut nur der, der es am nötigsten hat.
+- **Kuscheln:** Auf dem Sofa zwei (sie sitzt in der Mitte), im Bett einer. Der Nächste kommt und bleibt unten.
+- **Beim Streicheln, Bürsten, Trainieren** laufen die anderen nicht durchs Bild (`tabu`).
+- **Wettkampf-Starts für alle zusammen** (Nisi, 30.12., vorerst): `teileStarts()` lässt alle dasselbe `wettkampf` benutzen, das mit den wenigsten Starts. Am Spielstand ist dafür nichts umgebaut.
+- **Menüs:** `hundeReihe()` (Pfoten-Menü, Haustür), `werMenue()` (Karte über Wanne und Pflegeschrank). Mit einem Hund ist nichts davon zu sehen.
+- Lautstärke je Hund geteilt durch die Wurzel aus der Anzahl, sonst sind drei hechelnde Hunde zu laut.
+
 ## Shop, Futter, Leckerli
 Dateien: `waren.js`, `laden.js`, `napf.js`, `leckerli.js`
 
@@ -154,6 +171,7 @@ Dateien: `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.
 - Für Tests und Film rechnet `laute.nimm(offlineContext, uhr)` alles ohne Lautsprecher in einen Tonspeicher.
 
 ## Testen: worauf achten
+- Mehrere Hunde: `tools/hunde.py`. `stell(ort, ich, [[x,z,w,was], …])` setzt alle hin, `lauf(n)` passt dabei auf, dass keiner springt, in Möbeln oder in einem anderen Hund steckt.
 - `mach("sitz")` gibt es nur in den Tests (`main()` in `pruefen.py`): Er bleibt stehen, wo er ist.
 - Vor der Spielzeugkiste trifft der Finger die Kiste statt den Hund.
 - Läuft sie im Test gegen die Haustür, geht das Wettkampf-Menü auf und liegt über allen Knöpfen: vorher `tuerMenue.zu()`.
