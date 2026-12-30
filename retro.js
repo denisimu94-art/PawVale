@@ -2,7 +2,7 @@
 import {MAT,fertig} from './bau.js';
 import {lampenschirm} from './wald.js';
 import {busch} from './gruen.js';
-import {THREE,PI,Q,H,S,K,L,NUSS,NUSS_D,RATTAN,RATTAN_D,EISEN,MESSING,boden,klein,wand,matte,nest,sessel,stab,schale,glatt,leise,schein,leuchtet,gemalt,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,fleck,wurf,einmal,HELL} from './dekobau.js';
+import {THREE,PI,Q,H,S,K,L,NUSS,NUSS_D,RATTAN,RATTAN_D,EISEN,MESSING,boden,klein,wand,matte,nest,sessel,stab,buch,schale,glatt,leise,schein,leuchtet,gemalt,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,fleck,wurf,einmal,HELL} from './dekobau.js';
 
 const NUSS_H=0xa5683c, SENF=0xb27d2c, ROST=0xb0502a;
 function nierentisch(t){ t(glatt([[0,0],[0.50,0],[0.555,0.010],[0.562,0.022],[0.545,0.034],[0,0.034]],60,2),NUSS_H,{p:[0,0.412,0],...H}); t(ring(0.475,0.0035,60,4),NUSS_D,{p:[0,0.4462,0],r:[Q,0,0]}); t(zyl(0.36,0.36,0.030,40),NUSS,{p:[0,0.398,0],...H}); for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]]) stab(t,[a*0.345,0,b*0.345],[a*0.245,0.40,b*0.245],0.0135,0.026,NUSS,H,14); fleck(0,0,1.6,1.6); }
@@ -46,7 +46,7 @@ const KREISE=einmal(()=>bild(512,850,(c,w,h)=>{ c.fillStyle='#efe3cb'; c.fillRec
 function wandbehang(q,G){ gemalt(G,KREISE(),0.96,1.55,[0,0,0.016]); q(rbox(0.96,1.55,0.012,0.003),0xe9dcc2,{p:[0,0,0.007],...S}); for(const y of [-0.785,0.785]) q(rbox(1.02,0.034,0.028,0.009),NUSS,{p:[0,y,0.018],...H}); }
 
 function retrovasen(t,G){ t(glatt([[0,0],[0.050,0],[0.066,0.016],[0.070,0.080],[0.060,0.120],[0.040,0.140],[0,0.140]],30,3),0xd39a35,{p:[-0.075,0,-0.02],...L}); t(glatt([[0.036,0.140],[0.045,0.150],[0.030,0.168],[0,0.172]],24,2),0xc4872c,{p:[-0.075,0,-0.02],...L}); t(glatt([[0,0],[0.034,0],[0.052,0.020],[0.050,0.060],[0.030,0.082],[0.034,0.095],[0.026,0.095],[0,0.080]],26,3),ROST,{p:[0.070,0,0.035],...L}); t(zyl(0.0505,0.0515,0.016,26),0xf0e2c6,{p:[0.070,0.052,0.035],...L}); busch(G,0.070,0.085,0.035,0.78,15,8); }
-function buchschale(t){ t(rbox(0.30,0.032,0.22,0.004),0xe9e2d4,{p:[0,0.016,0]}); t(rbox(0.302,0.0035,0.222,0.0015,1),0xc4602f,{p:[0,0.0335,0]}); t(rbox(0.16,0.0015,0.022,0.0005,1),0xf6e9d2,{p:[-0.04,0.0358,0.070]}); t(rbox(0.27,0.024,0.20,0.004),0x7d7a37,{p:[0.005,0.047,-0.004],r:[0,0.10,0]}); schale(t,0.02,0.059,-0.01,0.062,0.042,NUSS_H,H); for(const [x,z,f] of [[0.005,-0.02,0xd39a35],[0.040,0.0,0xc4602f],[0.020,-0.035,0xefe3cb]]) t(kugel(0.014,9,7),f,{p:[x,0.094,z],...L}); }
+function buchschale(t){ buch(t,0,0,0,0.30,0.034,0.22,0xc4602f,0,1); buch(t,0.005,0.034,-0.004,0.27,0.026,0.20,0x7d7a37,0.10,1); for(const [b,x] of [[0.10,-0.05],[0.03,0.06]]) t(rbox(b,0.0085,0.0012,0.0004,1),0xf6e9d2,{p:[x,0.017,0.1115]}); t(rbox(0.09,0.0075,0.0012,0.0004,1),0xf0cf86,{p:[-0.03+0.0098,0.047,0.0985],r:[0,0.10,0]}); schale(t,0.02,0.059,-0.01,0.062,0.042,NUSS_H,H); for(const [x,z,f] of [[0.005,-0.02,0xd39a35],[0.040,0.0,0xc4602f],[0.020,-0.035,0xefe3cb]]) t(kugel(0.014,9,7),f,{p:[x,0.094,z],...L}); }
 
 export const RETRO={
   re_tisch:      boden('Nussbaum-Tisch',nierentisch,[0,0,0.56],0.45,{statt:'tisch', ablage:[[0,0,0.80,0.80,0.447]]}),
