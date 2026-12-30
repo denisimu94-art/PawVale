@@ -1,6 +1,6 @@
 // Werkzeug für die Zimmer aus dem Katalog (Nisis Zimmerbilder vom 30.12.): Einträge für STUECKE, Holz und Töpfe, Hundebetten, Feuer, gemalte Bilder. Die Möbel selbst: wald.js, botanisch.js, skandi.js, retro.js, kuenstler.js
 import * as THREE from 'three';
-import {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,zeit,relief,STOFFE,MAT,DICHTE,HELL} from './bau.js';
+import {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,zeit,relief,STOFFE,MAT,DICHTE,HELL,gitter} from './bau.js';
 import {fleck} from './werk.js';
 import {leinen,wurf,einmal} from './sofas.js';
 
@@ -42,6 +42,12 @@ export function stapel(t,x,y,z,liste,b=0.20,d=0.15,saat=3){ const r=wurf(saat*79
 export function reihe(t,x0,x1,y,z,farben,h=0.21,tief=0.15,saat=5){ const r=wurf(saat*104729+7); r(); let u=x0,i=0; while(u<x1-0.03){ const b=0.020+r()*0.020, k=h*(0.80+r()*0.24), schief=u+b+0.05>x1; t(rbox(b,k,tief,0.004,1),farben[i++%farben.length],{p:[u+b/2+(schief?0.03:0),y+k/2-(schief?0.004:0),z],r:[0,0,schief?-0.20:0]}); if(i%3) t(rbox(b*1.03,0.006,tief*1.02,0.002,1),0xf0e2c4,{p:[u+b/2+(schief?0.045:0),y+k*0.80,z],r:[0,0,schief?-0.20:0]}); u+=b+0.002; } }
 /* Pinsel in einem Gefäß. y: Höhe des Randes */
 export function pinsel(t,x,y,z,n,r,l=0.20,saat=1){ const w=wurf(saat*6151+3), F=[0xb5753f,0xd9a868,0x8a4a2c,0x2f4a5c,0xa33a34]; w(); for(let i=0;i<n;i++){ const a=i/n*6.283+w(), k=r*(0.35+w()*0.55), s=0.9+w()*0.35, fuss=[x-Math.cos(a)*k*0.6,y-l*0.45,z-Math.sin(a)*k*0.6], o=[x+Math.cos(a)*k*1.5,y+l*0.62*s,z+Math.sin(a)*k*1.5]; stab(t,fuss,o,0.0042,0.0034,F[i%5],{},6); const d=[o[0]-fuss[0],o[1]-fuss[1],o[2]-fuss[2]], g=Math.hypot(...d), e=q=>o.map((v,j)=>v+d[j]/g*q); stab(t,o,e(0.018),0.0050,0.0050,0xd8d2c2,L,7); stab(t,e(0.018),e(0.046),0.0058,0.0012,i%3?0x4a3324:0xc9a36c,{},7); } }
+
+/* Sitzkissen, das in einer runden Form liegt. kontur(u,h) → [x,z]: der Rand in Höhe h (0 unten, 1 oben) · y Unterseite, d Dicke · keder: Farbe der Naht ringsum */
+const PROFIL=[[0.002,0],[0.60,0],[0.92,0.03],[0.985,0.17],[1.008,0.50],[0.985,0.83],[0.92,0.97],[0.74,1.03],[0.40,1.07],[0.002,1.08]];
+export function sitzkissen(t,kontur,[cx,cz],y,d,f,{keder=0,n=48,m='fein'}={}){ const p=(u,s,h)=>{ const [x,z]=kontur(u,Math.min(1,h)); return [cx+(x-cx)*s,y+h*d,cz+(z-cz)*s]; }; t(gitter(n,PROFIL.length-1,(i,j)=>p((i%n)/n,...PROFIL[j]),()=>f,{zuU:true,innen:true}),f,{m}); if(keder) for(const h of [0.17,0.83]){ const L=[]; for(let i=0;i<24;i++) L.push(p(i/24,0.992,h)); t(schlauch(L,0.0052,n*1.5|0,5,true),keder,{m}); } }
+/* Rückenkissen, leicht gebogen wie die Lehne dahinter: b, h, d Maße, bogen: so weit kommen die Seiten nach vorn */
+export function lehnkissen(t,b,h,d,bogen,f,o,m='fein'){ const e=(v,k)=>Math.sign(v)*Math.pow(Math.abs(v),k); t(gitter(18,22,(i,j)=>{ const X=-1+2*i/18, q=Math.pow(Math.max(0,1-Math.pow(Math.abs(X),5)),0.5), w=(j%22)/22*2*PI; return [X*b/2,e(Math.cos(w),0.55)*h/2*(0.90+0.10*q),bogen*X*X+e(Math.sin(w),0.75)*d/2*Math.max(0.03,q)]; },()=>f,{zuV:true}),f,{...o,m}); }
 
 /* ---------- Töpfe: (0,0,0) ist unten in der Mitte, zurück kommt die Höhe der Erde ---------- */
 const TOPF={ton:[[0,0],[0.62,0],[0.80,0.78],[0.94,0.78],[1,0.80],[1,1],[0.90,1],[0.84,0.86],[0,0.86]], rund:[[0,0],[0.60,0],[0.88,0.22],[1,0.55],[0.94,0.92],[0.96,1],[0.86,1],[0.84,0.88],[0,0.88]], gerade:[[0,0],[0.84,0],[0.90,0.06],[1,0.94],[1,1],[0.90,1],[0.89,0.88],[0,0.88]], wanne:[[0,0],[0.74,0],[0.80,0.05],[0.98,0.92],[1,1],[0.92,1],[0.90,0.90],[0,0.90]]};

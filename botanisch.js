@@ -2,7 +2,7 @@
 import {TUCH,kissen} from './sofas.js';
 import {farn,monstera,strelitzie,drachenbaum,geigenfeige,ranke,haengt,aloe,rosette,busch} from './gruen.js';
 import {rundkorb} from './wald.js';
-import {THREE,PI,Q,H,S,K,L,NUSS,NUSS_D,ALTHOLZ,RATTAN,RATTAN_D,EISEN,KERAMIK,BETON,TERRA,boden,klein,wand,matte,nest,stab,balken,reihe,stapel,topf,wulst,oval,glatt,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,fleck,wurf,einmal,HELL} from './dekobau.js';
+import {THREE,PI,Q,H,S,K,L,NUSS,NUSS_D,ALTHOLZ,RATTAN,RATTAN_D,EISEN,KERAMIK,BETON,TERRA,boden,klein,wand,matte,nest,stab,balken,reihe,stapel,topf,wulst,oval,sitzkissen,glatt,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,fleck,wurf,einmal,HELL} from './dekobau.js';
 
 /* Couchtisch mit Ablage unten; auch der vom Künstler ist so gebaut */
 export function ablagetisch(t,f,h,d,unten){ for(let i=0;i<5;i++) t(rbox(1.36,0.036,0.138,0.008),i%2?f:h,{p:[0,0.427,-0.282+i*0.141],...H}); t(rbox(1.24,0.075,0.58,0.008),d,{p:[0,0.370,0],...H}); for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.085,0.41,0.085,0.010),d,{p:[a*0.595,0.205,b*0.280],...H}); for(let i=0;i<4;i++) t(rbox(1.16,0.024,0.128,0.006),i%2?f:h,{p:[0,0.120,-0.197+i*0.131],...H}); for(const b of [-1,1]) t(rbox(1.12,0.045,0.030,0.006),d,{p:[0,0.105,b*0.272],...H}); unten(0.132); fleck(0,0,2.0,1.2); }
@@ -26,7 +26,7 @@ export const JUTE_H=jute(['#e3c796','#d8b983','#cfae78','#eed5a8'],'#a98654'), J
 
 /* Körbchen aus Rattan, hinten höher, mit zwei Blätterkissen */
 function rattanbett(t,G){ const hoch=u=>{ const a=((u-0.25)%1+1)%1, v=Math.min(a,1-a)*2; return 0.52+0.72*Math.pow(v,1.3); }; wulst(G,oval(0.52,0.40),[[-0.02,0.03],[0.00,0.10],[0.045,0.30],[0.070,0.315],[0.105,0.30],[0.085,0.10],[0.05,0.02],[0.02,0.0]],hoch,null,{n:88,lang:4,mat:geflecht()});
-  const P=[]; for(let i=0;i<48;i++){ const u=i/48, [x,z,nx,nz]=oval(0.52,0.40)(u); P.push([x+nx*0.075,0.10+0.215*hoch(u)+0.006,z+nz*0.075]); } t(schlauch(P,0.019,110,7,true),RATTAN_D,K); t(zyl(0.50,0.50,0.10,40),0xe6e0d0,{p:[0,0.075,0],s:[1.03,1,0.80],...S}); t(kugel(0.48,30,12),0xf0ebdd,{p:[0,0.112,0],s:[1.02,0.09,0.80],...S}); kissen(G,TUCH.palmen,0.170,[-0.200,0.300,-0.265,0.16,-0.24,0.08]); kissen(G,TUCH.laub,0.170,[0.205,0.300,-0.255,-0.20,-0.24,-0.10]); fleck(0,0,1.9,1.6); }
+  const P=[]; for(let i=0;i<48;i++){ const u=i/48, [x,z,nx,nz]=oval(0.52,0.40)(u); P.push([x+nx*0.075,0.10+0.215*hoch(u)+0.006,z+nz*0.075]); } t(schlauch(P,0.019,110,7,true),RATTAN_D,K); sitzkissen(t,oval(0.510,0.390),[0,0],0.018,0.030,RATTAN_D,{m:'korb'}); sitzkissen(t,oval(0.482,0.362),[0,0],0.046,0.092,0xf0ebdd,{keder:0xd9d0ba,n:56}); kissen(G,TUCH.palmen,0.170,[-0.200,0.300,-0.265,0.16,-0.24,0.08]); kissen(G,TUCH.laub,0.170,[0.205,0.300,-0.255,-0.20,-0.24,-0.10]); fleck(0,0,1.9,1.6); }
 const geflecht=einmal(()=>{ const m=stoffMat(bild(512,512,(c,w)=>{ c.fillStyle='#d2a468'; c.fillRect(0,0,w,w); weben(c,w,w,'korb',0.55); },{wdh:[1.5,1.5]}),{hoch:0.012,schimmer:0.05,hell:HELL.korb,rau:0.8}); return m; });
 
 /* ---------- Pflanzen im Topf ---------- */
