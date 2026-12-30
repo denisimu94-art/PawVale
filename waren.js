@@ -65,9 +65,9 @@ deko('Sofas',{
   sofa_botanisch: ['botanisch','Botanisch','Geflochtenes Rattan und viel Grün',420],
   sofa_kuenstler: ['kuenstler','Künstler','Wie mit dem Pinsel gemalt',460],
   sofa_strand:    ['strand','Strandhaus','Ein großes Ecksofa wie am Meer',540],
+  sofa_retro:     ['retro','Retro','Runder Samt, mit Insel zum Lümmeln',550],
   sofa_gamer:     ['gamer','Gamer','Dicke Module in Mint und Flieder',580],
-  sofa_boho:      ['boho','Boho','Jeder Streifen ein anderes Muster',620],
-  sofa_retro:     ['retro','Retro','Runder Samt, mit Insel zum Lümmeln',550]});
+  sofa_boho:      ['boho','Boho','Jeder Streifen ein anderes Muster',620]});
 deko('Sessel',{
   wa_sessel:      ['wald','Leinensessel','Passt genau zum Waldhütten-Sofa',180],
   wa_korbsessel:  ['wald','Korbsessel','Mit weicher Decke über der Lehne',210],

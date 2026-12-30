@@ -13,11 +13,11 @@ const streif=(grund,F)=>(c,w)=>{ c.fillStyle=grund; c.fillRect(0,0,w,w); let x=0
 export const MEER={ breit:gewebt(0.5,'leinen',streif('#f1ebdf',[[0.085,'#54739f'],[0.030,0],[0.016,'#54739f'],[0.030,0],[0.085,'#54739f'],[0.040,0],[0.012,'#c9b48f'],[0.0353,0]])), fein:gewebt(0.5,'leinen',streif('#f1ebdf',[[0.024,'#6a88ad'],[0.0385,0]])), blau:uni('#4a6896',0.5), creme:uni('#ece4d6'), nebel:uni('#a9b6b8',0.5) };
 
 /* ---------- Ecksofa: Leinenhusse bis zum Boden, links und vorn eine Lehne, Strickdecke darüber ---------- */
-function sofaStrand(t,G){ oberflaechen(); const f=0xd3c7b4, h=0xdacfbd, n=0xc2b5a0, W=ECK.W, T=ECK.T, leg=(g,o)=>t(g,h,{...o,...S}), naht=(g,o)=>t(g,n,{...o,...S});
+function sofaStrand(t,G){ oberflaechen(); const f=0xe2d8c8, h=0xe9e0d1, n=0xcfc3ae, W=ECK.W, T=ECK.T, leg=(g,o)=>t(g,h,{...o,...S}), naht=(g,o)=>t(g,n,{...o,...S});
   eckrahmen((g,o)=>t(g,f,{...o,...S}),{unten:0.015,sitz:0.345,hoch:0.85,rein:0.004});
   t(rbox(0.21,0.645,0.985,0.040,3),f,{p:[-W+0.102,0.3375,-0.005],...S}); t(rbox(0.985,0.645,0.20,0.040,3),f,{p:[W-0.488,0.3375,T-0.098],...S});
   /* Falten der Husse an den Ecken und eine Naht rundherum */
-  const falte=(x,z,w)=>{ for(const s of [-1,1]) t(rbox(0.022,0.305,0.008,0.003,1),0xcabda9,{p:[x+Math.cos(w)*s*0.0125,0.170,z-Math.sin(w)*s*0.0125],r:[0,w+s*0.20,0],...S}); }; falte(-W+0.225,0.440,0); falte(0.385,0.440,0); falte(0.392,T-0.225,-Q);
+  const falte=(x,z,w)=>{ for(const s of [-1,1]) t(rbox(0.022,0.305,0.008,0.003,1),0xd8cdbb,{p:[x+Math.cos(w)*s*0.0125,0.170,z-Math.sin(w)*s*0.0125],r:[0,w+s*0.20,0],...S}); }; falte(-W+0.225,0.440,0); falte(0.385,0.440,0); falte(0.392,T-0.225,-Q);
   t(schlauch([[-W+0.215,0.352,0.437],[0.395,0.352,0.437]],0.0045,2,5),n,S); t(schlauch([[0.394,0.352,0.437],[0.394,0.352,T-0.20]],0.0045,2,5),n,S);
   eckpolster(leg,naht,{arm:0.205,ende:0.20,rund:0.075,rh:0.52,ry:0.755});
   kissen(G,MEER.breit,0.232,[-0.93,0.735,-0.020,0.34,-0.22,0.09]); kissen(G,MEER.creme,0.215,[-0.56,0.715,0.035,0.10,-0.28,-0.06]); kissen(G,MEER.fein,0.215,[0.83,0.720,-0.050,-0.66,-0.24,0.05]); kissen(G,MEER.blau,0.225,[0.47,0.730,-0.020,-0.16,-0.24,-0.08]);
@@ -73,7 +73,7 @@ function ast(t,p,d,l,r,n,z,f){ const e=p.map((v,i)=>v+d[i]*l); stab(t,p,e,r,r*0.
 const koralle=(t,x,y,z0,g,f,saat)=>{ const z=wurf(saat*521+3); z(); t(kugel(0.030*g,10,7),f,{p:[x,y+0.008*g,z0],s:[1.5,0.6,1.3]}); for(let i=0;i<6;i++){ const a=i/6*6.283+z()*0.5, d=[Math.cos(a)*0.62,0.85,Math.sin(a)*0.50], l=Math.hypot(...d); ast(t,[x+Math.cos(a)*0.018*g,y+0.012*g,z0+Math.sin(a)*0.014*g],d.map(v=>v/l),0.044*g,0.0095*g,2,z,f); } };
 function korallen(t){ const h=stapel(t,0,0,0,[0xcdbb9d,0x8fb0bd],0.24,0.17,9); koralle(t,0,h,0,1.15,0xf1e2d0,5); }
 /* Seeigel mit Rippen, Jakobsmuschel und eine stachelige Schnecke */
-const seeigel=(t,x,y,z,r,f)=>t(gitter(36,9,(i,j)=>{ const a=i/36*2*PI, b=j/9*PI, k=r*(1+0.055*Math.cos(a*9))*Math.max(0.02,Math.sin(b)); return [x+Math.cos(a)*k,y+r*0.62-Math.cos(b)*r*0.62,z+Math.sin(a)*k]; },(i,j)=>i%4<2?f:0xf6eadb,{zuU:true}),0);
+const seeigel=(t,x,y,z,r,f)=>t(gitter(36,9,(i,j)=>{ const a=i/36*2*PI, b=j/9*PI, k=r*(1+0.055*Math.cos(a*9))*Math.max(0.02,Math.sin(b)); return [x+Math.cos(a)*k,y+r*0.62-Math.cos(b)*r*0.62,z+Math.sin(a)*k]; },(i,j)=>i%4<2?f:0xf6eadb,{zuU:true,innen:true}),0);
 const jakob=(t,x,y,z,r,f,w=0,kipp=-1.0)=>t(gitter(26,6,(i,j)=>{ const a=-1.25+2.5*i/26, u=j/6, k=r*(0.10+0.90*u)*(1+0.02*Math.cos(i*1.45)); return [Math.sin(a)*k,Math.cos(a)*k,r*0.30*Math.sin(u*2.5)*Math.cos(a*0.9)+r*0.035*Math.cos(i*PI/1.62)*u]; },(i,j)=>i%4<2?f:0xf8eee0,{}),0,{p:[x,y,z],r:[kipp,w,0],m:'doppelt'});
 function schnecke(t,x,y,z0,g,f,d){ const N=22; let l=null; for(let i=0;i<N;i++){ const u=i/N, a=u*11, r=0.062*g*Math.pow(1-u,1.15)+0.004*g, k=0.050*g*Math.pow(1-u,1.4), p=[x-0.075*g+u*0.17*g,y+0.050*g*(1-u*0.35)+Math.cos(a)*k*0.35,z0+Math.sin(a)*k*0.35]; t(kugel(r,12,9),i%3?f:d,{p,s:[0.75,1,1]}); if(i<13&&i%2===0) for(const w of [0.2,1.5,2.8]) { const c=Math.cos(w+a*0.2), s=Math.sin(w+a*0.2); stab(t,[p[0],p[1]+c*r*0.8,p[2]+s*r*0.8],[p[0]-0.012*g,Math.max(y+0.002,p[1]+c*r*1.65),p[2]+s*r*1.65],r*0.24,r*0.05,f,{},6); } } t(kugel(0.026*g,12,8),0xe8bda4,{p:[x-0.108*g,y+0.036*g,z0+0.020*g],s:[0.6,0.95,0.8]}); }
 function muscheln(t){ const h=stapel(t,-0.02,0,-0.01,[0x9db7bf,0xe5dccb],0.28,0.19,15); schnecke(t,-0.02,h,-0.02,0.95,0xf3e6d6,0xe6d0ba); jakob(t,0.155,0.012,0.065,0.052,0xe0b59b,0.3,-1.25); seeigel(t,-0.175,0,0.075,0.034,0xd9b7a2); }
@@ -100,7 +100,7 @@ export const STRAND={
   st_glaeser:    klein('Gläser vom Strand',glaeser,[0.015,0,0.38,0.14],0.22),
   st_koralle:    klein('Koralle auf Büchern',korallen,[0,0,0.26,0.20],0.24),
   st_muscheln:   klein('Muscheln',muscheln,[-0.01,0.01,0.42,0.24],0.16),
-  st_pampas:     klein('Pampasgras',pampasvase,[0,0,0.08],0.62),
+  st_pampas:     klein('Pampasgras',pampasvase,[0,0,0.095],0.62),
   st_tablett:    klein('Schale mit Kerzen',tablett,[0,0,0.19],0.16),
   st_kerze:      klein('Kerze im Glas',kerzenglas,[0,0,0.26,0.20],0.18),
 };

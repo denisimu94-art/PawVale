@@ -370,7 +370,9 @@ function machtPlatz(z,s,l,alt){ if(alt&&(lage?.id===alt.id||gang?.id===alt.id)){
 const NAH_ORTE = () => ['wohnen',ort].filter((o,i,l)=>l.indexOf(o)===i&&zimmerAlle[o]);
 /* Es kommt dahin, wo das alte steht (statt: Sofa gegen Sofa, Tisch gegen Tisch), das alte ins Lager. Was auf dem alten stand, steht danach auf dem neuen. Passt es dort nicht, bleibt alles, wie es ist */
 function tausche(s){ const art=s.d.statt; if(!art) return null; const stehen=moebel.liste.filter(q=>q!==s&&q.d.statt===art&&!q.lage.lager&&zimmerAlle[q.lage.ort]), alt=stehen.find(q=>q.lage.ort==='wohnen')??stehen[0], war=alt?.lage, z=zimmerAlle[war?.ort??'wohnen']; if(!z) return null;
-  if(alt) alt.lage={lager:true}; const drauf=alt?moebel.inhalt(alt):[], l=moebel.naechste(s,{...war??moebel.liste.find(q=>q.d.statt===art&&!q.d.ware).d.start},1.2); if(!l){ if(alt) alt.lage=war; return null; }
+  if(alt) alt.lage={lager:true}; const drauf=alt?moebel.inhalt(alt):[], ziel={...war??moebel.liste.find(q=>q.d.statt===art&&!q.d.ware).d.start}; let l=moebel.naechste(s,ziel,0.2);
+  if(!l&&art==='sofa'){ const T=moebel.liste.find(q=>q.d.statt==='tisch'&&q.lage.ort===z.name), t0=T?.lage; if(T){ for(let d=0.1;d<=1.41&&!l;d+=0.1){ T.lage=moebel.klemme(T,{...t0,x:t0.x+Math.sin(ziel.w)*d,z:t0.z+Math.cos(ziel.w)*d}); if(!moebel.passt(T,T.lage)) l=moebel.naechste(s,ziel,0.2); } if(l) moebel.setze(T); else T.lage=t0; } }      // Ecksofas ragen nach vorn: lieber rückt der Couchtisch als das Sofa
+  l??=moebel.naechste(s,ziel,1.2); if(!l){ if(alt) alt.lage=war; return null; }
   machtPlatz(z,s,l,alt); s.lage=l; if(alt) moebel.setze(alt); moebel.setze(s);
   for(const q of drauf){ const a=s.d.ablage&&moebel.naechste(q,{...q.lage,auf:s.id},0.5); q.lage=a||{lager:true}; if(!a){ const p=platzOben(q,z); if(p) q.lage=p; } moebel.setze(q); }
   moebel.ordne(z);

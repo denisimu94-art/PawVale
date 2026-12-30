@@ -85,7 +85,7 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
     if(l.auf){ if(!s.g&&!z) return; hol(alle[l.auf]).add(hol(s)); s.g.position.set(l.x,l.y,l.z); s.g.rotation.y=l.w; return; }
     if(!z){ s.g?.removeFromParent(); return; }
     if(l.wand){ const q=z.seiten[l.wand]; hol(s,wandBreite(z)[l.wand]); z.wand[l.wand].add(s.g); s.g.position.set(...q.o(l.u,l.y,0)); s.g.rotation.y=q.a; return; }
-    (l.sims?z.wand[l.sims]:z.zimmer).add(hol(s)); s.g.position.set(l.x,l.sims?l.y:0,l.z); s.g.rotation.y=l.w; }
+    (l.sims?z.wand[l.sims]:z.zimmer).add(hol(s)); s.g.position.set(l.x,l.sims?l.y:0,l.z); s.g.rotation.y=l.w; const q=s.g.userData.wandschein; if(q){ const o=dreh(l,0,-q.tief-0.12); q.netz.visible=Math.abs(o.x)>z.B||Math.abs(o.z)>z.T; } }      // wandschein: Licht auf der Wand dahinter, nur wenn da eine ist
   const stehend=(ort,ohne)=>liste.filter(s=>s!==ohne&&s.lage.ort===ort&&amBoden(s));
 
   /* ---------- nach jedem Umstellen: Hindernisse, Teppichhöhen, Hundeplätze, Antippen ---------- */
