@@ -126,7 +126,7 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 - **Entschieden, ohne zu fragen:** Preise, Texte, der Tausch, und dass Deko im Katalog große Bilder hat (zwei nebeneinander). Das Retro ist etwas schmaler als auf dem Bild, sonst passt es nicht zwischen Stehlampe und Körbchen.
 
 ### Deko: ganze Zimmer (Nisi, 30.12., nach sechs Zimmerbildern) – fertig
-- **84 Möbel und Dekostücke**, dazu fünf Sorten Näpfe und zwei Spielzeugkisten, aus den Bildern Waldhütte (zwei), Botanisch, Skandi, Retro und Künstler. **Vom Landhaus gibt es kein Zimmerbild**, darum bisher nur das Sofa. 20 bis 480 Münzen, mit den Sofas zusammen 11.040.
+- **77 Möbel und Dekostücke**, dazu fünf Sorten Näpfe und zwei Spielzeugkisten, aus den Bildern Waldhütte (zwei), Botanisch, Skandi, Retro und Künstler. **Vom Landhaus gibt es kein Zimmerbild**, darum bisher nur das Sofa. 20 bis 480 Münzen, mit den Sofas zusammen 11.040.
 - **Was man damit machen kann:** in drei Sesseln sitzen, in fünf Hundebetten schläft er, vor den Kaminen auch, der Plattenspieler spielt die Songs wie das Radio. Auf Tische, Sideboard, Kaminsims und Wandbords kann man Kleines stellen.
 - **Katalog:** Unter „Deko“ sucht man oben einen Stil aus. Pflanzen, die in zwei Bildern vorkommen, stehen bei beiden.
 - **Nach dem Kauf:** Was es schon gibt (Sofa, Sessel, Tisch, Stehlampe, Teppich, Körbchen), kommt an den Platz vom alten, und was auf dem Tisch stand, zieht mit um. Alles andere sucht sich einen freien Platz im Wohnzimmer. Für einen Kamin rückt ein niedriges Möbel zur Seite. Ist nirgends Platz, liegt es im Lager.
