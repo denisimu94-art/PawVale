@@ -113,11 +113,11 @@ export const FELL=einmal(()=>bild(256,256,(c,w)=>{ c.fillStyle='#f3e8d8'; c.fill
 export {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,fleck,wurf,einmal,gitter,HELL,THREE};
 
 /* ---------- LED und Neon: Pastellfarben, die ganz langsam wandern ---------- */
-const FARBLAUF='uniform float uZeit; vec3 lauf(float x){ return .74+.26*cos(6.2832*(x*.30-mod(uZeit,800.)*.030+vec3(.02,.36,.70))); }';
+const FARBLAUF='uniform float uZeit; vec3 lauf(float x){ return .70+.30*cos(6.2832*(x*.30-mod(uZeit,800.)*.030+vec3(.02,.36,.70))); }';
 /* die Leiste selbst: hell */
-export const ledM=einmal(()=>new THREE.ShaderMaterial({uniforms:{uZeit:zeit},vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:FARBLAUF+' varying vec3 vP; void main(){ gl_FragColor=vec4(mix(lauf(vP.x+vP.z+vP.y*.6),vec3(1.),.42),1.); }'}));
-/* ihr Schein auf der Wand: am hellsten bei uv.y=1 */
-export const ledScheinM=einmal(()=>new THREE.ShaderMaterial({uniforms:{uZeit:zeit},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec3 vP; varying vec2 vU; void main(){ vP=position; vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:FARBLAUF+' varying vec3 vP; varying vec2 vU; void main(){ float r=smoothstep(0.,.16,min(vU.x,1.-vU.x)); gl_FragColor=vec4(lauf(vP.x+vP.z)*pow(vU.y,2.2)*r*.34,1.); }'}));
+export const ledM=einmal(()=>new THREE.ShaderMaterial({uniforms:{uZeit:zeit},vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:FARBLAUF+' varying vec3 vP; void main(){ gl_FragColor=vec4(mix(lauf(vP.x+vP.z+vP.y*.6),vec3(1.),.22),1.); }'}));
+/* ihr Schein auf der Wand: am stärksten bei uv.y=1. Er färbt, statt nur aufzuhellen, sonst sieht man ihn auf der hellen Wand nicht */
+export const ledScheinM=einmal(()=>new THREE.ShaderMaterial({uniforms:{uZeit:zeit},transparent:true,depthWrite:false,vertexShader:'varying vec3 vP; varying vec2 vU; void main(){ vP=position; vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:FARBLAUF+' varying vec3 vP; varying vec2 vU; void main(){ float r=smoothstep(0.,.16,min(vU.x,1.-vU.x)); gl_FragColor=vec4(lauf(vP.x+vP.z)*1.06,(.62*pow(vU.y,3.)+.22*vU.y)*r); }'}));
 const nackt=L=>mergeGeometries(L.map(g=>{ g=g.index?g.toNonIndexed():g.clone(); for(const k in g.attributes) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k); return g; }));
 /* L: Formen der Leiste, S: Flächen für den Schein */
 export function led(G,L,S=[]){ const l=new THREE.Mesh(nackt(L),ledM()); l.castShadow=false; G.add(l); if(S.length){ const s=new THREE.Mesh(nackt(S),ledScheinM()); s.renderOrder=1; s.castShadow=false; s.userData.schein=true; s.raycast=()=>{}; G.add(s); } return l; }
