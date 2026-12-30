@@ -1,12 +1,14 @@
 // Der Spielstand. Haushalt (geteilt) und Hunde (jeder für sich) liegen unter getrennten Schlüsseln.
 // DreamVale wohnt auf derselben Adresse: Schlüssel immer mit pawvale_, nie localStorage.clear().
-import {FUTTER, LECKERLI, PFLEGE, HOECHSTENS, TASCHE} from './waren.js';
+import {FUTTER, LECKERLI, PFLEGE, SPIELZEUG, HOECHSTENS, TASCHE} from './waren.js';
 import {trainingAus} from './tricks.js';
 import {klassenAus, starts, WETTKAMPF} from './klassen.js';
 import {FELLE} from './felle.js';
+import {agilityAus} from './hindernis.js';
 import {pokaleAus} from './pokale.js';
 export const VERSION = 1, RUDEL = 3;      // RUDEL: so viele Hunde leben höchstens gleichzeitig in der Wohnung (Nisi, 30.12.)
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', OFFEN='pawvale_offen', KEINE='Das ist keine PawVale-Sicherung.';
+export const MATTE_FASST = 3;      // so viele Leckerli passen in die Schnüffelmatte
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 export const klemm = v => Math.max(0, Math.min(1, v));
 
@@ -15,12 +17,13 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
   kleidung:[], deko:[], zimmer:{}, napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
   tasche:{},      // Leckerli, die sie dabeihat: {keks:3, lachs:2}
   pokale:null,      // {profi:{am, hund}}, null: Stand von vor den Pokalen (pokale.js)
+  matte:null,      // in der Schnüffelmatte versteckt: {sorte, n}
   fleck:null, wanne:{wasser:0, schaum:0, laeuft:0, benutzt:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab · benutzt: darin wurde schon gebadet, jetzt kann man es nur noch ablassen
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
   zustand:{hunger:0.4, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0, glanz:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
-  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, uebelBis:0, tricks:[], training:{}, klassen:{}, wettkampf:{starts:WETTKAMPF.vorrat, am:0}, wo:null});
+  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, uebelBis:0, tricks:[], training:{}, agility:{}, gespielt:{}, klassen:{}, wettkampf:{starts:WETTKAMPF.vorrat, am:0}, wo:null});
 
 const objekt = o => !!o && typeof o==='object' && !Array.isArray(o);
 /* was fehlt oder nicht passt, kommt aus dem Muster; Unbekanntes bleibt erhalten */
@@ -33,12 +36,13 @@ function fuelle(muster, roh){
 export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI],['pflege',PFLEGE]]) for(const id in waren) if(waren[id].preis&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(waren[id].einmal?1:HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
   { const t=h.tasche, alt=t.sorte?{[t.sorte]:t.zahl}:t; let platz=TASCHE; h.tasche={}; for(const id in LECKERLI){ const n=Math.max(0, Math.min(platz, Math.floor(Number(alt[id])||0))); if(n){ h.tasche[id]=n; platz-=n; } } }      // bis 29.12. war es {sorte, zahl}
+  h.inventar.spielzeug=[...new Set(['ball','tau','knochen',...h.inventar.spielzeug.filter(id=>typeof id==='string')])]; { const m=h.matte, n=Math.max(0,Math.min(MATTE_FASST,Math.floor(Number(m?.n)||0))); h.matte=n&&LECKERLI[m.sorte]?{sorte:m.sorte,n}:null; }
   h.pokale=pokaleAus(h.pokale); if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {
   const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16); if(!Object.hasOwn(FELLE,h.farbe)) h.farbe='gelb';
     for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]);
-    h.training=trainingAus(h.training); h.klassen=klassenAus(h.klassen); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(WETTKAMPF.vorrat,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
+    h.training=trainingAus(h.training); h.agility=agilityAus(h.agility); for(const id in h.gespielt) if(!Number.isFinite(h.gespielt[id])) delete h.gespielt[id]; h.klassen=klassenAus(h.klassen); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(WETTKAMPF.vorrat,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
   liste.forEach((h,i)=>{ if(liste.findIndex(q=>q.id===h.id)<i){ let n=2; while(liste.some(q=>q.id==='hund'+n)) n++; h.id='hund'+n; } }); teileStarts(liste);      // jeder braucht seine eigene id
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};
 };
@@ -57,6 +61,11 @@ export function binde(hund, was, wert){ const h=hund.heute; if(h.tag!==tag()){ h
 export const schmusesatt = hund => { const s=hund.schmuse; return klemm(s.satt-Math.max(0, Date.now()-s.am)/3.6e6/6); };
 export const hatGenug = hund => schmusesatt(hund)>0.501;
 export function geschmust(hund){ hund.schmuse.satt=klemm(schmusesatt(hund)+0.5); hund.schmuse.am=Date.now(); }
+
+/* Abwechslung (30.12.): Mit gekauftem Spielzeug hat er mehr Spaß, wenn er eine Weile nicht damit gespielt hat. Gibt zurück, wie viel mal so viel Laune es bringt (1 = wie die drei vom Anfang), und merkt sich die Uhrzeit. Die Bindung bleibt davon unberührt, da gilt die Tagesgrenze */
+export const REIZ = 6;      // nach so vielen Stunden ist ein Spielzeug wieder ganz spannend
+export const reiz = (hund,id) => klemm((Date.now()-(hund.gespielt[id]||0))/3.6e6/REIZ);
+export function spass(hund,id){ const s=SPIELZEUG[id]?.spass; if(!s) return 1; const r=reiz(hund,id); hund.gespielt[id]=Date.now(); return 1+s*r; }
 
 /* Hunger und Durst je Stunde: solange gespielt wird und solange die App zu ist. Gutes Futter hält länger satt (`satt` in waren.js). Satt nach dem Fressen ist er bei 0, ab 0.55 „hungrig“, ab 0.9 geht er sicher selbst. */
 /* hilfe.js nennt, um wie viel langsamer es bei geschlossener App geht („Langsamer, wenn das Spiel zu ist“ und die Liste darüber): Zahlen dort mitändern */

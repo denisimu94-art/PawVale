@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {fertig,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,netz,weben,stoffMat,HELL} from './bau.js';
 import {werk,dielen,fleck,teppich,sofa,kissen,muster,stehlampe,palme,haengepflanze,topfpflanze,buecher,korb,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,SALBEI,TON,GOLD} from './werk.js';
+import {MATTE,ROEHRE,baueMatte,baueRoehre} from './spielbau.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
 
@@ -114,6 +115,10 @@ export const STUECKE = {
     g.computeVertexNormals(); netz(G,g,stoffMat(karo));
     t(zyl(0.62,0.64,0.10,44), 0xf2d9bf, {p:[0,0.055,0], m:'stoff'}); t(kugel(0.56,36,14), 0xf6e3cc, {p:[0,0.095,0], s:[1,0.10,1], m:'stoff'});
     fleck(0,0,2.2,2.2); }},
+
+  /* ---------- aus dem Katalog: Aussehen in spielbau.js ---------- */
+  schnueffelmatte:{name:'Schnüffelmatte', ware:true, start:{lager:true}, teppich:{w:2*MATTE.r,d:2*MATTE.r,y:MATTE.hoch,rundF:true}, tipp:[{art:'matte', box:[-MATTE.r,0,-MATTE.r,MATTE.r,0.12,MATTE.r]}], bau:baueMatte},
+  roehre:{name:'Stoffröhre', ware:true, start:{lager:true}, koerper:[[0,0,ROEHRE.lang+0.03,2*ROEHRE.r+0.02]], hoch:0.71, tipp:[{art:'roehre', box:[-ROEHRE.lang/2,0,-ROEHRE.r,ROEHRE.lang/2,0.71,ROEHRE.r]}], bau(t,G){ baueRoehre(t,G); fleck(0,0,2.0,1.15); }},
 
   /* ---------- Spielzeugkiste: Deckel und Inhalt liegen in spielzeug.js, hier nur der Kasten ---------- */
   kiste:{name:'Spielzeugkiste', start:{x:4.16,z:0.36,w:-Q}, koerper:[[0,0,1.14,0.62]], hoch:0.55, bau(t){

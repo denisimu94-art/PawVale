@@ -36,6 +36,13 @@ export function leckerliGeber(){ const da={}, hand=new THREE.Vector3(), soll=new
       const holt=a.phase==='holt'&&a.t<HOLT*0.5, greif={[a.seite]:{ziel:hand, dir:[0,holt?-0.6:-0.15,1], palm:[holt?-q*0.6:0,holt?-0.5:1,0.15], w}}; if(a.obj.parent){ figur.K['hand'+a.seite].localToWorld(a.obj.position.set(-q*33,-66,10)); a.obj.rotation.set(a.id==='keks'?-1.35:0.1,wer.w+0.6,0); a.obj.scale.setScalar(1.25); } return {greif, beugt, schau:blick}; }};
   return L; }
 
+/* ---------- Leckerli in der Schnüffelmatte verstecken: sie beugt sich vor und lässt sie hineinfallen ---------- */
+export function streuer(){ let an=null; const hand=new THREE.Vector3(), blick=new THREE.Vector3(), LANG=2.1;
+  const S={get an(){ return !!an; }, los(haus, punkt, id, n, {seite='R', dann}={}){ S.ab(); an={haus, punkt, seite, dann, t:0, l:Array.from({length:n},()=>hole(id).clone())}; }, ab(){ if(!an) return; const a=an; an=null; for(const o of a.l) o.removeFromParent(); a.dann?.(); },
+    schritt(dt, figur, wer){ if(!an) return null; const a=an, q=a.seite==='R'?-1:1, s=Math.sin(wer.w), c=Math.cos(wer.w), t=a.t+=dt, w=glatt(t/0.45)*(1-glatt((t-LANG+0.45)/0.45)), k=Math.sin(t*5)*0.05; blick.copy(a.punkt);
+      hand.set(wer.x+s*0.36+c*(q*0.06+k), 0.56, wer.z+c*0.36-s*(q*0.06+k)); a.l.forEach((o,i)=>{ const u=(t-0.65-i*0.28)/0.34; if(u<0||u>=1){ o.removeFromParent(); return; } if(!o.parent) a.haus.add(o); const b=i*2.2+0.6; o.position.copy(hand); o.position.y-=0.03; o.position.lerp(V_.set(a.punkt.x+Math.sin(b)*0.13,a.punkt.y,a.punkt.z+Math.cos(b)*0.13),u); o.position.y=0.53+(a.punkt.y-0.53)*u*u; o.rotation.set(u*6,i,u*4); });
+      const r={beugt:0.80*w, schau:blick, greif:{[a.seite]:{ziel:hand, dir:[0,-0.75,1], palm:[0,-1,0.1], w}}}; if(t>=LANG){ S.ab(); return null; } return r; }}; const V_=new THREE.Vector3(), da={}, hole=id=>da[id]??=lose(STUECK[id]); return S; }
+
 /* ---------- Der Fleck: gibt es höchstens einmal, liegt in haus.fleck {ort,x,z}, bis sie ihn wegwischt ---------- */
 function klecks(){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), P=[[128,130,66]]; for(let i=0;i<9;i++){ const a=i/9*6.283+W(i)*0.5, r=52+W(i+9)*30; P.push([128+Math.cos(a)*r,130+Math.sin(a)*r*0.92,20+W(i+20)*20]); } for(let i=0;i<4;i++){ const a=i*1.7+0.6; P.push([128+Math.cos(a)*106,130+Math.sin(a)*98,6+W(i+40)*6]); }
   const male=(f,k)=>{ x.fillStyle=f; x.beginPath(); for(const [a,b,r] of P){ const q=Math.max(1,r+k); x.moveTo(a+q,b); x.arc(a,b,q,0,7); } x.fill(); };

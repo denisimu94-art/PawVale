@@ -22,10 +22,42 @@ export const PFLEGE = {
   weich:  {art:'buerste', name:'Weiche Bürste',     text:'Mag er lieber, macht mehr Laune',           preis:25, einmal:true, laune:0.12, matt:1,   weit:1},
   profi:  {art:'buerste', name:'Profi-Bürste',      text:'Das Fell glänzt doppelt so lange',          preis:60, einmal:true, laune:0.08, matt:0.5, weit:1.35},
 };
-export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', bald:true}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', bald:true}};
+/* Spielzeug (Nisis Bild vom 30.12.): jedes kauft man einmal, es liegt dann in der Kiste. Tennisball, Knotentau und Kauknochen hat man immer. Aussehen: spielbau.js.
+   mit: so heißt es im Satz „spielt mit …“ · nagt: „nagt an …“ · spass: so viel mehr Laune macht es, wenn er länger nicht damit gespielt hat (`spass()` in stand.js), Abwechslung lohnt sich also · moebel: steht oder liegt in der Wohnung (raum.js)
+   Zusammen kostet alles 1.155 Münzen, das ist etwa ein Drittel von dem, was bis zum Champion hereinkommt */
+export const SPIELZEUG = {
+  ball:        {gruppe:'Bälle und Frisbees', name:'Tennisball',     mit:'dem Tennisball',     text:'Zum Werfen und Jagen',          preis:0,  einmal:true, spass:0},
+  wollball:    {gruppe:'Bälle und Frisbees', name:'Wollball',       mit:'dem Wollball',       text:'Gestrickt und ganz weich',      preis:15, einmal:true, spass:0.3},
+  seilball:    {gruppe:'Bälle und Frisbees', name:'Seilball',       mit:'dem Seilball',       text:'Aus Tau geknotet, gut zu packen', preis:25, einmal:true, spass:0.35},
+  macaron:     {gruppe:'Bälle und Frisbees', name:'Macaron',        mit:'dem Macaron',        text:'Süß, aber nicht zum Essen',     preis:35, einmal:true, spass:0.4},
+  klecksball:  {gruppe:'Bälle und Frisbees', name:'Klecksball',     mit:'dem Klecksball',     text:'Hüpft besonders hoch',          preis:20, einmal:true, spass:0.35},
+  herz:        {gruppe:'Bälle und Frisbees', name:'Herz-Frisbee',   mit:'der Herz-Frisbee',   text:'Fliegt flach und weit',         preis:40, einmal:true, spass:0.45},
+  schallplatte:{gruppe:'Bälle und Frisbees', name:'Schallplatte',   mit:'der Schallplatte',   text:'Eine Frisbee für Musikfans',    preis:50, einmal:true, spass:0.45},
+  blatt:       {gruppe:'Bälle und Frisbees', name:'Blatt-Frisbee',  mit:'der Blatt-Frisbee',  text:'Segelt durchs Zimmer',          preis:40, einmal:true, spass:0.45},
+  ast:         {gruppe:'Bälle und Frisbees', name:'Ast',            mit:'dem Ast',  nagt:'am Ast', text:'Zum Bringen und Nagen',  preis:10, einmal:true, spass:0.3},
+  gummiknochen:{gruppe:'Bälle und Frisbees', name:'Gummiknochen',   mit:'dem Gummiknochen',   text:'Federt, wenn er aufkommt',      preis:20, einmal:true, spass:0.35},
+  ente:        {gruppe:'Plüsch und Quietsch', name:'Ente',          mit:'der Ente',           text:'Flauschig und immer müde',      preis:45, einmal:true, spass:0.5},
+  hase:        {gruppe:'Plüsch und Quietsch', name:'Schlappohr-Hase', mit:'dem Hasen',        text:'Zum Tragen und Kuscheln',       preis:60, einmal:true, spass:0.5},
+  fuchs:       {gruppe:'Plüsch und Quietsch', name:'Fuchs',         mit:'dem Fuchs',          text:'Sein kleiner Freund',           preis:75, einmal:true, spass:0.55},
+  frosch:      {gruppe:'Plüsch und Quietsch', name:'Frosch',        mit:'dem Frosch',         text:'Grinst den ganzen Tag',         preis:60, einmal:true, spass:0.5},
+  erdbeere:    {gruppe:'Plüsch und Quietsch', name:'Erdbeere',      mit:'der Erdbeere',       text:'Rund, rot und gut gelaunt',     preis:50, einmal:true, spass:0.45},
+  pilz:        {gruppe:'Plüsch und Quietsch', name:'Pilz',          mit:'dem Pilz',           text:'Der einzige, den er haben darf', preis:50, einmal:true, spass:0.45},
+  kassette:    {gruppe:'Plüsch und Quietsch', name:'Kassette',      mit:'der Kassette',       text:'Weich, ohne Bandsalat',         preis:65, einmal:true, spass:0.5},
+  donut:       {gruppe:'Plüsch und Quietsch', name:'Donut',         mit:'dem Donut',          text:'Mit extra vielen Streuseln',    preis:55, einmal:true, spass:0.45},
+  tau:         {gruppe:'Zerren und Kauen',   name:'Knotentau',      mit:'dem Knotentau',      text:'Zum Schütteln und Zerren',      preis:0,  einmal:true, spass:0},
+  knochen:     {gruppe:'Zerren und Kauen',   name:'Kauknochen',     mit:'dem Kauknochen', nagt:'am Knochen', text:'Zum gemütlichen Nagen', preis:0, einmal:true, spass:0},
+  doppeltau:   {gruppe:'Zerren und Kauen',   name:'Doppel-Tau',     mit:'dem Doppel-Tau',     text:'Mit zwei Schlaufen',            preis:30, einmal:true, spass:0.4},
+  regenbogentau:{gruppe:'Zerren und Kauen',  name:'Regenbogen-Tau', mit:'dem Regenbogen-Tau', text:'Das bunteste von allen',        preis:45, einmal:true, spass:0.45},
+  zerrring:    {gruppe:'Zerren und Kauen',   name:'Zerr-Ring',      mit:'dem Zerr-Ring',      text:'Geflochten und schön griffig',  preis:35, einmal:true, spass:0.4},
+  schnueffelmatte:{gruppe:'Beschäftigung',   name:'Schnüffelmatte', mit:'der Schnüffelmatte', text:'Versteck Leckerli darin, er sucht sie', preis:110, einmal:true, spass:0, moebel:true},
+  kong:        {gruppe:'Beschäftigung',      name:'Leckerli-Kong',  mit:'dem Kong', nagt:'am Kong', text:'Füll ein Leckerli hinein',  preis:80, einmal:true, spass:0.3},
+  roehre:      {gruppe:'Beschäftigung',      name:'Stoffröhre',     mit:'der Stoffröhre',     text:'Zum Durchlaufen, übt für Agility', preis:140, einmal:true, spass:0, moebel:true},
+};
+export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', bald:true}};
 
 /* Vorrat: was nichts kostet, ist immer da */
-export const vorrat = (haus,fach,id) => FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : haus.inventar[fach]?.[id]||0;
+/* Spielzeug steht als Liste im Spielstand (['ball','tau',…]), alles andere mit Anzahl */
+export const vorrat = (haus,fach,id) => { const l=haus.inventar[fach]; return FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : Array.isArray(l) ? (l.includes(id)?1:0) : l?.[id]||0; };
 /* hat sie außer dem einfachen noch etwas zur Auswahl? art: shampoo oder buerste */
 export const auswahl = (haus,art) => Object.keys(PFLEGE).some(id=>PFLEGE[id].art===art&&PFLEGE[id].preis&&vorrat(haus,'pflege',id)>0);
 export function nimm(haus,fach,id){ if(vorrat(haus,fach,id)<1) return false; if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]--; return true; }
@@ -41,7 +73,7 @@ export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli, a
   for(const k in LECKERLI) rein(k,TASCHE); return dabei(haus); }
 /* so viele Stück gehen gerade höchstens */
 export const kaufbar = (haus,fach,id) => { const w=FAECHER[fach]?.waren?.[id], p=w?.preis; return p>0 ? Math.max(0, Math.min((w.einmal?1:HOECHSTENS)-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
-export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
+export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; if(Array.isArray(haus.inventar[fach])) haus.inventar[fach].push(id); else haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
   if(fach==='leckerli'){ const n=Math.min(zahl,TASCHE-dabei(haus)); if(n>0){ haus.inventar[fach][id]-=n; haus.tasche[id]=dabei(haus,id)+n; } }      // Gekauftes geht direkt in die Tasche, nur was nicht passt, ins Glas
   return true; }
 

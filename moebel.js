@@ -4,6 +4,7 @@
 // Ein Stück: name · start (wo es anfangs ist) · bau(t,G) baut um den Ursprung, vorne ist +z
 //   koerper  [[x,z,breite,tiefe]] oder [[x,z,radius]]: da kommt man nicht durch · hoch: Höhe
 //   teppich  {w,d,y,rundF}: liegt am Boden, darf unter Möbel · wandmass [links,unten,rechts,oben]: hängt an der Wand
+//   ware     gibt es erst, wenn man es gekauft hat (waren.js), start ist dann das Lager
 //   klein    darf auch auf Möbel und Fensterbänke · ablage [[x,z,breite,tiefe,höhe]]: darauf dürfen kleine Sachen stehen
 //   plaetze  für den Hund · tipp: was beim Antippen passiert (sitze: wo sie davorsteht und wie sie sitzt; ziehen: Maße der Lehne, damit sie den Stuhl erst vom Tisch wegziehen kann; offen: halbe Breite eines Hockers ohne Lehne, da geht es auch von der Seite; kuschel: wo der Hund neben ihr liegt) · bleibt: Satz, warum es nicht ins Lager darf
 // Wo ein Stück gerade ist (lage): {ort,x,z,w} am Boden · {ort,wand,u,y} an der Wand · {auf,x,y,z,w} auf einem Möbel · {ort,sims,x,y,z,w} auf der Fensterbank · {lager:true}
@@ -17,7 +18,7 @@ import {STUECKE as SCHLAF} from './schlaf.js';
 import {STUECKE as BAD} from './bad.js';
 
 export const STUECKE = {};
-for(const [ort,l] of Object.entries({wohnen:WOHNEN, kueche:KUECHE, schlaf:SCHLAF, bad:BAD})) for(const id in l){ const d=STUECKE[id]=l[id]; d.art = d.teppich?'teppich':d.wandmass?'wand':d.klein?'klein':'boden'; if(!d.start.auf) d.start={ort, ...d.start}; }
+for(const [ort,l] of Object.entries({wohnen:WOHNEN, kueche:KUECHE, schlaf:SCHLAF, bad:BAD})) for(const id in l){ const d=STUECKE[id]=l[id]; d.art = d.teppich?'teppich':d.wandmass?'wand':d.klein?'klein':'boden'; if(!d.start.auf&&!d.start.lager) d.start={ort, ...d.start}; }
 
 const klemm=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)), winkel=a=>Math.atan2(Math.sin(a),Math.cos(a)), rund=v=>Math.round(v*1000)/1000;
 const RI=0.26, G=0.1;                 // so viel Platz brauchen Mädchen und Hund · Feinheit der Wegekarte
@@ -56,11 +57,12 @@ function punkt(q,x,z,such=1.2,gut){       // die nächste freie Stelle, die man 
   if((!gut||gut(x,z))&&erreicht(q,x,z)) return {x,z};
   for(let d=0.08;d<=such;d+=0.08) for(let i=0,n=Math.max(8,d*40|0);i<n;i++){ const a=i/n*Math.PI*2, X=x+Math.sin(a)*d, Z=z+Math.cos(a)*d; if((!gut||gut(X,Z))&&erreicht(q,X,Z)) return {x:X,z:Z}; } return null; }
 
-export function einrichtung({raeume, gemerkt}){
-  const alle={}; for(const id in STUECKE) alle[id]={id, d:STUECKE[id], name:STUECKE[id].name, g:null, lage:null};
+/* hat(id): gehört ihr das? Stücke mit `ware` muss man erst kaufen (waren.js), vorher gibt es sie nicht, auch nicht im Lager: s.fehlt */
+export function einrichtung({raeume, gemerkt, hat=()=>true}){
+  const alle={}; for(const id in STUECKE) alle[id]={id, d:STUECKE[id], name:STUECKE[id].name, g:null, lage:null, get fehlt(){ return !!this.d.ware&&!hat(id); }};
   const zahlen=(...l)=>l.every(Number.isFinite), ORTE=['wohnen','kueche','schlaf','bad'];
   const gueltig=(s,l)=>!!l && (l.lager ? !s.d.bleibt : l.auf ? s.d.klein&&!!STUECKE[l.auf]?.ablage&&zahlen(l.x,l.y,l.z,l.w) : ORTE.includes(l.ort)&&(s.d.art==='wand' ? ['hinten','vorne','links','rechts'].includes(l.wand)&&zahlen(l.u,l.y) : !l.wand&&(!l.sims||s.d.klein)&&zahlen(l.x,l.z,l.w)));
-  for(const id in alle){ const s=alle[id]; s.lage={...(gueltig(s,gemerkt[id]) ? gemerkt[id] : s.d.start)}; }
+  for(const id in alle){ const s=alle[id]; s.lage={...(!s.fehlt&&gueltig(s,gemerkt[id]) ? gemerkt[id] : s.d.start)}; }
   const liste=Object.values(alle);
   const ortVon=s=>s.lage.lager ? null : s.lage.auf ? ortVon(alle[s.lage.auf]) : s.lage.ort;
   const inhalt=s=>liste.filter(q=>q.lage.auf===s.id);                                    // was darauf steht

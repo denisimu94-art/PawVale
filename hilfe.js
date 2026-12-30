@@ -67,9 +67,13 @@ const THEMEN = [
     ['Kurz loben','Ist er bei dir, wisch einfach kurz über ihn, zum Beispiel wenn er das Spielzeug bringt. Er freut sich. Für die Bindung zählt das nur ein klitzekleines bisschen.'],
     ['Kuscheln','Setz dich aufs Sofa oder leg dich ins Bett. Dann ruf ihn oder tipp ihn an. Am Anfang ist er schüchtern. Je mehr er an dir hängt, desto eher kommt er von allein.']]],
   [()=>symbol('spielzeug'), 'Spielen', [
-    ['Spielzeug holen','Aus der Kiste, oder du tippst an, was herumliegt.'],
+    ['Spielzeug holen','Aus der Kiste, oder du tippst an, was herumliegt. Neues gibt es im Katalog auf dem Bücherregal.'],
     ['Werfen','Wisch nach oben. Je länger du wischst, desto weiter fliegt es. Er bringt es dir zurück.'],
-    ['Hinlegen','Tipp auf den Boden.']]],
+    ['Hinlegen','Tipp auf den Boden.'],
+    ['Abwechslung','Ein neues Spielzeug macht ihm mehr Spaß, wenn er eine Weile nicht damit gespielt hat.'],
+    ['Kong','Nimm ihn aus der Kiste und such ein Leckerli aus deiner Tasche aus. Dann wirf ihn oder leg ihn hin. Er nagt, bis es herauskommt.'],
+    ['Schnüffelmatte','Tipp sie an, dann versteckst du bis zu drei Leckerli aus deiner Tasche darin. Er sucht sie.'],
+    ['Stoffröhre','Tipp sie an, dann gehst du ans andere Ende und er läuft durch. Am Anfang traut er sich nicht immer. Nach ein paar Mal muss es sacken, toben darf er trotzdem. Zu Hause lernt er es nur bis zur Hälfte, der Rest kommt später im Agility-Park.']]],
   [vom('#hundmenu [data-tun=trainieren]'), 'Trainieren', [
     ['Üben','Tipp ihn an, dann auf das Trainieren-Symbol, dann auf einen Trick. Am Anfang klappt es noch nicht jedes Mal.'],
     ['Loben','Hat es geklappt, gib ihm gleich ein Leckerli oder streichle ihn. Mit Leckerli lernt er schneller.'],

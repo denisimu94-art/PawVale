@@ -40,7 +40,7 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
 
   /* ---------- auswählen ---------- */
   function waehle(s){ if(wahl===s) return; ruhe(); wahl=s; heb=0; umrahme(s); auswahl.hidden=!s; leer.hidden=!!s; if(s){ auswahl.querySelector('b').textContent=s.name; for(const b of auswahl.querySelectorAll('[data-dreh]')) b.hidden=s.d.art==='wand'; } male(); }
-  const imLager=()=>moebel.liste.filter(s=>moebel.ortVon(s)===null);
+  const imLager=()=>moebel.liste.filter(s=>moebel.ortVon(s)===null&&!s.fehlt);
   function male(){ const n=imLager().length; $('lagerknopf').querySelector('i').textContent=n; $('lagerknopf').querySelector('i').hidden=!n; zurueckKnopf.disabled=!verlauf.length; for(const b of tabs.children) b.setAttribute('aria-pressed',b.dataset.zimmer===ort()); }
 
   /* ---------- merken, übernehmen, rückgängig ---------- */

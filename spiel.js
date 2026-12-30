@@ -22,16 +22,19 @@ import {ladeFigur} from './figur.js';
 import {ladeHund} from './hund.js';
 import {hundAktion, vomHund, GR, R as HUNDBREIT} from './aktion.js';
 import {hundeLaute} from './laute.js';
-import {spielstand, RUDEL, vergeht, zehrt, launeZiel, launeDauer, zaeh, FELL, letztesMahl, voll, frisst, trinkt, nascht, beruhigt, schlaeft, schlafEin, schlummert, schlafRest, wachAuf, binde, schmusesatt, hatGenug, geschmust, gebadet, gebuerstet, loestStaub, glaenzt} from './stand.js';
+import {spielstand, RUDEL, vergeht, zehrt, launeZiel, launeDauer, zaeh, FELL, letztesMahl, voll, frisst, trinkt, nascht, beruhigt, schlaeft, schlafEin, schlummert, schlafRest, wachAuf, binde, schmusesatt, hatGenug, geschmust, gebadet, gebuerstet, loestStaub, glaenzt, spass, MATTE_FASST, MAGEN} from './stand.js';
 import {pfotenMenue, fellWort} from './pfote.js';
 import {FELLE} from './felle.js';
 import {taschenMenue} from './tasche.js';
 import {hilfe} from './hilfe.js';
 import {POKALE, nachtragen, zuHause} from './pokale.js';
-import {nimm, gibZurueck, packe, dabei, imGlas, TASCHE, LECKERLI, PFLEGE, auswahl, symbol} from './waren.js';
+import {nimm, gibZurueck, packe, dabei, imGlas, TASCHE, LECKERLI, PFLEGE, SPIELZEUG, vorrat, auswahl, symbol} from './waren.js';
+import {FORM, ROEHRE} from './spielbau.js';
+import {traut, lief, stand_, HINDERNISSE} from './hindernis.js';
+import {foto} from './foto.js';
 import {katalog, napfMenue} from './laden.js';
 import {schenker, napfPlaetze, davor as davorIm} from './napf.js';
-import {leckerliGeber, flecken as fleckenIm, wischer, WISCHT, zzz, FLECKGROSS} from './leckerli.js';
+import {leckerliGeber, streuer, flecken as fleckenIm, wischer, WISCHT, zzz, FLECKGROSS} from './leckerli.js';
 import {spielzeugKiste} from './spielzeug.js';
 import {werMenue} from './hundwahl.js';
 import {draussen} from './garten.js';
@@ -51,7 +54,7 @@ const garten = draussen(); szene.add(garten);          // statt eines leeren Ran
 
 /* ---------- Zimmer: das Wohnzimmer sofort, die anderen nach und nach im Hintergrund ---------- */
 const SCHAU = new THREE.Vector3();
-const stand = spielstand(), moebel = einrichtung({raeume:()=>zimmerAlle, gemerkt:stand.haus.zimmer.moebel ??= {}});
+const stand = spielstand(), moebel = einrichtung({raeume:()=>zimmerAlle, gemerkt:stand.haus.zimmer.moebel ??= {}, hat:id=>vorrat(stand.haus,'spielzeug',id)>0});
 const BAUER = {wohnen:baueRaum, kueche:baueKueche, schlaf:baueSchlaf, bad:baueBad}, zimmerAlle = {}, backen = [];
 function baue(n){ if(zimmerAlle[n]) return zimmerAlle[n]; const z=BAUER[n](szene); z.name=n; z.haus.visible=false; z.frei=(p,r)=>frei(z,p,r);
   for(const g of Object.values(z.wand)) g.traverse(m => { if(m.isMesh) m.castShadow = false; });       // Wände werfen keine Schatten, sonst liegt das halbe Zimmer im Dunkeln
@@ -84,7 +87,7 @@ const zu = (n,x,z,r) => zuIm(zimmerAlle[n],x,z,r);
 /* ---------- Spielzeug, Hund, Figur ---------- */
 let meldeT=0; const meldung = (t,sek=2.2) => { const m=$('meldung'); m.textContent=t; m.style.opacity=1; meldeT=sek; };
 moebel.hol(moebel.alle.kiste); const kistenOrt = () => moebel.ortVon(moebel.alle.kiste);
-const spielzeug = spielzeugKiste({raeume:()=>zimmerAlle, stueck:moebel.alle.kiste, kistenOrt, ich, ichOrt:()=>ort, zu, meldung, rd, haelt:()=>figur?.hand, werHat:s=>rudel.length>1?heisst(rudel.find(q=>q.HUND===s.wer)):'dein Welpe'});
+const spielzeug = spielzeugKiste({raeume:()=>zimmerAlle, stueck:moebel.alle.kiste, kistenOrt, ich, ichOrt:()=>ort, zu, meldung, rd, haelt:()=>figur?.hand, werHat:s=>rudel.length>1?heisst(rudel.find(q=>q.HUND===s.wer)):'dein Welpe', besitzt:id=>vorrat(stand.haus,'spielzeug',id)>0, mehr:()=>laden.oeffne('spielzeug')});
 const laute=hundeLaute(); for(const q of rudel) q.stimme=laute.stimme({hoehe:FELLE[q.tier.farbe].hoehe, laut:1/Math.sqrt(rudel.length), nass:()=>q.bade?.phase==='raus'||q.bade?.phase==='da'?1:q.fell?.nassGanz??0});      // zu dritt sind sie zusammen nicht lauter als einer
 let figur=null, nah=false, vorSicht=null, wett=null, {welpe, hunde, stimme, streichel, fell, bade, buerste, training}=dran;
 const setzDran = q => { dran=q; meinHund=q.tier; ({HUND, welpe, hunde, stimme, streichel, fell, bade, buerste, training}=q); };
@@ -176,7 +179,7 @@ function betrete(name){ stuhlWeg(); badeEnde(); buerstEnde(); trainingEnde(); sc
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
 /* lädt einen Hund und baut alles, was nur ihm gehört. Netz und Fellbild holen sich die Browser nur einmal (hund.js) */
 async function holeHund(q){ const {tier, HUND}=q, h=await ladeHund(tier.farbe); if(q===dran) meldeStart('hund'); q.welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); q.traum=traumVon(tier); q.kuschelBei=()=>kuschelPlatz(q);
-  const hunde=q.hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, kuschelBei:q.kuschelBei, fest:()=>weit>0.95&&(!letzte?.kante||hin>1.95), zustand:tier.zustand, binde:(was,wert)=>binde(tier,was,wert), satt:()=>schmusesatt(tier), geschmust:()=>geschmust(tier), zehre:dt=>zehrt(tier,dt), launeZiel, launeDauer, zaeh, napfe:napfeVon(tier), traum:q.traum, flecken, heisst:()=>heisst(q), stimme:q.stimme, uebelZeit:()=>{ meldung(heisst(q)+' ist schlecht geworden'); merke(); }, andere:q.andere, tabu:()=>q===dran?null:mitte()});
+  const hunde=q.hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, kuschelBei:q.kuschelBei, fest:()=>weit>0.95&&(!letzte?.kante||hin>1.95), zustand:tier.zustand, binde:(was,wert)=>binde(tier,was,wert), satt:()=>schmusesatt(tier), geschmust:()=>geschmust(tier), zehre:dt=>zehrt(tier,dt), launeZiel, launeDauer, zaeh, napfe:napfeVon(tier), traum:q.traum, flecken, heisst:()=>heisst(q), stimme:q.stimme, uebelZeit:()=>{ meldung(heisst(q)+' ist schlecht geworden'); merke(); }, andere:q.andere, tabu:()=>q===dran?null:mitte(), spass:id=>spass(tier,id), suche, roehre:roehreVon(q), nascht:id=>{ nascht(tier,id,q.hunde.freut); merke(); }});
   const streichel=q.streichel=streichelModus({kamera, rd, szene, sicht, welpe:h, HUND, tier, zeig:herzVoll, meldung}); streichel.schwenk=schwenk; streichel.fertig=mehr=>{ nahAn(false); meldung(heisst(q)+(tier.zustand.fell>=FELL.schmutzig?' freut sich, fühlt sich schmutzig aber nicht wohl':mehr?' ist glücklich. Laune und Bindung steigen!':' ist glücklich. Die Laune steigt!')); }; streichel.genug=()=>{ nahAn(false); meldung(heisst(q)+' reicht es gerade'); };
   ansichtenBauen(q); if(q===dran) setzDran(q); if(schlaeft(tier)) hunde.mach('tief',q.war?.schlaf,true); else if(q.war?.schlaf) hunde.mach('schlafen',q.war.schlaf); }
 const fehlt = (was) => e => { window.__start?.fehler(was+' konnte nicht geladen werden.'); console.error(e); };
@@ -253,7 +256,7 @@ function treffer(x,y){ strahl.setFromCamera(new THREE.Vector2(x/innerWidth*2-1, 
   const ht=hier.haustuer; if(ht&&hier.wand[ht.seite].visible){ const q=ht.n[0]?0.10:0.60, r=ht.n[1]?0.10:0.60; box.min.set(ht.x-q,0,ht.z-r); box.max.set(ht.x+q,2.25,ht.z+r); if(strahl.ray.intersectBox(box,V)){ bd=V.distanceTo(strahl.ray.origin); best={art:'haustuer'}; } }
   for(const q of hier.tipp){ const [a,b,c,d,e,f]=q.box, an_=q.s.lage.wand||q.s.lage.sims; if(an_&&!hier.wand[an_].visible) continue; box.min.set(a,b,c); box.max.set(d,e,f); innen.copy(strahl.ray).applyMatrix4(drehung.copy(q.s.g.matrixWorld).invert()); if(innen.intersectBox(box,V)){ const w=V.distanceTo(innen.origin); if(w<bd){ bd=w; best=q; } } } return best; }
 function funke(x,y){ const f=$('funke'); f.style.left=x+'px'; f.style.top=y+'px'; f.classList.remove('los'); void f.offsetWidth; f.classList.add('los'); }
-function geheZu(spot, w, dann, id){ schenk.ab(); gebe.ab(); wisch.ab(); lage=null; egoEnde(); const weg = hunde?.weg(ort,ich,spot) ?? []; if(!weg.length) weg.push(spot); gang={weg, ziel:spot, w, dann, id, hak:0}; }
+function geheZu(spot, w, dann, id){ schenk.ab(); gebe.ab(); wisch.ab(); streu.ab(); lage=null; egoEnde(); const weg = hunde?.weg(ort,ich,spot) ?? []; if(!weg.length) weg.push(spot); gang={weg, ziel:spot, w, dann, id, hak:0}; }
 function setzHin(q){ geheZu(q.steh, (q.kante??q.pose).w, ()=>{ lage=q; if(q.ziehen) stuhl=stuhlAblauf(q,ich,{einhaendig:()=>!!spielzeug.hand}); else letzte=q; }, q.id); for(const h of rudel) h.hunde?.weiche(q.id); }
 /* wo er bei ihr liegen kann: die erste Seite, auf der noch kein anderer liegt oder hinwill. Auf dem Sofa sind es zwei, wenn sie in der Mitte sitzt */
 const kuschelPlatz = q => lage?.kuschel?.find(P=>!q.andere.some(o=>o.HUND.spot===P.id+P.seite));
@@ -284,6 +287,8 @@ function getippt(x,y,menueWar,napfWar,radioWar){ const q=treffer(x,y); if(!q) re
   else if(q.art==='katalog'){ const z=()=>{ funke(x,y); laden.oeffne(); }; KATALOG.g.getWorldPosition(V); const p=lage||Math.hypot(V.x-ich.x,V.z-ich.z)<1.4 ? null : moebel.bei(hier,KATALOG,0.75); if(p) geheZu(p, p.w, z); else z(); }
   else if(q.art==='fressen'){ if(napfWar) return; { const h=rudel.find(h=>h.hunde?.name==='fressen'&&h.hunde.text==='frisst'); if(h) return meldung(heisst(h)+' frisst gerade'); } napfWahl.oeffne('futter'); napfSetzen(); }
   else if(q.art==='glas'){ if(napfWar) return; const n=Object.values(stand.haus.inventar.leckerli).some(z=>z>0); if(!n){ funke(x,y); return laden.oeffne('leckerli'); } if(imGlas(stand.haus)+dabei(stand.haus)<=TASCHE){ funke(x,y); return einstecken(); } napfWahl.oeffne('leckerli'); napfSetzen(); }      // Glas leer: gleich in den Katalog · passt alles in die Tasche: ohne Menü einstecken
+  else if(q.art==='matte'){ if(!napfWar) matteTipp(x,y); }
+  else if(q.art==='roehre') roehreTipp(x,y,q);
   else if(q.art==='trinken'){ if(stand.haus.napf.wasser>0.95) return meldung('Der Wassernapf ist noch voll'); funke(x,y); fuelle('trinken'); }
   else { const h=werGeht(q); if(!h.hunde) return; if(schlaeft(h.tier)) meldung(heisst(h)+' schläft tief'); else if(!h.hunde.da) meldung(deiner(h)+' ist gerade '+WO[h.HUND.ort]+' 🐾'); else { funke(x,y); h.hunde.druck(q.art,q.id); } } }
 /* Wen schickt sie ins Körbchen? Liegt schon einer darin (oder will hinein), ist der gemeint, sonst der, um den es gerade geht, sonst der nächste, der hier und wach ist */
@@ -298,20 +303,20 @@ function zurTuer(){ const t=hier.haustuer, auf=()=>{ tuerWar=true; tuerMenue.oef
 const eintrag = tier => rudel.find(q=>q.tier===tier), tiere = rudel.map(q=>q.tier);
 const tuerMenue = wettMenue({haus:stand.haus, tiere, aktiv:()=>meinHund, heisst:t=>heisst(eintrag(t)), auf:()=>{ los(); menuesZu(); }, los:(k,t)=>{ if(wechsel||!wett) return; los(); nahAn(false); nimmDran(eintrag(t)); wett.los(k); }});
 /* sie gehen los: alles, was er gerade tut, hört auf. Was er im Maul hat, bleibt liegen */
-function wettHin(){ for(const q of rudel) q.stimme.still(); menuesZu(); schenk.ab(); gebe.ab(); wisch.ab(); bade.weg(); buerste.weg(); gang=null; warte=true; hunde.pause(); if(hier.haustuer&&!lage) ich.w=Math.atan2(-hier.haustuer.n[0],-hier.haustuer.n[1]); }
+function wettHin(){ for(const q of rudel) q.stimme.still(); menuesZu(); schenk.ab(); gebe.ab(); wisch.ab(); streu.ab(); bade.weg(); buerste.weg(); gang=null; warte=true; hunde.pause(); if(hier.haustuer&&!lage) ich.w=Math.atan2(-hier.haustuer.n[0],-hier.haustuer.n[1]); }
 /* steht da schon ein anderer Hund? ohne: der zählt nicht mit */
 const keinHund = (x,z,ohne=dran,o=ort,weit=0.75) => rudel.every(q=>q===ohne||q.HUND.ort!==o||q.HUND.platz||Math.hypot(q.HUND.x-x,q.HUND.z-z)>weit);
 /* und kommen zusammen heim: er steht neben ihr, nicht da, wo er vorher war */
 function wettHeim(sek){ los(); HUND.ort=ort; hier.haus.add(welpe.objekt); const p=hier.punkt(ich.x+Math.sin(ich.w)*0.8,ich.z+Math.cos(ich.w)*0.8,1.5,(x,z)=>Math.hypot(x-ich.x,z-ich.z)>0.6&&!zu(ort,x,z,HUNDBREIT)&&keinHund(x,z))??hier.punkt(ich.x,ich.z,3)??ich; Object.assign(HUND,{x:p.x,z:p.z,w:ich.w}); hunde.pause(); for(const q of rudel) zehrt(q.tier,sek); vorher=performance.now(); ziel.set(ich.x,0.8,ich.z); merke(); }
 /* ---------- Näpfe: sie geht hin, füllt ihn (napf.js) und macht Platz. Ist er hungrig oder durstig, kommt er sofort, auch aus anderen Zimmern (napfVoll in aktion.js) ---------- */
 let zuschau=null, zuschauT=0;      // solange sie danebensteht und er frisst, rückt der Napf mit ins Bild
-const KATALOG = moebel.alle.katalog, NAEPFE = moebel.alle.naepfe, GLAS = moebel.alle.futterschrank, SCHRANK = moebel.alle.pflegeschrank, schenk = schenker(), gebe = leckerliGeber(), wisch = wischer(); for(const q of rudel) q.zzz=zzz(szene);
+const KATALOG = moebel.alle.katalog, NAEPFE = moebel.alle.naepfe, GLAS = moebel.alle.futterschrank, SCHRANK = moebel.alle.pflegeschrank, schenk = schenker(), gebe = leckerliGeber(), wisch = wischer(), streu = streuer(); for(const q of rudel) q.zzz=zzz(szene);
 const flecken = fleckenIm({haus:stand.haus, raeume:()=>zimmerAlle}), traumVon = tier => ({get an(){ return schlaeft(tier); }, ein(){ schlafEin(tier); merke(); }, schritt:()=>schlummert(tier), aus(geweckt){ wachAuf(tier,geweckt); merke(); }, get wach(){ return Date.now()<tier.schlaf.wach; }, get rest(){ return schlafRest(tier); }});
 const napfeVon = tier => ({fressen:freut=>frisst(stand.haus,tier,freut), trinken:()=>trinkt(stand.haus,tier), get voll(){ return voll(stand.haus); }, get wasser(){ return stand.haus.napf.wasser; }, get fit(){ return letztesMahl(tier).fit; }});      // die Näpfe gehören allen, satt wird, wer daraus frisst
 const durstig = art => [...rudel].sort((a,b)=>{ const z=q=>q.tier.zustand[art==='fressen'?'hunger':'durst']-(schlaeft(q.tier)||q.tier.zustand.magen>=1?9:0); return z(b)-z(a); });      // wer es am nötigsten hat, zuerst
-const laden = katalog({haus:stand.haus, gekauft:()=>{ pfoten.male(); merke(); }, auf:()=>{ los(); menuesZu(); }});
-const napfWahl = napfMenue({haus:stand.haus, waehle:(fach,id)=>fach==='futter'?fuelle('fressen',id):fach==='leckerli'?einstecken(id):PFLEGE[id].art==='shampoo'?baden(id):buersten(id), nachkaufen:(fach,art)=>laden.oeffne(fach,art==='buerste'?'weich':undefined)});
-function napfSetzen(){ if(!napfWahl.offen) return; const S={futter:NAEPFE,leckerli:GLAS,shampoo:WANNE,buerste:SCHRANK}[napfWahl.art??napfWahl.fach]; if(moebel.ortVon(S)!==ort) return napfWahl.zu(); S.g.localToWorld(V.set(...{futter:[-0.26,0.42,0],leckerli:[0.22,1.22,0],shampoo:[0,0.95,0],buerste:[0.30,1.05,0]}[napfWahl.art??napfWahl.fach])).project(kamera); const b=napfWahl.breit/2+12; napfWahl.ort=[THREE.MathUtils.clamp((V.x+1)/2*innerWidth,b,innerWidth-b), THREE.MathUtils.clamp((1-V.y)/2*innerHeight,120,innerHeight-120)]; }
+const laden = katalog({haus:stand.haus, bildVon:(fach,id,mach)=>fach!=='spielzeug'?null:warenBild(id,mach), gekauft:(fach,id)=>{ pfoten.male(); const wo=fach==='spielzeug'?neuDa(id):''; merke(); return wo; }, auf:()=>{ los(); menuesZu(); }});
+const napfWahl = napfMenue({haus:stand.haus, waehle:(fach,id)=>napfWahl.art==='matte'?verstecke(id):napfWahl.art==='kong'?kongFuellen(id):fach==='futter'?fuelle('fressen',id):fach==='leckerli'?einstecken(id):PFLEGE[id].art==='shampoo'?baden(id):buersten(id), nachkaufen:(fach,art)=>laden.oeffne(fach,art==='buerste'?'weich':undefined)});
+function napfSetzen(){ if(!napfWahl.offen) return; const was=napfWahl.art??napfWahl.fach; if(was==='kong'){ if(spielzeug.hand?.id!=='kong') return napfWahl.zu(); V.set(ich.x,1.62,ich.z).project(kamera); } else { const S={futter:NAEPFE,leckerli:GLAS,shampoo:WANNE,buerste:SCHRANK,matte:MATTE}[was]; if(moebel.ortVon(S)!==ort) return napfWahl.zu(); S.g.localToWorld(V.set(...{futter:[-0.26,0.42,0],leckerli:[0.22,1.22,0],shampoo:[0,0.95,0],buerste:[0.30,1.05,0],matte:[0,0.35,0]}[was])).project(kamera); } const b=napfWahl.breit/2+12; napfWahl.ort=[THREE.MathUtils.clamp((V.x+1)/2*innerWidth,b,innerWidth-b), THREE.MathUtils.clamp((1-V.y)/2*innerHeight,120,innerHeight-120)]; }
 function fuelle(art,id){ const n=stand.haus.napf, P=napfPlaetze(hier,NAEPFE.lage,art,sicht.w), wer=durstig(art)[0], kommt=()=>{ const {hunde,tier}=wer, da=hunde?.napfVoll(art); if(art==='fressen'&&!da) meldung(rudel.length>1&&!schlaeft(tier)&&tier.zustand.magen<1?'Gerade hat keiner Hunger, gefressen wird später':heisst(wer)+(schlaeft(tier)?' schläft und frisst später':tier.zustand.magen>=1?' ist schlecht und frisst später':' ist noch satt und frisst später')); };
   if(art==='fressen'&&n.futter===id&&n.menge>0.9){ if(wer.tier.zustand.hunger<0.25) return meldung('Der Napf ist noch voll'); return kommt(); }      // davon liegt schon genug da: nur rufen
   if(!P.steh) return meldung('Da komme ich gerade nicht hin');
@@ -334,6 +339,45 @@ function leckerli(id=meineSorten()[0]){ const t=stand.haus.tasche; if(!t[id]||ge
 function putzen(){ const f=stand.haus.fleck; if(!f||wisch.an) return; let best=null, bw=1e9; for(let i=0;i<16;i++){ const a=i/16*Math.PI*2, x=f.x+Math.sin(a)*WISCHT.weit, z=f.z+Math.cos(a)*WISCHT.weit, p=hier.punkt(x,z,0.04), d=p&&Math.hypot(p.x-ich.x,p.z-ich.z); if(p&&d<bw){ bw=d; best=p; } } if(!best) return meldung('Da komme ich gerade nicht hin');
   geheZu(best, Math.atan2(f.x-best.x,f.z-best.z)+WISCHT.dreh, ()=>{ if(stand.haus.fleck!==f) return; if(spielzeug.hand) spielzeug.leg(); const o=new THREE.Vector3(f.x,hier.hoeheBei(f.x,f.z),f.z); wisch.los(hier.haus, o, ()=>{ flecken.weg(); for(const q of rudel) if(rudel.length<2||q.tier.zustand.magen>=1) beruhigt(q.tier); merke(); if(streichel) for(let i=0;i<7;i++) streichel.herzen.neu(o,false,0.16); }); }); }
 function wecken(){ if(HUND.ort!==ort) return meldung(deiner()+' ist gerade '+WO[HUND.ort]); const h=dran, p=HUND.platz?.vor??HUND, tu=()=>{ if(!schlaeft(h.tier)) return; h.hunde.weck(); meldung(heisst(h)+' wollte noch schlafen'); }; if(Math.hypot(HUND.x-ich.x,HUND.z-ich.z)<1.1||lage) return tu(); const q=hier.punkt(p.x,p.z,0.8); if(q) geheZu(q, Math.atan2(HUND.x-q.x,HUND.z-q.z), tu); else tu(); }
+/* ---------- Aus dem Katalog (Nisi, 30.12.): Spielzeug liegt gleich in der Kiste. Schnüffelmatte und Stoffröhre legt sie dahin, wo im Wohnzimmer am besten Platz ist, sonst kommen sie ins Lager. Umstellen geht mit dem Pinsel ---------- */
+const MATTE = moebel.alle.schnueffelmatte, RSTUECK = moebel.alle.roehre;
+/* Foto fürs Menü. mach: jetzt eins machen, sonst '' = kommt noch */
+const warenBilder = {}; function warenBild(id,mach){ if(warenBilder[id]||!mach) return warenBilder[id]??''; const s=moebel.alle[id]; return warenBilder[id] = FORM[id] ? spielzeug.bildVon(id) : foto(rd, moebel.hol(s), 0.75, id==='roehre'?[0,-0.65,0]:[0.45,0.3,0]); }
+/* ein gekauftes Möbel hinstellen: Es soll niemandem auf den Füßen stehen. Matte: freie Stelle am Boden, Röhre: beide Enden müssen offen sein */
+function hinstellen(s){ const ziele=['wohnen',ort].filter((o,i,l)=>l.indexOf(o)===i&&zimmerAlle[o]);
+  for(const o of ziele){ const z=zimmerAlle[o], weg=(x,zz,d)=>(o!==ort||Math.hypot(ich.x-x,ich.z-zz)>d)&&rudel.every(q=>q.HUND.ort!==o||Math.hypot(q.HUND.x-x,q.HUND.z-zz)>d); let best=null, bw=-1e9;
+    for(let i=0;i<=16;i++) for(let j=0;j<=16;j++) for(const w of s.d.teppich?[0]:[0,Math.PI/2,Math.PI/4,-Math.PI/4]){ const l=moebel.klemme(s,{ort:o,x:(i/8-1)*(z.B-0.5),z:(j/8-1)*(z.T-0.5),w}); if(!weg(l.x,l.z,s.d.teppich?0.75:1.25)) continue;
+      if(s.d.teppich){ if([[0,0],[0.45,0],[-0.45,0],[0,0.45],[0,-0.45],[0.32,0.32],[-0.32,-0.32],[0.32,-0.32],[-0.32,0.32]].some(([a,b])=>zu(o,l.x+a,l.z+b,0.24))||z.plaetze.some(p=>Math.hypot(p.vor.x-l.x,p.vor.z-l.z)<0.6)) continue; }
+      else { if([1,-1].some(e=>[ROEHRE_AB,ROEHRE_AB+0.55].some(d=>zu(o,l.x+Math.cos(w)*e*d,l.z-Math.sin(w)*e*d,0.24)))||moebel.passt(s,l,true)||(!MATTE.fehlt&&MATTE.lage.ort===o&&moebel.formen(s,l).some(f=>moebel.abstand(f,MATTE.lage.x,MATTE.lage.z)<0.75))) continue; }
+      let luft=9; for(const h of z.hindernisse) luft=Math.min(luft,moebel.abstand(h,l.x,l.z)); for(const t of z.tueren) luft=Math.min(luft,Math.hypot(t.x-l.x,t.z-l.z)-0.6); const wert=Math.min(luft,1.1)-0.10*Math.hypot(l.x,l.z)-(s.d.teppich?0:(z.hoeheBei(l.x,l.z)?0.4:0)+(w%(Math.PI/2)?0.25:0)); if(wert>bw&&(s.d.teppich||!moebel.passt(s,l))){ bw=wert; best=l; } }
+    if(best){ s.lage=best; moebel.setze(s); moebel.ordne(z); neuesLicht(z); moebel.merke(); return o; } } return null; }
+const ROEHRE_AB = ROEHRE.lang/2+0.42;      // so weit von der Mitte steht er vor der Öffnung
+function neuDa(id){ if(!SPIELZEUG[id].moebel){ spielzeug.dazu(id); return 'Liegt in der Spielzeugkiste'; } const o=hinstellen(moebel.alle[id]); matteMalen(); return o ? (id==='roehre'?'Steht ':'Liegt ')+WO[o] : 'Ist im Lager (Pinsel)'; }
+
+/* Schnüffelmatte: versteckt sind bis zu drei Leckerli aus der Tasche (haus.matte = {sorte, n}). Was er nicht findet, bleibt für später liegen */
+const suche = {ort:()=>MATTE.fehlt?null:moebel.ortVon(MATTE), punkt:()=>MATTE.lage, n:()=>stand.haus.matte?.n||0, nimm(){ const m=stand.haus.matte; if(!m?.n) return null; if(!--m.n) stand.haus.matte=null; matteMalen(); merke(); return m.sorte; }};
+const matteMalen = () => { const m=stand.haus.matte; MATTE.g?.userData.futter(m?.n||0, m?{keks:0xb87a40,kaese:0xefb93f,lachs:0xe98564}[m.sorte]:undefined); };
+function matteTipp(x,y){ const h=werGeht({id:'matte'}), ruf=()=>{ if(!h.hunde?.da||schlaeft(h.tier)) return meldung(heisst(h)+(schlaeft(h.tier)?' schläft und sucht später':' sucht später')); funke(x,y); h.hunde.mach('matte',true); };
+  if(suche.n()){ const nein=h.tier.zustand.magen>=MAGEN.flau&&' hat gerade genug Leckerli'; return nein?meldung(heisst(h)+nein):ruf(); }
+  const S=meineSorten(); if(!S.length) return meldung('Dafür brauchst du Leckerli in der Tasche'); if(S.length>1){ napfWahl.oeffne('leckerli','matte',id=>dabei(stand.haus,id)); return napfSetzen(); } funke(x,y); verstecke(S[0]); }
+function verstecke(id){ if(suche.n()||streu.an) return; const l=MATTE.lage, p=hier.punkt(...[...Array(12)].map((_,i)=>{ const a=i/12*Math.PI*2; return [l.x+Math.sin(a)*0.52,l.z+Math.cos(a)*0.52]; }).filter(([a,b])=>!zu(ort,a,b,RI)).sort((a,b)=>Math.hypot(a[0]-ich.x,a[1]-ich.z)-Math.hypot(b[0]-ich.x,b[1]-ich.z))[0]??[l.x,l.z+0.5],0.3); if(!p) return meldung('Da komme ich gerade nicht hin');
+  geheZu(p, Math.atan2(l.x-p.x,l.z-p.z), ()=>{ const t=stand.haus.tasche, n=Math.min(MATTE_FASST,t[id]||0); if(!n||suche.n()) return; if(!(t[id]-=n)) delete t[id]; stand.haus.matte={sorte:id,n}; merke();      // sofort gemerkt, der Rest ist nur noch die Bewegung
+    streu.los(hier.haus, new THREE.Vector3(l.x,0.06,l.z), id, n, {seite:spielzeug.hand?'L':'R', dann(){ matteMalen(); const h=werGeht({id:'matte'}); if(h.hunde?.da&&!schlaeft(h.tier)&&h.tier.zustand.magen<MAGEN.flau) h.hunde.mach('matte',true); }}); }); }
+/* Kong: nimmt sie ihn leer in die Hand und hat Leckerli dabei, kann sie gleich eins aussuchen. Wer das nicht will, tippt einfach woandershin */
+spielzeug.beimNimm = s => { if(s.id==='kong'&&!s.voll&&meineSorten().length) setTimeout(()=>{ if(spielzeug.hand===s&&!s.voll&&!napfWahl.offen&&!laden.offen){ napfWahl.oeffne('leckerli','kong',id=>dabei(stand.haus,id)); napfSetzen(); } },380); };
+const KONGFARBE = {keks:0xb87a40, kaese:0xefb93f, lachs:0xe98564};
+function kongFuellen(id){ const s=spielzeug.hand, t=stand.haus.tasche; if(s?.id!=='kong'||s.voll||!t[id]) return; if(!--t[id]) delete t[id]; spielzeug.fuelle(s,id,KONGFARBE[id]); meldung('Der Kong ist gefüllt'); merke(); }
+
+/* Stoffröhre: antippen, sie geht an ein Ende und ruft, er kommt durch. Was er dabei lernt, rechnet hindernis.js */
+function roehreVon(q){ return {traut:()=>Math.random()<traut(q.tier,'roehre'), lage(){ const l=RSTUECK.lage; if(RSTUECK.fehlt||l.lager||!zimmerAlle[l.ort]) return null; return {ort:l.ort, ende(e){ const x=l.x+Math.cos(l.w)*e*ROEHRE_AB, z=l.z-Math.sin(l.w)*e*ROEHRE_AB; return {x,z,frei:!zu(l.ort,x,z,HUNDBREIT-0.02)}; }}; }}; }
+function roehreTipp(x,y,q){ const h=werGeht(q); if(!h.hunde) return; const nein=magNicht(h)||(h.tier.zustand.energie<0.12?' ist zu müde zum Toben':''); if(nein) return meldung(heisst(h)+nein); if(!h.hunde.da) return meldung(deiner(h)+' ist gerade '+WO[h.HUND.ort]+' 🐾'); if(h.hunde.name==='roehre'&&h.HUND.innen) return;
+  const G=roehreVon(h).lage(), E=[1,-1].map(e=>({e,...G.ende(e)})); if(E.some(a=>!a.frei)) return meldung('Vor der Röhre braucht er mehr Platz'); const l=RSTUECK.lage, vor=E.map(a=>{ const c=Math.cos(l.w)*a.e, s=-Math.sin(l.w)*a.e; for(const [d,quer] of [[1.15,0],[1.0,0],[0.85,0.35],[0.85,-0.35],[0.6,0.55],[0.6,-0.55]]){ const p=hier.punkt(l.x+c*(ROEHRE.lang/2+d)-s*quer,l.z+s*(ROEHRE.lang/2+d)+c*quer,0.12); if(p) return {e:a.e,p}; } return null; }).filter(Boolean).sort((a,b)=>Math.hypot(a.p.x-ich.x,a.p.z-ich.z)-Math.hypot(b.p.x-ich.x,b.p.z-ich.z))[0];
+  if(!vor) return meldung('Da komme ich gerade nicht hin'); funke(x,y); nimmDran(h,true); const S={seite:vor.e, bereit:false, fertig(ja){ if(ja===null) return meldung('Da kommt er gerade nicht hin'); const u=lief(h.tier,'roehre',ja), n=HINDERNISSE.roehre.name; merke(); if(ja) for(let i=0;i<5;i++) h.streichel.herzen.neu(h.welpe.K.kopf.getWorldPosition(new THREE.Vector3()),false,0.16);
+    meldung(u.voll ? n+': Besser wird er drinnen nicht. Mehr lernt er später im Agility-Park' : u.sackt ? n+': Das muss jetzt sacken. Toben darf er trotzdem' : ja ? n+': '+stand_(h.tier,'roehre') : heisst(h)+' traut sich noch nicht'); }};
+  h.hunde.mach('roehre',S); geheZu(vor.p, Math.atan2(l.x-vor.p.x,l.z-vor.p.z), ()=>{ S.bereit=true; }); }
+/* der Stoff wölbt sich, wo gerade einer durchläuft */
+function roehreWoelben(dt){ const l=RSTUECK.lage; if(!RSTUECK.g||l.lager) return; let x=null; for(const q of rudel) if(q.HUND.innen&&q.HUND.ort===l.ort){ const dx=q.HUND.x-l.x, dz=q.HUND.z-l.z, a=dx*Math.cos(l.w)-dz*Math.sin(l.w); if(Math.abs(a)<ROEHRE.lang/2+0.1) x=a; } RSTUECK.g.userData.beule?.(x,dt); }
+
 /* ---------- Radio: erst den Song aussuchen, dann geht sie hin und schaltet es ein (radio.js) ---------- */
 const radioWahl = radioMenue({radio, waehle(id){ radio.merke(id); if(id) radio.wecke(id);       // der Ton muss direkt beim Fingertipp geweckt werden, sonst bleibt das iPhone stumm
   const tu=()=>{ if(id) radio.spiel(id); else radio.aus(); }; RADIO.g.getWorldPosition(V); const p=lage||Math.hypot(V.x-ich.x,V.z-ich.z)<1.6 ? null : moebel.bei(hier,RADIO); if(!p){ gang=null; tu(); } else geheZu(p, p.w, tu); }});
@@ -431,9 +475,9 @@ function bildschritt(dt){
   const fx = S ? ich.x+(S.x-ich.x)*weit : ich.x, fz = S ? ich.z+(S.z-ich.z)*weit : ich.z, fw = S ? ich.w+winkel(S.w-ich.w)*weit : ich.w;
   let schau; const wen=schautAn(fx,fz), ha=wen.welpe?.K.kopf.getObjectByName('augen'); if(ha && wen.HUND.ort===ort){ const {HUND}=wen, dx=HUND.x-fx, dz=HUND.z-fz, d=Math.hypot(dx,dz);     // Hund in der Nähe und nicht hinter ihr: Ziel sind seine Augen
     if(d<2.0 && d>0.15 && Math.abs(winkel(Math.atan2(dx,dz)-fw))<2.2){ if(!ha.geometry.boundingBox) ha.geometry.computeBoundingBox(); ha.updateWorldMatrix(true,false); schau=ha.localToWorld(ha.geometry.boundingBox.getCenter(SCHAU)); } }
-  if(figur){ const t=hier.hoeheBei(ich.x,ich.z), gi=schenk.schritt(dt,figur,ich)??wisch.schritt(dt,ich,figur)??(welpe&&gebe.schritt(dt,figur,ich,(gebe.wem??dran).welpe)); { const {HUND}=gebe.wem??dran; if(gebe.an&&!gebe.holt&&HUND.ort===ort) ich.w+=winkel(Math.atan2(HUND.x-ich.x,HUND.z-ich.z)-ich.w)*Math.min(1,dt*7); } figur.objekt.position.set(fx,figur.objekt.position.y+(t*(1-weit)-figur.objekt.position.y)*Math.min(1,dt*14),fz); figur.objekt.rotation.y=fw; figur.animiere(dt,tempo,fw,{haelt:!!spielzeug.hand, haltung:lage?.pose.haltung, sitz:P?.sitz, knie:E?1:P?.knie, setzen, legen, schau, greif:kraulen(dt), ...gi, ...St?.o}); if(!ego()) drin=false; else if(uebrig()<=0.45) drin=true; figur.objekt.visible = ego() ? !drin : !nah && !(rest?.vonNah && uebrig()>0.55); }
+  if(figur){ const t=hier.hoeheBei(ich.x,ich.z), gi=schenk.schritt(dt,figur,ich)??wisch.schritt(dt,ich,figur)??streu.schritt(dt,figur,ich)??(welpe&&gebe.schritt(dt,figur,ich,(gebe.wem??dran).welpe)); { const {HUND}=gebe.wem??dran; if(gebe.an&&!gebe.holt&&HUND.ort===ort) ich.w+=winkel(Math.atan2(HUND.x-ich.x,HUND.z-ich.z)-ich.w)*Math.min(1,dt*7); } figur.objekt.position.set(fx,figur.objekt.position.y+(t*(1-weit)-figur.objekt.position.y)*Math.min(1,dt*14),fz); figur.objekt.rotation.y=fw; figur.animiere(dt,tempo,fw,{haelt:!!spielzeug.hand, haltung:lage?.pose.haltung, sitz:P?.sitz, knie:E?1:P?.knie, setzen, legen, schau, greif:kraulen(dt), ...gi, ...St?.o}); if(!ego()) drin=false; else if(uebrig()<=0.45) drin=true; figur.objekt.visible = ego() ? !drin : !nah && !(rest?.vonNah && uebrig()>0.55); }
   if(P && !lage && weit<0.002) letzte=null;
-  spielzeug.schritt(dt); for(const q of rudel) if(q.hunde){ const z=q.tier.zustand; q.streichel.schritt(dt); q.hunde.schritt(dt); q.fell.schritt(dt,z.fell,z.glanz,rd.domElement.height); q.bade.schritt(dt); q.buerste.schritt(dt); q.training.schritt(dt); }
+  spielzeug.schritt(dt); roehreWoelben(dt); for(const q of rudel) if(q.hunde){ const z=q.tier.zustand; q.streichel.schritt(dt); q.hunde.schritt(dt); q.fell.schritt(dt,z.fell,z.glanz,rd.domElement.height); q.bade.schritt(dt); q.buerste.schritt(dt); q.training.schritt(dt); }
   flecken.schritt(dt,wisch.rest); for(const {hunde,tier,HUND,welpe,zzz} of rudel) zzz.schritt(dt, !!hunde&&hunde.name==='tief'&&schlaeft(tier)&&HUND.ort===ort&&hunde.text.startsWith('schläft'), welpe?welpe.K.kopf.getWorldPosition(ZK):ZK);
   if(nah && HUND.ort!==ort){ if(!schaut()) nahAn(false); else if(!wechsel) wechsel={t:0, nach:HUND.ort}; }      // beim Ansehen geht sie mit ihm mit
   if(zuschau && (l>0.12 || lage || (gang&&!gang.napf) || ((zuschau.t+=dt)>0.5 && !rudel.some(q=>['fressen','trinken'].includes(q.hunde?.name))))) zuschau=null; else if(zuschau){ ZU.x=zuschau.x; ZU.z=zuschau.z; }
@@ -454,7 +498,7 @@ function zeichne(dt){
 /* ---------- Spielstand: alle paar Sekunden und immer, wenn die App in den Hintergrund geht ---------- */
 let speicherbar=false, wegSeit=0;          // erst speichern, wenn alles geladen ist, sonst überschreibt der Start den Stand
 function merke(){ if(!speicherbar) return false;
-  const liegt={}; for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum') liegt[id]={wo:'raum', ort:s.ort, x:s.x, z:s.z, q:s.obj.quaternion.toArray()}; else if(s.wo==='hand') liegt[id]={wo:'hand'}; else if(s.wo==='maul'){ const H=s.wer??HUND; liegt[id]={wo:'raum', ort:H.ort, x:H.x, z:H.z}; } }
+  const liegt={}; for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum') liegt[id]={wo:'raum', ort:s.ort, x:s.x, z:s.z, q:s.obj.quaternion.toArray()}; else if(s.wo==='hand') liegt[id]={wo:'hand'}; else if(s.wo==='maul'){ const H=s.wer??HUND; liegt[id]={wo:'raum', ort:H.ort, x:H.x, z:H.z}; } if(s.voll) (liegt[id]??={wo:'kiste'}).voll=s.voll; }
   const {w,h,d} = pinsel.alteSicht ?? badSicht ?? (nah?vorSicht:sicht); stand.haus.wo={ort, ich:{x:ich.x, z:ich.z, w:ich.w}, sicht:{w,h,d}, lage:lage?.id??null, spielzeug:liegt};
   for(const {tier,HUND,hunde} of rudel){ const p=HUND.platz?.vor??HUND; tier.wo={ort:HUND.ort, x:p.x, z:p.z, w:HUND.w, schlaf: ['schlafen','tief'].includes(hunde.name) ? HUND.will??HUND.platz?.art??null : null}; }
   return stand.speichere(); }
@@ -465,11 +509,11 @@ function zurueck(){
   betrete(BAUER[W0.ort]?W0.ort:'wohnen');
   rudel.forEach((q,i)=>{ const D=q.war, H=q.HUND; if(D&&BAUER[D.ort]){ Object.assign(H,{ort:D.ort, x:zahl(D.x,H.x), z:zahl(D.z,H.z), w:zahl(D.w,H.w)}); baue(D.ort).frei(H,HUNDBREIT); }
     const eng=(x,z)=>rudel.slice(0,i).some(o=>o.HUND.ort===H.ort&&Math.hypot(o.HUND.x-x,o.HUND.z-z)<0.8); if(i&&eng(H.x,H.z)) Object.assign(H, baue(H.ort).punkt(H.x,H.z,3,(x,z)=>!eng(x,z))??{}); });      // nicht zwei an derselben Stelle
-  for(const [id,q] of liegt){ const s=spielzeug.D[id]; if(!s) continue;
+  for(const [id,q] of liegt){ const s=spielzeug.D[id]; if(!s) continue; if(id==='kong'&&LECKERLI[q.voll]) spielzeug.fuelle(s,q.voll,KONGFARBE[q.voll]);
     if(q.wo==='hand') spielzeug.nimm(s);
-    else if(BAUER[q.ort]&&Number.isFinite(q.x+q.z)){ const p={x:q.x, z:q.z}; baue(q.ort).frei(p,s.r); spielzeug.inRaum(s,q.ort,p.x,s.r+0.024,p.z); if(q.q?.length===4) s.obj.quaternion.fromArray(q.q); s.liegt=true; } }
+    else if(BAUER[q.ort]&&Number.isFinite(q.x+q.z)){ const p={x:q.x, z:q.z}; baue(q.ort).frei(p,s.weit); spielzeug.inRaum(s,q.ort,p.x,s.r+0.024,p.z); if(q.q?.length===4) s.obj.quaternion.fromArray(q.q); s.liegt=true; } }
   if(zu(ort,ich.x,ich.z,RI-0.08)) Object.assign(ich, hier.punkt(ich.x,ich.z,8));      // steht da jetzt ein Möbel?
-  const sitzt=hier.tipp.find(t=>t.pose&&(t.id===W0.lage||t.art===W0.lage)); if(sitzt?.ziehen){ lage=sitzt; Object.assign(ich,{x:sitzt.pose.x,z:sitzt.pose.z,w:sitzt.pose.w}); stuhl=stuhlAblauf(sitzt,ich,{sofort:true, einhaendig:()=>!!spielzeug.hand}); } else if(sitzt){ lage=letzte=sitzt; weit=1; hin=2; } }
+  matteMalen(); const sitzt=hier.tipp.find(t=>t.pose&&(t.id===W0.lage||t.art===W0.lage)); if(sitzt?.ziehen){ lage=sitzt; Object.assign(ich,{x:sitzt.pose.x,z:sitzt.pose.z,w:sitzt.pose.w}); stuhl=stuhlAblauf(sitzt,ich,{sofort:true, einhaendig:()=>!!spielzeug.hand}); } else if(sitzt){ lage=letzte=sitzt; weit=1; hin=2; } }
 setInterval(() => { if(!document.hidden){ pokaleSchauen(); merke(); } }, 3000);
 addEventListener('pagehide', merke);
 const frisch = () => { if(speicherbar&&stand.veraltet){ location.reload(); return true; } };      // ein anderes Fenster hat weitergespielt: dessen Stand holen
@@ -480,7 +524,7 @@ const tasche = taschenMenue({haus:stand.haus, auf:()=>{ los(); menuesZu(); }}), 
 /* ---------- Pinsel-Modus: alles hält an, Mädchen und Hund gehen kurz raus; danach stehen beide irgendwo, wo Platz ist ---------- */
 let davor=null;      // wo sie stand, als der Pinsel aufging
 const pinsel = pinselModus({rd, kamera, sicht, ziel, moebel, raeume:()=>zimmerAlle, ort:()=>ort, neuesLicht, merke, meldung, wechsle:n=>{ betrete(n); const s=n===davor.ort?davor:hier.spawn; ich.x=s.x; ich.z=s.z; ich.w=s.w; },
-  anfang(){ if(!bereit||wechsel) return false; los(); nahAn(false); bade.weg(); buerste.weg(); trainingEnde(); menuesZu(); schenk.ab(); gebe.ab(); wisch.ab(); stuhlWeg(); davor={ort, x:ich.x, z:ich.z, w:ich.w}; gang=lage=letzte=null; weit=hin=0; for(const q of rudel){ q.hunde.pause(); q.stimme.still(); } for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum'&&!s.liegt){ s.y=s.r+0.024; s.liegt=true; s.vx=s.vy=s.vz=0; s.obj.position.y=s.y; } }      // nichts bleibt in der Luft hängen
+  anfang(){ if(!bereit||wechsel) return false; los(); nahAn(false); bade.weg(); buerste.weg(); trainingEnde(); menuesZu(); schenk.ab(); gebe.ab(); wisch.ab(); streu.ab(); stuhlWeg(); davor={ort, x:ich.x, z:ich.z, w:ich.w}; gang=lage=letzte=null; weit=hin=0; for(const q of rudel){ q.hunde.pause(); q.stimme.still(); } for(const id in spielzeug.D){ const s=spielzeug.D[id]; if(s.wo==='raum'&&!s.liegt){ s.y=s.r+0.024; s.liegt=true; s.vx=s.vy=s.vz=0; s.obj.position.y=s.y; } }      // nichts bleibt in der Luft hängen
     figur.objekt.visible=false; for(const q of rudel) q.welpe.objekt.visible=false; if(spielzeug.hand) spielzeug.hand.obj.visible=false; Object.keys(BAUER).forEach(baue); return true; },
   ende(){ const f=stand.haus.fleck; if(f&&zu(f.ort,f.x,f.z,0.1)) stand.haus.fleck={...f,...zimmerAlle[f.ort].punkt(f.x,f.z,9)??{}};      // steht jetzt etwas darauf, liegt er daneben
     for(const [o,r] of [[ich,ort],...rudel.map(q=>[q.HUND,q.HUND.ort])]) if(zu(r,o.x,o.z,RI)) Object.assign(o, zimmerAlle[r].punkt(o.x,o.z,9)??{}); if(spielzeug.hand) spielzeug.hand.obj.visible=true;
