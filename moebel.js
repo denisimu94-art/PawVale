@@ -18,6 +18,7 @@ import {STUECKE as WOHNEN} from './raum.js';
 import {STUECKE as KUECHE} from './kueche.js';
 import {STUECKE as SCHLAF} from './schlaf.js';
 import {STUECKE as BAD} from './bad.js';
+import {sorte} from './waren.js';
 
 export const STUECKE = {};
 for(const [ort,l] of Object.entries({wohnen:WOHNEN, kueche:KUECHE, schlaf:SCHLAF, bad:BAD})) for(const id in l){ const d=STUECKE[id]=l[id]; d.art = d.teppich?'teppich':d.wandmass?'wand':d.klein?'klein':'boden'; if(!d.start.auf&&!d.start.lager) d.start={ort, ...d.start}; }
@@ -59,13 +60,16 @@ function punkt(q,x,z,such=1.2,gut){       // die nächste freie Stelle, die man 
   if((!gut||gut(x,z))&&erreicht(q,x,z)) return {x,z};
   for(let d=0.08;d<=such;d+=0.08) for(let i=0,n=Math.max(8,d*40|0);i<n;i++){ const a=i/n*Math.PI*2, X=x+Math.sin(a)*d, Z=z+Math.cos(a)*d; if((!gut||gut(X,Z))&&erreicht(q,X,Z)) return {x:X,z:Z}; } return null; }
 
-/* hat(id): gehört ihr das? Stücke mit `ware` muss man erst kaufen (waren.js), vorher gibt es sie nicht, auch nicht im Lager: s.fehlt */
-export function einrichtung({raeume, gemerkt, hat=()=>true}){
-  const alle={}; for(const id in STUECKE) alle[id]={id, d:STUECKE[id], name:STUECKE[id].name, g:null, lage:null, get fehlt(){ return !!this.d.ware&&!hat(id); }};
+/* hat(id): gehört ihr das? Stücke mit `ware` muss man erst kaufen (waren.js), vorher gibt es sie nicht, auch nicht im Lager: s.fehlt
+   kopien: ids mit Nummer ('sofa_boho~2'), jede ist ein eigenes Stück mit demselben Bauplan. dazu(id): noch eins, gleich nach dem Kauf. beiNeu: wer eine eigene Liste führt, erfährt davon */
+export function einrichtung({raeume, gemerkt, hat=()=>true, kopien=[]}){
+  const alle={}, beiNeu=[], neu=id=>{ const d=STUECKE[sorte(id)]; return alle[id]={id, d, name:d.name, g:null, lage:null, get fehlt(){ return !!this.d.ware&&!hat(sorte(id)); }}; }; for(const id in STUECKE) neu(id); for(const id of kopien) if(STUECKE[sorte(id)]?.deko&&!alle[id]) neu(id);
   const zahlen=(...l)=>l.every(Number.isFinite), ORTE=['wohnen','kueche','schlaf','bad'];
-  const gueltig=(s,l)=>!!l && (l.lager ? !s.d.bleibt : l.auf ? s.d.klein&&!!STUECKE[l.auf]?.ablage&&zahlen(l.x,l.y,l.z,l.w) : ORTE.includes(l.ort)&&(s.d.art==='wand' ? ['hinten','vorne','links','rechts'].includes(l.wand)&&zahlen(l.u,l.y) : !l.wand&&(!l.sims||s.d.klein)&&zahlen(l.x,l.z,l.w)));
+  const gueltig=(s,l)=>!!l && (l.lager ? !s.d.bleibt : l.auf ? s.d.klein&&!!alle[l.auf]?.d.ablage&&zahlen(l.x,l.y,l.z,l.w) : ORTE.includes(l.ort)&&(s.d.art==='wand' ? ['hinten','vorne','links','rechts'].includes(l.wand)&&zahlen(l.u,l.y) : !l.wand&&(!l.sims||s.d.klein)&&zahlen(l.x,l.z,l.w)));
   for(const id in alle){ const s=alle[id]; s.lage={...(!s.fehlt&&gueltig(s,gemerkt[id]) ? gemerkt[id] : s.d.start)}; }
   const liste=Object.values(alle);
+  function dazu(id){ if(alle[id]) return alle[id]; const s=neu(id); s.lage={...s.d.start}; liste.push(s); for(const f of beiNeu) f(s); return s; }
+  /* eine Liste, die mitwächst */ const sammle=f=>{ const l=liste.filter(f); beiNeu.push(s=>f(s)&&l.push(s)); return l; };
   const ortVon=s=>s.lage.lager ? null : s.lage.auf ? ortVon(alle[s.lage.auf]) : s.lage.ort;
   const inhalt=s=>liste.filter(q=>q.lage.auf===s.id);                                    // was darauf steht
   const amBoden=(s,l=s.lage)=>!l.lager&&!l.auf&&!l.sims&&!l.wand&&s.d.art!=='teppich';
@@ -132,7 +136,7 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
   /* ---------- in die Grenzen schieben: Zimmer, Wand, Tischplatte ---------- */
   function klemme(s,l){ const z=raeume()[ortVon({lage:l})]; l={...l};
     if(l.wand){ const L=wandBreite(z)[l.wand]/2-0.09, [a,b,c,d]=s.d.wandmass; if(s.d.ganzeWand) l.u=0; else l.u=klemm(l.u,-L-a,L-c); l.y = s.d.festeHoehe ? s.d.start.y??s.d.hoehe : klemm(l.y,0.2-b,z.HOCH-0.12-d); return l; }
-    if(l.auf){ const [x,zz,w,d,y]=STUECKE[l.auf].ablage[0], k=weite(form({x:0,z:0,w:l.w},s.d.koerper[0])); l.x=klemm(l.x,x-w/2+k[0]*0.8,x+w/2-k[0]*0.8); l.z=klemm(l.z,zz-d/2+k[1]*0.8,zz+d/2-k[1]*0.8); l.y=y; return l; }
+    if(l.auf){ const [x,zz,w,d,y]=alle[l.auf].d.ablage[0], k=weite(form({x:0,z:0,w:l.w},s.d.koerper[0])); l.x=klemm(l.x,x-w/2+k[0]*0.8,x+w/2-k[0]*0.8); l.z=klemm(l.z,zz-d/2+k[1]*0.8,zz+d/2-k[1]*0.8); l.y=y; return l; }
     if(l.sims) return l;
     const fs=s.d.teppich?[teppichForm(s,l)]:formen(s,l), hoch=s.d.hoch??0; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const f of fs){ const [a,b]=weite(f); x0=Math.min(x0,f.x-a); x1=Math.max(x1,f.x+a); z0=Math.min(z0,f.z-b); z1=Math.max(z1,f.z+b); }
     const M={links:0.01,rechts:0.01,hinten:0.01,vorne:0.01};
@@ -146,5 +150,5 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
   /* gespeichert wird nur, was nicht mehr am Anfangsplatz steht */
   function merke(){ for(const s of liste){ const l=s.lage, a=s.d.start; if(['ort','x','z','w','auf','y','wand','u','sims','lager'].every(k=>typeof l[k]==='number'&&typeof a[k]==='number' ? Math.abs(l[k]-a[k])<0.002 : l[k]===a[k])) { delete gemerkt[s.id]; continue; }
       for(const k in l) if(typeof l[k]==='number') l[k]=rund(l[k]); gemerkt[s.id]={...l}; } }
-  return {alle, liste, hol, umbauen, vergiss, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
+  return {alle, liste, dazu, sammle, hol, umbauen, vergiss, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
 }

@@ -57,7 +57,7 @@ export const SPIELZEUG = {
    stil: zu welchem Zimmer es gehört, danach filtert der Katalog · look: Näpfe und Spielzeugkiste bekommen nur ein anderes Aussehen (look.js), davon benutzt man immer eins */
 export const STILE = {alle:'Alles', wald:'Waldhütte', landhaus:'Landhaus', botanisch:'Botanisch', skandi:'Skandi', retro:'Retro', kuenstler:'Künstler', strand:'Strandhaus', gamer:'Gamer', boho:'Boho'};
 export const DEKO = {};
-const deko = (gruppe,l) => { for(const id in l){ const [stil,name,text,preis,look]=l[id]; DEKO[id]={gruppe, stil, name, text, preis, einmal:true, moebel:true, ...(look&&{look})}; } };
+const deko = (gruppe,l) => { for(const id in l){ const [stil,name,text,preis,look]=l[id]; DEKO[id]={gruppe, stil, name, text, preis, moebel:true, ...(look?{look,einmal:true}:{oft:true})}; } };
 deko('Sofas',{
   sofa_skandi:    ['skandi','Skandi','Schlichtes Leinen auf heller Eiche',220],
   sofa_waldhuette:['wald','Waldhütte','Mit Strickdecke und Pilzkissen',320],
@@ -237,7 +237,10 @@ export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Le
 /* Vorrat: was nichts kostet, ist immer da */
 /* Spielzeug und Deko stehen als Liste im Spielstand (['ball','tau',…]), alles andere mit Anzahl */
 const besitz = (haus,fach) => fach==='deko' ? haus.deko : haus.inventar[fach];
-export const vorrat = (haus,fach,id) => { const l=besitz(haus,fach); return FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : Array.isArray(l) ? (l.includes(id)?1:0) : l?.[id]||0; };
+/* Möbel und Deko (`oft`) kann man so oft kaufen, wie man will (Nisi, 31.12.). Das erste heißt wie die Ware, jedes weitere mit Nummer: 'sofa_boho', 'sofa_boho~2', … Jedes ist ein eigenes Möbel mit eigenem Platz */
+export const sorte = id => id.split('~')[0];
+const naechsteId = (l,id) => l.includes(id) ? id+'~'+(1+Math.max(1,...l.filter(x=>sorte(x)===id&&x!==id).map(x=>parseInt(x.split('~')[1])||1))) : id;
+export const vorrat = (haus,fach,id) => { const l=besitz(haus,fach); if(fach==='deko'&&DEKO[id]?.oft) return l.filter(x=>sorte(x)===id).length; return FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : Array.isArray(l) ? (l.includes(id)?1:0) : l?.[id]||0; };
 /* hat sie außer dem einfachen noch etwas zur Auswahl? art: shampoo oder buerste */
 export const auswahl = (haus,art) => Object.keys(PFLEGE).some(id=>PFLEGE[id].art===art&&PFLEGE[id].preis&&vorrat(haus,'pflege',id)>0);
 export function nimm(haus,fach,id){ if(vorrat(haus,fach,id)<1) return false; if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]--; return true; }
@@ -252,8 +255,8 @@ export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli, a
   if(id&&imGlas(haus)+dabei(haus)>TASCHE){ for(const k in t){ l[k]=(l[k]||0)+t[k]; delete t[k]; } rein(id,TASCHE); for(const k in alt) if(k!==id) rein(k,alt[k]); }
   for(const k in LECKERLI) rein(k,TASCHE); return dabei(haus); }
 /* so viele Stück gehen gerade höchstens */
-export const kaufbar = (haus,fach,id) => { const w=FAECHER[fach]?.waren?.[id], p=w?.preis; return p>0 ? Math.max(0, Math.min((w.einmal?1:HOECHSTENS)-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
-export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; if(Array.isArray(besitz(haus,fach))) besitz(haus,fach).push(id); else haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
+export const kaufbar = (haus,fach,id) => { const w=FAECHER[fach]?.waren?.[id], p=w?.preis; if(w?.oft) return haus.muenzen>=p?1:0; return p>0 ? Math.max(0, Math.min((w.einmal?1:HOECHSTENS)-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
+export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; if(Array.isArray(besitz(haus,fach))) besitz(haus,fach).push(FAECHER[fach].waren[id].oft?naechsteId(haus.deko,id):id); else haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
   if(fach==='leckerli'){ const n=Math.min(zahl,TASCHE-dabei(haus)); if(n>0){ haus.inventar[fach][id]-=n; haus.tasche[id]=dabei(haus,id)+n; } }      // Gekauftes geht direkt in die Tasche, nur was nicht passt, ins Glas
   return true; }
 

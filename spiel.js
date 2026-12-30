@@ -31,7 +31,7 @@ import {FELLE} from './felle.js';
 import {taschenMenue} from './tasche.js';
 import {hilfe} from './hilfe.js';
 import {POKALE, nachtragen, zuHause} from './pokale.js';
-import {nimm, gibZurueck, packe, dabei, imGlas, TASCHE, LECKERLI, PFLEGE, SPIELZEUG, DEKO, vorrat, auswahl, symbol} from './waren.js';
+import {nimm, gibZurueck, packe, dabei, imGlas, TASCHE, LECKERLI, PFLEGE, SPIELZEUG, DEKO, sorte, vorrat, auswahl, symbol} from './waren.js';
 import {FORM, ROEHRE} from './spielbau.js';
 import {traut, lief, stand_, HINDERNISSE} from './hindernis.js';
 import {foto} from './foto.js';
@@ -57,7 +57,7 @@ const garten = draussen(); szene.add(garten);          // statt eines leeren Ran
 
 /* ---------- Zimmer: das Wohnzimmer sofort, die anderen nach und nach im Hintergrund ---------- */
 const SCHAU = new THREE.Vector3();
-const stand = spielstand(); Object.assign(GILT, stand.haus.look); const moebel = einrichtung({raeume:()=>zimmerAlle, gemerkt:stand.haus.zimmer.moebel ??= {}, hat:id=>vorrat(stand.haus,'spielzeug',id)>0||vorrat(stand.haus,'deko',id)>0});
+const stand = spielstand(); Object.assign(GILT, stand.haus.look); const moebel = einrichtung({raeume:()=>zimmerAlle, gemerkt:stand.haus.zimmer.moebel ??= {}, hat:id=>vorrat(stand.haus,'spielzeug',id)>0||vorrat(stand.haus,'deko',id)>0, kopien:stand.haus.deko.filter(id=>id.includes('~'))});
 const BAUER = {wohnen:baueRaum, kueche:baueKueche, schlaf:baueSchlaf, bad:baueBad}, zimmerAlle = {}, backen = [];
 function baue(n){ if(zimmerAlle[n]) return zimmerAlle[n]; const z=BAUER[n](szene); z.name=n; z.haus.visible=false; z.frei=(p,r)=>frei(z,p,r);
   for(const g of Object.values(z.wand)) g.traverse(m => { if(m.isMesh) m.castShadow = false; });       // Wände werfen keine Schatten, sonst liegt das halbe Zimmer im Dunkeln
@@ -67,7 +67,7 @@ function lichtFertig(z){ if(z.licht){ for(const _ of z.licht); z.licht=null; } z
 function hintergrund(ms){ const t=performance.now(); while(performance.now()-t<ms){ const z=backen[0]; if(!z){ const n=Object.keys(BAUER).find(n=>!zimmerAlle[n]); if(n&&bereit&&!wechsel) baue(n); return; } if(!z.licht||z.licht.next().done){ z.licht=null; z.hell=true; backen.shift(); return; } } }
 let bereit = false;
 baue('wohnen'); await meldeStart('raum'); lichtFertig(zimmerAlle.wohnen); backen.length=0; await meldeStart('licht');
-const RADIO = moebel.alle.radio, radio = baueRadio(moebel.hol(RADIO)), MUSIK = moebel.liste.filter(s=>s.d.tipp?.[0].art==='radio');
+const RADIO = moebel.alle.radio, radio = baueRadio(moebel.hol(RADIO)), MUSIK = moebel.sammle(s=>s.d.tipp?.[0].art==='radio');
 /* woraus die Musik kommt: aus dem, was sie zuletzt angetippt hat, sonst aus dem, was da ist (Radio, Plattenspieler). Steht nichts davon in der Wohnung, schweigt es */
 let quelle = RADIO; function musikAus(s=quelle){ if(moebel.ortVon(s)===null) s=MUSIK.find(q=>moebel.ortVon(q)!==null)??RADIO; if(s!==quelle){ quelle=s; radio.nach(moebel.hol(s),s.d.musik); } return moebel.ortVon(quelle); }
 if(musikAus()===null) radio.aus();
@@ -320,7 +320,7 @@ const KATALOG = moebel.alle.katalog, NAEPFE = moebel.alle.naepfe, GLAS = moebel.
 const flecken = fleckenIm({haus:stand.haus, raeume:()=>zimmerAlle}), traumVon = tier => ({get an(){ return schlaeft(tier); }, ein(){ schlafEin(tier); merke(); }, schritt:()=>schlummert(tier), aus(geweckt){ wachAuf(tier,geweckt); merke(); }, get wach(){ return Date.now()<tier.schlaf.wach; }, get rest(){ return schlafRest(tier); }});
 const napfeVon = tier => ({fressen:freut=>frisst(stand.haus,tier,freut), trinken:()=>trinkt(stand.haus,tier), get voll(){ return voll(stand.haus); }, get wasser(){ return stand.haus.napf.wasser; }, get fit(){ return letztesMahl(tier).fit; }});      // die Näpfe gehören allen, satt wird, wer daraus frisst
 const durstig = art => [...rudel].sort((a,b)=>{ const z=q=>q.tier.zustand[art==='fressen'?'hunger':'durst']-(schlaeft(q.tier)||q.tier.zustand.magen>=1?9:0); return z(b)-z(a); });      // wer es am nötigsten hat, zuerst
-const laden = katalog({haus:stand.haus, bildVon:(fach,id,mach)=>['spielzeug','deko'].includes(fach)?warenBild(id,mach):null, zuDa:tuchWeg, eigen:(fach,id)=>fach==='deko'?dekoStand(id):null, stelle:id=>{ const wo=stelleHin(id); merke(); return wo; }, gekauft:(fach,id)=>{ pfoten.male(); const wo=fach==='spielzeug'?neuDa(id):fach==='deko'?stelleHin(id):''; merke(); return wo; }, auf:()=>{ los(); menuesZu(); }});
+const laden = katalog({haus:stand.haus, bildVon:(fach,id,mach)=>['spielzeug','deko'].includes(fach)?warenBild(id,mach):null, zuDa:tuchWeg, eigen:(fach,id)=>fach==='deko'?dekoStand(id):null, taten:(fach,id)=>fach==='deko'?dekoTaten(id):null, stelle:(id,wie)=>{ const wo=stelleHin(id,wie); merke(); return wo; }, gekauft:(fach,id,wie)=>{ pfoten.male(); const wo=fach==='spielzeug'?neuDa(id):fach==='deko'?stelleHin(id,wie,stand.haus.deko.at(-1)):''; merke(); return wo; }, auf:()=>{ los(); menuesZu(); }});
 const napfWahl = napfMenue({haus:stand.haus, waehle:(fach,id)=>napfWahl.art==='matte'?verstecke(id):napfWahl.art==='kong'?kongFuellen(id):fach==='futter'?fuelle('fressen',id):fach==='leckerli'?einstecken(id):PFLEGE[id].art==='shampoo'?baden(id):buersten(id), nachkaufen:(fach,art)=>laden.oeffne(fach,art==='buerste'?'weich':undefined)});
 function napfSetzen(){ if(!napfWahl.offen) return; const was=napfWahl.art??napfWahl.fach; if(was==='kong'){ if(spielzeug.hand?.id!=='kong') return napfWahl.zu(); V.set(ich.x,1.62,ich.z).project(kamera); } else { const S={futter:NAEPFE,leckerli:GLAS,shampoo:WANNE,buerste:SCHRANK,matte:MATTE}[was]; if(moebel.ortVon(S)!==ort) return napfWahl.zu(); S.g.localToWorld(V.set(...{futter:[-0.26,0.42,0],leckerli:[0.22,1.22,0],shampoo:[0,0.95,0],buerste:[0.30,1.05,0],matte:[0,0.35,0]}[was])).project(kamera); } const b=napfWahl.breit/2+12; napfWahl.ort=[THREE.MathUtils.clamp((V.x+1)/2*innerWidth,b,innerWidth-b), THREE.MathUtils.clamp((1-V.y)/2*innerHeight,120,innerHeight-120)]; }
 /* steht schon einer am Napf und frisst oder trinkt, lässt sie ihn */
@@ -385,20 +385,29 @@ function platzOben(s,z){ let best=null, bw=-1; for(const h of moebel.liste){ if(
 /* alles andere: Kleines auf ein Möbel, Wandstücke an die Wand, Großes mit dem Rücken an die Wand und nicht vor ein Fenster */
 function freierPlatz(s,orte=NAH_ORTE(),nurSuchen){ const d=s.d; for(const o of orte){ const z=zimmerAlle[o]; let l=null;
     if(d.art==='klein') l=platzOben(s,z);
+    else if(d.teppich){ let bw=-1e9; const da=moebel.liste.filter(q=>q!==s&&q.d.teppich&&q.lage.ort===o); for(let i=0;i<=12;i++) for(let j=0;j<=12;j++) for(const w of [0,Math.PI/2]){ const p=moebel.klemme(s,{ort:o,x:(i/6-1)*z.B,z:(j/6-1)*z.T,w}), wert=Math.min(3,...da.map(q=>Math.hypot(q.lage.x-p.x,q.lage.z-p.z)))-0.12*Math.hypot(p.x,p.z)-(w!==0?0.05:0); if(wert>bw){ bw=wert; l=p; } } }      // da, wo noch keiner liegt
     else if(d.ganzeWand){ const w=['hinten','links','rechts','vorne'].find(w=>!moebel.liste.some(q=>q.d.ganzeWand&&q.lage.ort===o&&q.lage.wand===w&&Math.abs(q.lage.y-d.hoehe)<0.4)); if(w) l={ort:o,wand:w,u:0,y:d.hoehe}; }
     else if(d.art==='wand'){ let bw=-1; for(const w of ['hinten','links','rechts','vorne']){ const L=(z.seiten[w].n[0]?z.T:z.B)-0.3, da=moebel.liste.filter(q=>q.lage.ort===o&&q.lage.wand===w&&!q.d.ganzeWand); for(let u=-L;u<=L;u+=0.15) for(const dy of [0,0.25,-0.25]){ const p=moebel.klemme(s,{ort:o,wand:w,u,y:d.hoehe+dy}); if(moebel.passt(s,p)) continue; const wert=Math.min(1,...da.map(q=>Math.abs(q.lage.u-p.u)))-Math.abs(dy)-(w==='vorne'?0.3:0); if(wert>bw){ bw=wert; l=p; } } } }
     else { const T=[]; for(const [w,dreh] of [['hinten',0],['rechts',-Math.PI/2],['links',Math.PI/2],['vorne',Math.PI]]){ const n=z.seiten[w].n, L=n[0]?z.T:z.B; for(let u=-L+0.3;u<=L-0.3;u+=0.15){ const p=moebel.klemme(s,{ort:o,x:n[0]?-n[0]*z.B:u,z:n[0]?u:-n[2]*z.T,w:dreh}), F=moebel.formen(s,p), nah=(x,zz,r)=>F.some(f=>moebel.abstand(f,x,zz)<r); if(moebel.passt(s,p,true)||nah(ich.x,ich.z,o===ort?0.45:-9)||z.plaetze.some(q=>nah(q.vor.x,q.vor.z,0.30))||z.tipp.some(q=>q.steh&&nah(q.steh.x,q.steh.z,0.28))) continue;
           const fenster=(d.hoch??0)>1&&z.fensterOrte.some(f=>f.seite===w&&F.some(q=>f.b+0.35>Math.abs((n[0]?(w==='links'?-1:1)*q.z:(w==='vorne'?-1:1)*q.x)-f.u))), luft=Math.min(0.5,...z.hindernisse.map(h=>moebel.abstand(h,p.x,p.z)-(d.koerper[0][2]/2)),...z.tueren.map(t=>Math.hypot(t.x-p.x,t.z-p.z)-0.9)); T.push([luft-(fenster?(d.hoch>1.9?9:1):0),p]); } }
-      T.sort((a,b)=>b[0]-a[0]); for(const [wert,p] of T.slice(0,14)) if(wert>-5&&!moebel.passt(s,p)){ l=p; break; } }
+      T.sort((a,b)=>b[0]-a[0]); for(const [wert,p] of T.slice(0,14)) if(wert>-5&&!moebel.passt(s,p)){ l=p; break; }
+      /* an der Wand ist nichts mehr frei: Sofa, Sessel, Tisch, Lampe und Körbchen dürfen auch mitten im Zimmer stehen */
+      if(!l&&d.statt){ const M=[]; for(let i=-9;i<=9;i++) for(let j=-8;j<=8;j++) for(const w of [0,Math.PI/2,Math.PI,-Math.PI/2]){ const p=moebel.klemme(s,{ort:o,x:i/9*z.B,z:j/8*z.T,w}); if(moebel.passt(s,p,true)) continue; const F=moebel.formen(s,p); if(o===ort&&F.some(f=>moebel.abstand(f,ich.x,ich.z)<0.45)) continue; M.push([-Math.min(...F.map(f=>Math.min(z.B-Math.abs(f.x),z.T-Math.abs(f.z))))-0.05*Math.hypot(p.x,p.z)+0.4*Math.min(0.6,...z.plaetze.map(q=>Math.min(...F.map(f=>moebel.abstand(f,q.vor.x,q.vor.z))))),p]); } M.sort((a,b)=>b[0]-a[0]); for(const [,p] of M.slice(0,40)) if(!moebel.passt(s,p)){ l=p; break; } } }
     if(l&&nurSuchen) return l;
     if(l){ machtPlatz(z,s,l); s.lage=l; moebel.setze(s); moebel.ordne(z); neuesLicht(z); moebel.merke(); platzMachen(); return {o}; } } return null; }
 /* Ein Kamin oder großes Regal braucht viel Wand. Ist keine frei, zieht ein einzelnes niedriges Stück um (die Spielzeugkiste zum Beispiel), wenn es woanders im Zimmer unterkommt */
 function zurSeite(s){ if(s.d.art!=='boden'||(s.d.hoch??0)<1.4) return null; const z=zimmerAlle.wohnen; if(!z) return null; for(const q of moebel.liste.filter(q=>q.lage.ort==='wohnen'&&q.d.art==='boden'&&(q.d.hoch??0)<1&&!q.d.statt&&!q.d.bleibt)){ const war=q.lage; q.lage={lager:true}; moebel.ordne(z); const l=freierPlatz(s,['wohnen'],true); if(l){ const alt=s.lage; moebel.hol(s); s.lage=l; moebel.ordne(z); const neu=freierPlatz(q,['wohnen'],true); if(neu){ s.lage=alt; machtPlatz(z,q,neu,q); q.lage=neu; moebel.setze(q); moebel.ordne(z); freierPlatz(s,['wohnen']); platzMachen(); return {o:'wohnen', um:q}; } s.lage=alt; } q.lage=war; moebel.ordne(z); } return null; }
 const STEHT = s => s.d.art==='wand'||moebel.alle[s.lage.auf]?.d.art==='wand'&&s.d.art==='wand' ? 'Hängt ' : s.d.art==='teppich' ? 'Liegt ' : 'Steht ';
-function stelleHin(id){ const w=DEKO[id]; if(w.look){ if(LOOK[w.look][id]) GILT[w.look]=stand.haus.look[w.look]=id; else { delete GILT[w.look]; delete stand.haus.look[w.look]; } const s=moebel.alle[w.look]; moebel.umbauen(s); const z=zimmerAlle[moebel.ortVon(s)]; if(z) neuesLicht(z); return 'Benutzt du jetzt'; }
-  const s=moebel.alle[id], q=tausche(s)??freierPlatz(s)??zurSeite(s); return q ? STEHT(s)+WO[q.o]+(q.alt?', das alte ist im Lager':q.um?'. Umgezogen: '+q.um.name:'') : 'Ist im Lager (Pinsel)'; }
+/* Was einem Stück entspricht und schon steht (Sofa für Sofa, Tisch für Tisch), im Wohnzimmer zuerst */
+function gleiche(id){ const art=moebel.alle[id].d.statt, l=art?moebel.liste.filter(q=>q.d.statt===art&&!q.lage.lager&&zimmerAlle[q.lage.ort]):[], w=l.filter(q=>q.lage.ort==='wohnen'); return w.length?w:l; }
+/* wie: 'tausch' = an den Platz vom alten, 'dazu' = das alte bleibt stehen (Nisi, 31.12.: ihre Entscheidung). neu: id des Stücks, das gerade gekauft wurde, sonst kommt eins aus dem Lager */
+function stelleHin(id,wie,neu){ const w=DEKO[id]; if(w.look){ if(LOOK[w.look][id]) GILT[w.look]=stand.haus.look[w.look]=id; else { delete GILT[w.look]; delete stand.haus.look[w.look]; } const s=moebel.alle[w.look]; moebel.umbauen(s); const z=zimmerAlle[moebel.ortVon(s)]; if(z) neuesLicht(z); return 'Benutzt du jetzt'; }
+  const s=neu?moebel.dazu(neu):meine(id).find(q=>moebel.ortVon(q)===null)??moebel.alle[id], q=(wie==='tausch'||!gleiche(id).length?tausche(s):null)??freierPlatz(s)??zurSeite(s); return q ? STEHT(s)+WO[q.o]+(q.alt?', das alte ist im Lager':q.um?'. Umgezogen: '+q.um.name:'') : 'Kein Platz frei, ist im Lager'; }
+const meine = id => moebel.liste.filter(s=>sorte(s.id)===id&&!s.fehlt);
 /* was im Katalog unter einem Stück steht, das ihr gehört, und was der Knopf dann tut */
-function dekoStand(id){ const w=DEKO[id]; if(w.look){ const an=(stand.haus.look[w.look]??w.look+'_einfach')===id; return {wo:an?'Benutzt du gerade':'Gehört dir', tu:an?'':'Benutzen'}; } const s=moebel.alle[id], o=moebel.ortVon(s); return o===null ? {wo:'Ist im Lager', tu:'Hinstellen'} : {wo:STEHT(s)+WO[o], tu:''}; }
+function dekoStand(id){ const w=DEKO[id]; if(w.look){ const an=(stand.haus.look[w.look]??w.look+'_einfach')===id; return {wo:an?'Benutzt du gerade':'Gehört dir', tu:an?'':'Benutzen'}; } const l=meine(id), wo={}; for(const s of l){ const o=moebel.ortVon(s)??'lager'; wo[o]=(wo[o]||0)+1; } if(l.length===1) return {wo:wo.lager?'Ist im Lager':STEHT(l[0])+WO[moebel.ortVon(l[0])]}; return {wo:['wohnen','kueche','schlaf','bad','lager'].filter(o=>wo[o]).map(o=>(wo[o]+'× '+(WO[o]??'im Lager')).replace(/ /g,'\u00a0')).join(', ')}; }
+/* die Knöpfe unter dem Katalog: [{wie, text, frei}]. frei: Es gehört ihr schon und liegt im Lager, kostet also nichts. Steht genau ein anderes gleicher Art da, sucht sie aus, ob es weg soll */
+function dekoTaten(id){ if(DEKO[id].look) return null; const l=meine(id), frei=l.some(s=>moebel.ortVon(s)===null), da=gleiche(id), tausch=da.length===1&&sorte(da[0].id)!==id, t=tausch?[{wie:'tausch',text:'Tauschen',frei},{wie:'dazu',text:'Dazustellen',frei}]:[{wie:'dazu',text:frei?'Hinstellen':l.length?'Noch eins':'Kaufen',frei}]; return frei?[...t,{wie:'dazu',text:t.length>1?'Noch eins kaufen':'Noch eins'}]:t; }
 const ROEHRE_AB = ROEHRE.lang/2+0.42;      // so weit von der Mitte steht er vor der Öffnung
 function neuDa(id){ if(!SPIELZEUG[id].moebel){ spielzeug.dazu(id); return 'Liegt in der Spielzeugkiste'; } const o=hinstellen(moebel.alle[id]); matteMalen(); return o ? (id==='roehre'?'Steht ':'Liegt ')+WO[o] : 'Ist im Lager (Pinsel)'; }
 
@@ -465,7 +474,7 @@ function wechseln(dt){ wechsel.t += dt;
   if(wechsel.t>=0.65){ wechsel=null; dunkel.style.opacity=0; } }
 
 /* ---------- Badewanne: gibt es erst, wenn das Bad geladen ist ---------- */
-const WANNE = moebel.alle.badewanne, SOFAS = moebel.liste.filter(s=>s.d.tipp?.[0].art==='sofa'), KAMINE = moebel.liste.filter(s=>s.d.plaetze?.[0].art==='kamin');
+const WANNE = moebel.alle.badewanne, SOFAS = moebel.sammle(s=>s.d.tipp?.[0].art==='sofa'), KAMINE = moebel.sammle(s=>s.d.plaetze?.[0].art==='kamin');
 /* Lose Kissen rutschen weg, wenn dort ein Hund liegt oder gerade hinspringt (raum.js, sofas.js). l: wo auf dem Sofa, nach links minus, von links nach rechts. Das erste Sofa achtet nur auf den, der bei ihr kuschelt */
 function kissen(dt){ for(const s of SOFAS){ const k=s.g?.userData.kissen, l=s.lage; if(!k||l.ort!==ort) continue; k(pinsel.an?9:dt, pinsel.an?[]:rudel.filter(({HUND:{platz:P},hunde})=>P?.id===s.id&&P.auf&&(s.id!=='sofa'||hunde?.name==='kuscheln')).map(({HUND:{platz:P}})=>(P.auf.x-l.x)*Math.cos(l.w)-(P.auf.z-l.z)*Math.sin(l.w)).sort((a,b)=>a-b)); } }
 function wanne(dt){ const w=WANNE.g?.userData.wanne; if(!w) return null; const z=stand.haus.wanne; if(w.z!==z) w.z=z; const o=moebel.ortVon(WANNE); if(!o) z.wasser=z.schaum=z.laeuft=z.benutzt=0; if(dt!==undefined) w.schritt(dt, zimmerAlle[o]?.fensterLicht); return w; }
