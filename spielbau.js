@@ -106,33 +106,33 @@ const BAU={
 /* der gefüllte Kong: das Leckerli schaut vorn heraus */
 export const kongFutter=farbe=>gruppe(t=>{ knochenForm(t,farbe,-0.0900,0.001,0,1.15,[0.35,0.5,PI/2-0.3]); });
 
-/* r: so hoch liegt die Mitte über dem Boden · huepf: so viel Schwung bleibt beim Aufkommen · weit: so breit ist es, wenn das mehr ist (Anstoßen an Möbel) · maul: Versatz in der Schnauze (im Maß des Hundes), imMaul: Drehung darin · art: wie er damit spielt (aktion.js) · hand: so weit vor und über ihrer Hand, handDreh: Drehung darin · ansicht: so sieht man es auf dem Bild im Menü
+/* r: so hoch liegt die Mitte über dem Boden · huepf: so viel Schwung bleibt beim Aufkommen · weit: so breit ist es, wenn das mehr ist (Anstoßen an Möbel) · biss: so hat er es im Maul (Nisi, 30.12.: richtig drin, nicht davor): auf, wie weit das Maul offen steht · p, r Ort und Drehung vom Kopf aus, im Maß des Hundes. Oberlippe y −0.026, Mundwinkel z 0.09, Nase ab z 0.165 · hand: so weit vor und über ihrer Hand, handDreh: Drehung darin · ansicht: so sieht man es auf dem Bild im Menü
    art ball: jagen und stupsen · scheibe: fliegt flach und weit · tau: schütteln und zerren · nagen: hinlegen und kauen · ast: allein nagt er, geworfen bringt er ihn · bringer: schütteln und stolz herumtragen · pluesch: schütteln, dann damit kuscheln · kong: nagen, gefüllt kommt ein Leckerli heraus */
 export const FORM={
-  ball:      {r:0.075, rollt:1, art:'ball',  maul:[0,-0.010,0.012]},
-  tau:       {r:0.045, rollt:0, art:'tau',   maul:[0,-0.004,0.0]},
-  knochen:   {r:0.034, rollt:0, art:'nagen', maul:[0,-0.004,0.0]},
-  wollball:  {r:0.075, rollt:1, huepf:0.30, art:'ball',  maul:[0,-0.010,0.012], ansicht:[0.2,0.5,-0.2]},
-  seilball:  {r:0.072, rollt:0.4, art:'ball', maul:[0,-0.010,0.010], ansicht:[0.25,0.5,0.45]},
-  macaron:   {r:0.057, weit:0.076, rollt:0, art:'ball', maul:[0,-0.004,0.010], ansicht:[0.25,0.4,0.05]},
-  klecksball:{r:0.074, rollt:1, huepf:0.74, art:'ball',  maul:[0,-0.010,0.012], ansicht:[0.2,-0.2,0.1]},
-  herz:      {r:0.017, weit:0.11, rollt:0, art:'scheibe', maul:[0,-0.004,0.055], hand:[0.105,0], handDreh:[0.5,0.2,0], ansicht:[0.85,0.35,0]},
-  schallplatte:{r:0.008, weit:0.118, rollt:0, art:'scheibe', maul:[0,-0.004,0.062], hand:[0.115,0], handDreh:[0.5,0.2,0], ansicht:[0.45,0.3,0]},
-  blatt:     {r:0.013, weit:0.10, rollt:0, art:'scheibe', maul:[0,-0.004,0.045], hand:[0.115,0], handDreh:[0.5,3.1,0], ansicht:[0.85,-0.75,0]},
-  ast:       {r:0.027, weit:0.08, rollt:0, art:'ast', maul:[0,-0.004,0.0], ansicht:[0.5,0.55,0.1]},
-  gummiknochen:{r:0.034, rollt:0, huepf:0.48, art:'bringer', maul:[0,-0.004,0.0], ansicht:[0.75,0.6,0]},
-  ente:      {r:0.094, weit:0.075, rollt:0, art:'pluesch', maul:[0,-0.030,0.040], ansicht:[0,0.45,0]},
-  hase:      {r:0.094, weit:0.075, rollt:0, art:'pluesch', maul:[0,-0.030,0.030], ansicht:[0,0.30,0]},
-  fuchs:     {r:0.096, weit:0.075, rollt:0, art:'pluesch', maul:[0,-0.030,0.030], ansicht:[0,0.20,0]},
-  frosch:    {r:0.093, weit:0.075, rollt:0, art:'pluesch', maul:[0,-0.030,0.030], ansicht:[0,0.20,0]},
-  erdbeere:  {r:0.095, weit:0.070, rollt:0, art:'pluesch', maul:[0,-0.030,0.040], ansicht:[0,0.20,-0.12]},
-  pilz:      {r:0.095, weit:0.090, rollt:0, art:'pluesch', maul:[-0.032,-0.004,0.012], imMaul:[0,0,1.35], ansicht:[-0.30,0.3,0.1]},
-  kassette:  {r:0.022, weit:0.10, rollt:0, art:'pluesch', maul:[0,-0.004,0.045], hand:[0.070,-0.005], handDreh:[0.7,0.1,0], ansicht:[1.0,-0.30,0]},
-  donut:     {r:0.032, weit:0.096, rollt:0, art:'pluesch', maul:[0,-0.004,0.062], hand:[0.080,0], handDreh:[0.6,0.2,0], ansicht:[1.0,0.2,0]},
-  doppeltau: {r:0.030, weit:0.09, rollt:0, art:'tau', maul:[0,-0.004,0.0], ansicht:[0.55,0.55,0.1]},
-  regenbogentau:{r:0.036, weit:0.09, rollt:0, art:'tau', maul:[0,-0.004,0.0], ansicht:[0.55,0.55,0.1]},
-  zerrring:  {r:0.021, weit:0.10, rollt:0, art:'tau', maul:[0,-0.004,0.080], hand:[0.085,0], handDreh:[0.4,0.2,0], ansicht:[0.75,0.15,0]},
-  kong:      {r:0.054, rollt:0.3, art:'kong', maul:[0,-0.012,0.004], ansicht:[0.25,0.85,0.1]},
+  ball:      {r:0.075, rollt:1, art:'ball', biss:{auf:1.65, p:[0, -0.05, 0.137], r:[0.4, 0, 0]}},
+  tau:       {r:0.045, rollt:0, art:'tau', biss:{auf:0.95, p:[0, -0.042, 0.112], r:[0, 0, 0]}},
+  knochen:   {r:0.034, rollt:0, art:'nagen', biss:{auf:0.86, p:[0, -0.0435, 0.117], r:[0, 0, 0]}},
+  wollball:  {r:0.075, rollt:1, huepf:0.30, art:'ball', biss:{auf:1.65, p:[0, -0.05, 0.137], r:[0.2, 0.9, 0]}, ansicht:[0.2,0.5,-0.2]},
+  seilball:  {r:0.072, rollt:0.4, art:'ball', biss:{auf:1.6, p:[0, -0.049, 0.135], r:[0.2, 0.2, 0]}, ansicht:[0.25,0.5,0.45]},
+  macaron:   {r:0.057, weit:0.076, rollt:0, art:'ball', biss:{auf:1.4, p:[0, -0.046, 0.14], r:[0.12, 0, 0]}, ansicht:[0.25,0.4,0.05]},
+  klecksball:{r:0.074, rollt:1, huepf:0.74, art:'ball', biss:{auf:1.65, p:[0, -0.05, 0.137], r:[0.2, 0.4, 0]}, ansicht:[0.2,-0.2,0.1]},
+  herz:      {r:0.017, weit:0.11, rollt:0, art:'scheibe', biss:{auf:0.65, p:[0, -0.04, 0.172], r:[0.16, 0, 0]}, hand:[0.105,0], handDreh:[0.5,0.2,0], ansicht:[0.85,0.35,0]},
+  schallplatte:{r:0.008, weit:0.118, rollt:0, art:'scheibe', biss:{auf:0.4, p:[0, -0.034, 0.178], r:[0.14, 0, 0]}, hand:[0.115,0], handDreh:[0.5,0.2,0], ansicht:[0.45,0.3,0]},
+  blatt:     {r:0.013, weit:0.10, rollt:0, art:'scheibe', biss:{auf:0.55, p:[0, -0.04, 0.17], r:[0.16, 3.14, 0]}, hand:[0.115,0], handDreh:[0.5,3.1,0], ansicht:[0.85,-0.75,0]},
+  ast:       {r:0.027, weit:0.08, rollt:0, art:'ast', biss:{auf:0.85, p:[0, -0.04, 0.112], r:[0, 0, 0]}, ansicht:[0.5,0.55,0.1]},
+  gummiknochen:{r:0.034, rollt:0, huepf:0.48, art:'bringer', biss:{auf:0.9, p:[0, -0.0445, 0.116], r:[0, 0, 0]}, ansicht:[0.75,0.6,0]},
+  ente:      {r:0.094, weit:0.075, rollt:0, art:'pluesch', biss:{auf:0.58, p:[0, -0.077, 0.139], r:[-0.1, 0, 0.1]}, ansicht:[0,0.45,0]},
+  hase:      {r:0.094, weit:0.075, rollt:0, art:'pluesch', biss:{auf:0.58, p:[0, -0.076, 0.138], r:[-0.1, 0, 0.1]}, ansicht:[0,0.30,0]},
+  fuchs:     {r:0.096, weit:0.075, rollt:0, art:'pluesch', biss:{auf:0.52, p:[0, -0.077, 0.142], r:[-0.1, 0, 0.1]}, ansicht:[0,0.20,0]},
+  frosch:    {r:0.093, weit:0.075, rollt:0, art:'pluesch', biss:{auf:0.56, p:[0, -0.082, 0.143], r:[-0.1, 0, 0.1]}, ansicht:[0,0.20,0]},
+  erdbeere:  {r:0.095, weit:0.070, rollt:0, art:'pluesch', biss:{auf:0.8, p:[0, -0.064, 0.17], r:[-1.0, 0, 0]}, ansicht:[0,0.20,-0.12]},
+  pilz:      {r:0.095, weit:0.090, rollt:0, art:'pluesch', biss:{auf:1.08, p:[-0.046, -0.044, 0.129], r:[0, 0, 1.45]}, ansicht:[-0.30,0.3,0.1]},
+  kassette:  {r:0.022, weit:0.10, rollt:0, art:'pluesch', biss:{auf:0.8, p:[0, -0.045, 0.158], r:[0.16, 0, 0]}, hand:[0.070,-0.005], handDreh:[0.7,0.1,0], ansicht:[1.0,-0.30,0]},
+  donut:     {r:0.032, weit:0.096, rollt:0, art:'pluesch', biss:{auf:1.0, p:[0, -0.05, 0.165], r:[0.18, 0, 0]}, hand:[0.080,0], handDreh:[0.6,0.2,0], ansicht:[1.0,0.2,0]},
+  doppeltau: {r:0.030, weit:0.09, rollt:0, art:'tau', biss:{auf:1.0, p:[0, -0.044, 0.112], r:[0, 0, 0]}, ansicht:[0.55,0.55,0.1]},
+  regenbogentau:{r:0.036, weit:0.09, rollt:0, art:'tau', biss:{auf:0.75, p:[0, -0.037, 0.112], r:[0, 0, 0]}, ansicht:[0.55,0.55,0.1]},
+  zerrring:  {r:0.021, weit:0.10, rollt:0, art:'tau', biss:{auf:0.85, p:[0, -0.058, 0.17], r:[0.35, 0, 0]}, hand:[0.085,0], handDreh:[0.4,0.2,0], ansicht:[0.75,0.15,0]},
+  kong:      {r:0.054, rollt:0.3, art:'kong', biss:{auf:1.55, p:[-0.028, -0.05, 0.124], r:[0, 0, 0]}, ansicht:[0.25,0.85,0.1]},
 };
 for(const id in FORM) FORM[id].bau=BAU[id];
 

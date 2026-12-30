@@ -92,7 +92,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
 
   /* ---------- Spielzeug im Maul ---------- */
   const traegt=()=>Object.values(spielzeug.D).find(s=>s.wo==='maul'&&s.wer===HUND);      // wer: der Hund, der es im Maul hat
-  function schnapp(s){ s.wo='maul'; s.wer=HUND; s.obj.traverse(q=>{ q.renderOrder=2; }); s.liegt=true; K.kopf.add(s.obj); s.obj.scale.setScalar(1/GR); s.obj.position.set(s.maul[0],-0.012+s.maul[1],0.150+s.maul[2]); s.obj.rotation.set(...s.imMaul??[s.art==='ball'?0.4:0,0,0]); if(s.art==='ball') s.obj.position.set(0,-0.016,0.163); }
+  function schnapp(s){ s.wo='maul'; s.wer=HUND; s.obj.traverse(q=>{ q.renderOrder=2; }); s.liegt=true; K.kopf.add(s.obj); s.obj.scale.setScalar(1/GR); s.obj.position.set(...s.biss.p); s.obj.rotation.set(...s.biss.r); }
   function lassFallen(v=0.25){ const s=traegt(); if(!s) return; const p={x:HUND.x+Math.sin(HUND.w)*0.45,z:HUND.z+Math.cos(HUND.w)*0.45}; raum().frei(p,s.weit+0.05); spielzeug.wirf(s,HUND.x+Math.sin(HUND.w)*0.36,HUND.y+0.36,HUND.z+Math.cos(HUND.w)*0.36,p.x,p.z,HUND.ort,v); }
   function* hol(s,v=2.2,mal=0){ const weg_=()=>s.wo!=='raum'||s.ort!==HUND.ort; yield* laufe(()=>weg_()?HUND:{x:s.x,z:s.z},v,0.44,()=>{ o={froh:1}; }); if(weg_()) return false; for(let i=0;i<40&&dreheZu(Math.atan2(s.x-HUND.x,s.z-HUND.z),8)>0.15;i++) yield; yield* warte(0.30,()=>{ o={haltung:'frisst',schnell:1,maul:1,froh:1}; }); if(s.wo!=='raum') return false; if(Math.hypot(s.x-HUND.x,s.z-HUND.z)>0.85) return mal<4?yield* hol(s,v,mal+1):false; schnapp(s); yield* warte(0.22,()=>{ o={froh:1,schnell:1}; }); return true; }
 
@@ -318,6 +318,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     const wd=winkel(HUND.w-wLetzt)/dt; wLetzt=HUND.w; drehV+=(THREE.MathUtils.clamp(wd*0.45,-1,1)-drehV)*Math.min(1,dt*8); if(o.zwang===undefined&&HUND.geh<0.2&&Math.abs(wd)>0.6&&(!o.haltung||o.haltung==='steht')) HUND.geh=Math.max(HUND.geh,0.32);
     if(hechel>0&&!o.schlaf&&o.hecheln===undefined&&!o.maul&&!o.kauen&&HUND.geh<0.4&&!traegt()) o.hecheln=0.9;
     if(lobt>0){ lobt-=dt; if(!o.schlaf){ Object.assign(o,{froh:1, anlegen:Math.max(o.anlegen||0,0.5), geniesst:lobt>0.5?1:o.geniesst}); if(duDa()&&HUND.geh<0.1&&!o.kauen&&!o.trinken) o.blick=schau(0.6); } }
+    { const s=traegt(); if(s){ o.maul=s.biss.auf*(o.kauen?1+0.10*Math.sin(uhr*13):1); o.traegt=1; } }      // die Zähne liegen immer am Spielzeug an, beim Nagen mahlt er ein wenig
     melde(); stimme?.hoer(o,dt,duDa()); const unten=untergrund(); zeige(); bewege(dt,{...o,...unten,tempo:HUND.geh/GR,drehung:HUND.geh>0.1||o.zwang?drehV:0}); stimme?.tritt(bewege.tritte,HUND.geh,boden()); }
   const boden=()=>HUND.platz||hoehe(HUND.x,HUND.z)>0?'weich':HUND.ort==='kueche'||HUND.ort==='bad'?'fliese':'holz';      // worauf er gerade läuft, für die Schritte
   /* Nisi hat den Napf gefüllt. Ist er nicht satt, lässt er alles stehen und kommt, auch aus anderen Zimmern. Gibt zurück, ob er kommt */

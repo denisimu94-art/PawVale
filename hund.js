@@ -231,7 +231,7 @@ function bewegung(K,eu){
     /* Maul und Zunge */
     const auf=Math.max((o.maul||0)*0.42, wau*0.62, hech*(0.40+0.05*Math.sin(uhr*14.5)), gaehn*0.74, (o.kauen||0)*(0.13+0.12*Math.sin(uhr*13)), (o.trinken||0)*(0.17+0.10*Math.sin(uhr*17))); offen=zu(offen,auf,16,dt); eu.uOffen.value=offen; eu.uRolle.value=rs; K.kiefer.rotation.x=offen;
     zunge=zu(zunge,Math.max(hech,(o.trinken||0),(o.schleck||0)),6,dt); const ro=R('zunge'); const lapp=(o.trinken||0)*Math.sin(uhr*17)+(o.schleck||0)*Math.sin(uhr*11);
-    K.zunge.position.set(ro.x+0.0015*Math.sin(uhr*7.2)*hech, ro.y+0.0115*Math.max(zunge*0.87,klemm(offen*3.2))-0.0015*(1-zunge), ro.z+0.030*zunge+0.0025*zunge*Math.sin(uhr*14.5)+0.012*lapp-0.012*(1-zunge)); K.zunge.rotation.x=-0.27*zunge+0.12*gaehn; K.zunge2.rotation.x=zunge*(1.12+0.10*Math.sin(uhr*14.5))+0.4*lapp-0.35*gaehn; K.zunge2.rotation.z=0.10*hech;
+    K.zunge.position.set(ro.x+0.0015*Math.sin(uhr*7.2)*hech, ro.y+0.0115*Math.max(zunge*0.87,klemm(offen*3.2)*(o.traegt?0:1))-0.0015*(1-zunge), ro.z+0.030*zunge+0.0025*zunge*Math.sin(uhr*14.5)+0.012*lapp-0.012*(1-zunge)); K.zunge.rotation.x=-0.27*zunge+0.12*gaehn; K.zunge2.rotation.x=zunge*(1.12+0.10*Math.sin(uhr*14.5))+0.4*lapp-0.35*gaehn; K.zunge2.rotation.z=0.10*hech;
 
     /* Rute: wedelt je nach Laune, jedes Glied etwas später */
     wed+=dt*(5+froh*11); const wa=schlaf?0:(0.10+0.50*froh)*(1-0.35*geh)*(1-0.55*(gew.kuschelt+gew.kuschelbett)/s), kus=se*(gew.kuschelt+gew.kuschelbett)/s;      // beim Kuscheln liegt die Rute eingerollt nach vorn
