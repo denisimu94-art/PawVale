@@ -254,11 +254,17 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     if(duDa()&&!HUND.platz&&HUND.y<0.05&&!geht()){ const v=vomHund(HUND,ich), a=v.d; if(a<0.33&&a>1e-4){ const m=Math.min((0.33-a)*Math.min(1,dt*9),dt*1.2); HUND.x-=v.x/a*m; HUND.z-=v.z/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }
     const wd=winkel(HUND.w-wLetzt)/dt; wLetzt=HUND.w; drehV+=(THREE.MathUtils.clamp(wd*0.45,-1,1)-drehV)*Math.min(1,dt*8); if(o.zwang===undefined&&HUND.geh<0.2&&Math.abs(wd)>0.6&&(!o.haltung||o.haltung==='steht')) HUND.geh=Math.max(HUND.geh,0.32);
     if(hechel>0&&!o.schlaf&&o.hecheln===undefined&&!o.maul&&!o.kauen&&HUND.geh<0.4&&!traegt()) o.hecheln=0.9;
+    if(lobt>0){ lobt-=dt; if(!o.schlaf){ Object.assign(o,{froh:1, anlegen:Math.max(o.anlegen||0,0.5), geniesst:lobt>0.5?1:o.geniesst}); if(duDa()&&HUND.geh<0.1&&!o.kauen&&!o.trinken) o.blick=schau(0.6); } }
     melde(); stimme?.hoer(o,dt,duDa()); const unten=untergrund(); zeige(); bewege(dt,{...o,...unten,tempo:HUND.geh/GR,drehung:HUND.geh>0.1||o.zwang?drehV:0}); stimme?.tritt(bewege.tritte,HUND.geh,boden()); }
   const boden=()=>HUND.platz||hoehe(HUND.x,HUND.z)>0?'weich':HUND.ort==='kueche'||HUND.ort==='bad'?'fliese':'holz';      // worauf er gerade läuft, für die Schritte
   /* Nisi hat den Napf gefüllt. Ist er nicht satt, lässt er alles stehen und kommt, auch aus anderen Zimmern. Gibt zurück, ob er kommt */
   const napfVoll=art=>{ if(art==='fressen') gerufen=true; if(traum.an||(art==='fressen'&&schlecht())) return false; if((art==='fressen'?lust.hunger:lust.durst)<0.25||['streicheln','baden','buersten','trainieren',art].includes(name)) return name===art; mach(art,true); return true; };
   const weck=()=>{ if(!traum.an) return; traum.aus(true); mach('wach'); };
   const platz=r=>{ if(duDa()&&!['platz','streicheln','genug','nascht','buersten','trainieren'].includes(kommt||name)&&!(name==='baden'&&HUND.platz)) mach('platz',r); };
-  return {schritt, druck, mach, kunst, freut, weck, weiche, platz, napfVoll, pause, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get will(){ return kommt||name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};
+  /* Kurz drübergewischt (Nisi, 30.12.): er freut sich und macht einfach weiter. Zählt höchstens einmal in der Minute und nur ganz wenig (BINDUNG.lob).
+     Schläft er oder ist ihm schlecht, passiert nichts */
+  let lobt=0, gezaehlt=-60;
+  function lob(){ if(traum.an||o.schlaf||schlecht()) return false; lobt=1.6; if(uhr-gezaehlt>=60){ gezaehlt=uhr; freut(0.01,'lob',0.0005); } return true; }
+
+  return {schritt, druck, mach, kunst, freut, lob, weck, weiche, platz, napfVoll, pause, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get will(){ return kommt||name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};
 }

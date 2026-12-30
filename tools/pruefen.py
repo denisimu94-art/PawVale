@@ -487,6 +487,30 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
     await js('()=>{const s=__spiel,m=s.moebel,q=m.alle.sofa; q.lage={...q.d.start}; m.setze(q); m.ordne(s.zimmerAlle.wohnen); s.betrete("wohnen"); s.ich.x=0.2; s.ich.z=0.5; Object.assign(s.HUND,{x:1,z:-1,platz:null,y:0.022}); s.hunde.mach("umschauen")}'); await lauf(30)
     # Abneigungen überstehen den Neustart
     await zonen(['tail','belly']); await js('()=>__spiel.merke()'); ok(await js('JSON.parse(localStorage.pawvale_hunde).liste[0].petDislikeZones.join()')=='tail,belly', 'Abneigungen werden nicht gespeichert')
+    # kurz drüberwischen, ohne Ego-Ansicht (Nisi, 30.12.): er freut sich, sie läuft und dreht dabei nicht, und es zählt nur ganz wenig
+    am_hund=lambda: js('()=>{const s=__spiel; s.szene.updateMatrixWorld(); __kam.updateMatrixWorld(); const p=new __THREE.Vector3(s.HUND.x,0.3,s.HUND.z).project(__kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]}')
+    stand=lambda: js('()=>{const s=__spiel; return [s.ich.x,s.ich.z,s.sicht.w,s.stand.hund.heute.bindung.lob||0,s.sicht.h]}')
+    async def drueber():
+        x,y=await am_hund(); await finger('touchStart',(x-28,y))
+        for d in (-10,10,28): await finger('touchMove',(x+d,y))
+        await finger('touchEnd'); await lauf(6)
+    async def neben_ihr(): await js('()=>__spiel.nahAn(false)'); await stell('wohnen',(-0.4,0.9),(0.5,0.7)); await lauf(60)
+    await js('()=>{__spiel.stand.hund.heute={tag:"",bindung:{}}}'); await neben_ihr(); a=await stand(); await drueber(); b=await stand()
+    ok(abs(b[3]-0.0005)<1e-9, f'Wischen über ihn zählt nicht: {a} {b}'); ok(abs(b[0]-a[0])+abs(b[1]-a[1])<1e-6 and abs(b[2]-a[2])<1e-6 and not await pg.is_visible('#hundmenu'), f'beim Loben läuft oder dreht sie: {a} {b}')
+    await drueber(); ok((await stand())[3]==b[3], 'Loben zählt sofort noch einmal')
+    for i in range(5):
+        await lauf(60*62); await neben_ihr(); await drueber()
+    ok(abs((await stand())[3]-0.002)<1e-9, f'Loben hat keine Tagesgrenze: {(await stand())[3]}')
+    # weit weg zählt es nicht; wer auf ihm ansetzt und weiterzieht, läuft oder dreht ganz normal
+    await js('()=>{__spiel.stand.hund.heute={tag:"",bindung:{}}}'); await lauf(60*62); await stell('wohnen',(-1.4,1.4),(1.6,-1.0)); await lauf(30); await drueber(); ok((await stand())[3]==0, 'Loben geht quer durchs Zimmer')
+    await neben_ihr(); a=await stand(); x,y=await am_hund(); await finger('touchStart',(x,y)); await pg.wait_for_timeout(350)
+    for d in (60,120,180,240): await finger('touchMove',(x,y+d))
+    await lauf(40); await finger('touchEnd'); b=await stand(); ok(b[3]==0 and abs(b[0]-a[0])+abs(b[1]-a[1])+abs(b[4]-a[4])>0.05, f'Ziehen über ihn hinaus steuert nicht: {a} {b}')
+    # mit Spielzeug in der Hand bleibt der Wisch nach oben ein Wurf
+    await neben_ihr(); await js('()=>{const S=__spiel.spielzeug; S.nimm(S.D.ball)}'); await lauf(20); x,y=await am_hund(); await finger('touchStart',(x,y))
+    for d in (-30,-70,-120): await finger('touchMove',(x,y+d))
+    await finger('touchEnd'); await lauf(10); ok(not await js('!!__spiel.spielzeug.hand') and (await stand())[3]==0, 'Werfen über ihn weg geht nicht mehr')
+    await js('()=>{const S=__spiel.spielzeug; for(const t of Object.values(S.D)) if(t.wo==="raum"){ S.nimm(t); S.leg(__spiel.zimmerAlle.wohnen.punkt(-1.5,2.2,4)); }}')
     return info, fehler
 
 # So viel frisst er an einem normalen Tag: dreimal 20 Minuten spielen (8, 14, 20 Uhr), sonst ist die App zu. Gefüttert wird, sobald er ungefähr hungrig ist.

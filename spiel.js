@@ -172,15 +172,22 @@ const joy = {x:0, y:0}, tasten = {}, finger = new Map(), STICK=48, SCHWELLE=10; 
 const cv = rd.domElement, strahl = new THREE.Raycaster(), box = new THREE.Box3(), ball = new THREE.Sphere(), V = new THREE.Vector3();
 const los = () => { paar=null; for(const f of finger.values()){ f.rolle='tot'; f.tipp=false; } joy.x=joy.y=0; };
 const zoom = k => { sicht.d = THREE.MathUtils.clamp(sicht.d*k, nah?1.1:2.6, 11); };
+/* Kurz über ihn wischen, ohne Ego-Ansicht (Nisi, 30.12.): geht, wenn er bei dir ist. So ein Finger läuft und dreht nicht. Wer doch loslaufen will und zufällig
+   auf ihm ansetzt, zieht über ihn hinaus: nach LOBWART Millisekunden gilt der Finger dann ganz normal */
+const LOBWART=300, LOBNAH=2.2;      // Millisekunden · Meter
+const aufHund = (x,y) => { strahl.setFromCamera(new THREE.Vector2(x/innerWidth*2-1, 1-y/innerHeight*2), kamera); return amHund(); };
+const lobbar = () => !!hunde && !nah && !wett?.laeuft && !schlaeft(meinHund) && HUND.ort===ort && Math.hypot(HUND.x-ich.x,HUND.z-ich.z)<LOBNAH;
+function lobe(f){ f.gelobt=true; if(!hunde.lob()) return; welpe.K.kopf.getWorldPosition(V); for(let i=0;i<3;i++) streichel.herzen.neu(V,true,0.09); }
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if(pinsel.an) return pinsel.runter(e); if(ego()) return ego().runter(e);
   const x=e.clientX, y=e.clientY, t=performance.now(), halb = x<innerWidth/2 && !nah ? 'lauf' : 'dreh', a=[...finger.values()].find(f=>f.rolle!=='tot');
   const f={x, y, x0:x, y0:y, t, halb, rolle:halb, tipp:true, mitten:!nah&&t-gespielt<400, menue:!menue.hidden, napf:napfWahl.offen, radio:radioWahl.offen, sw:sicht.w, sh:sicht.h}; menuesZu();
   if([...finger.values()].filter(f=>f.rolle!=='tot').length>1) f.rolle='tot';
-  else if(a){     // zwei Finger: das kann Zwicken werden oder Laufen und Umschauen, das zeigt erst die Bewegung (entscheide)
+  else if(a){ a.hund=false;     // zwei Finger: das kann Zwicken werden oder Laufen und Umschauen, das zeigt erst die Bewegung (entscheide)
     const kurz=t-a.t, gleich=a.halb===halb; if(a.rolle==='rest') zwickt(a,f);      // ein Finger blieb nach dem Zoomen liegen: gleich weiter
     else if(kurz<350 || a.tipp || (gleich&&halb==='dreh')){ paar={a, f, ax:a.x, ay:a.y, fx:x, fy:y, t, still:a.tipp, anker:a.tipp&&!a.mitten&&(kurz<250||(gleich&&halb==='dreh')), spielt:false}; f.rolle='offen'; a.tipp=f.tipp=false; if(paar.still) joy.x=joy.y=0; }
     else if(gleich) f.rolle='tot'; }
-  finger.set(e.pointerId,f); if(spielzeug.hand) setTimeout(()=>{ if(finger.get(e.pointerId)===f && f.rolle==='lauf' && !f.tipp) stock(f); }, WARTEN+10); });
+  if(!a && f.rolle!=='tot' && lobbar() && aufHund(x,y)) Object.assign(f,{hund:true, auf:true, weg:0});
+  finger.set(e.pointerId,f); if(spielzeug.hand) setTimeout(()=>{ if(finger.get(e.pointerId)===f && f.rolle==='lauf' && !f.tipp && !f.hund) stock(f); }, WARTEN+10); });
 /* Zoomen ohne Knöpfe (Nisi, 29.12.: nicht aus Versehen, aber auch nicht zu schwer): Bewegen sich zwei Finger auf ihrer Linie zueinander oder auseinander, ist es Zwicken, egal wie schief. Ein Finger darf dabei ruhen, wenn beide kurz nacheinander kamen (anker).
    Sah es zuerst nach Spielen aus und wird dann doch ein klares Zwicken, zoomt es ab da (spielt). */
 function zwickt(a,f){ a.rolle=f.rolle='zoom'; a.tipp=f.tipp=false; joy.x=joy.y=0; abstand=0; paar=null; }
@@ -198,6 +205,9 @@ const stock = f => { const wx=f.x-f.x0, wy=f.y-f.y0, l=Math.hypot(wx,wy), k = l<
 cv.addEventListener('pointermove', e => { if(pinsel.an) return pinsel.zieh(e); if(ego()) return ego().zieh(e); const f=finger.get(e.pointerId); if(!f) return; const dx=e.clientX-f.x, dy=e.clientY-f.y; f.x=e.clientX; f.y=e.clientY;
   if(paar){ if(f===paar.a||f===paar.f) entscheide(); if(paar&&!paar.spielt&&(f===paar.f||paar.still)) return; }
   const wx=f.x-f.x0, wy=f.y-f.y0, l=Math.hypot(wx,wy); if(l>SCHWELLE) f.tipp=false;
+  if(f.hund){ if(spielzeug.hand && hoch(wx,wy)) f.hund=false;      // mit Spielzeug in der Hand bleibt der Wisch nach oben ein Wurf
+    else { const war=f.auf; f.auf=aufHund(f.x,f.y); if(war||f.auf) f.weg+=Math.hypot(dx,dy); if(f.weg>=160 && !f.gelobt) lobe(f);      // langes Kraulen: nicht erst beim Loslassen
+      if(f.auf || f.gelobt || performance.now()-f.t<LOBWART) return; f.hund=false; } }
   const vielleicht = spielzeug.hand && performance.now()-f.t<WARTEN && hoch(wx,wy);      // kann noch ein Wurf werden: erst mal nicht laufen oder drehen
   if(f.rolle==='lauf'){ if(!vielleicht) stock(f); }
   else if(f.rolle==='dreh' && !vielleicht){ sicht.w -= dx*0.0065; sicht.h = THREE.MathUtils.clamp(sicht.h+dy*0.005, nah?0.02:0.16, 1.3); }
@@ -205,6 +215,7 @@ cv.addEventListener('pointermove', e => { if(pinsel.an) return pinsel.zieh(e); i
   if(!f.tipp){ if(f.rolle==='lauf'||f.rolle==='dreh') gespielt=performance.now(); } });
 cv.addEventListener('pointerup', e => { const f=finger.get(e.pointerId); if(!f||wechsel||pinsel.an||ego()||wett?.laeuft) return; const dauer=performance.now()-f.t, wx=e.clientX-f.x0, wy=e.clientY-f.y0, l=Math.hypot(wx,wy);
   if(f.tipp){ if(dauer<400) getippt(e.clientX,e.clientY,f.menue,f.napf,f.radio); }
+  else if(f.hund && !(spielzeug.hand && hoch(wx,wy))){ if(f.weg>=40 && !f.gelobt) lobe(f); }
   else if(spielzeug.hand && !nah && (f.rolle==='lauf'||f.rolle==='dreh') && dauer<320 && l>45 && hoch(wx,wy)){ sicht.w=f.sw; sicht.h=f.sh; werfen(wx,wy,l); } });
 for(const n of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(n, e => { if(pinsel.an) pinsel.hoch(e); streichel?.hoch(e); bade?.hoch(e); buerste?.hoch(e); training?.hoch(e); const f=finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(paar&&(f===paar.a||f===paar.f)) keinPaar(f);
   if(f.rolle==='lauf') joy.x=joy.y=0; if(f.rolle==='zoom'){ abstand=0; for(const g of finger.values()) if(g.rolle==='zoom') g.rolle='rest'; } });
