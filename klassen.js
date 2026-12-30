@@ -5,16 +5,16 @@ import {schlaeft, glaenzt, FELL, MAGEN} from './stand.js';
 
 const klemm = (v,a=0,b=1) => Math.max(a, Math.min(b, v)), H = 3.6e6;
 
-/* pflicht: so viele Kommandos je Stufe (leicht, mittel, schwer, Kombo) · halten: Sekunden still sitzen · preis: Platz 1 bis 3 · punkte: so viele braucht der Aufstieg (Platz 1 gibt 3, Platz 2 gibt 2, Platz 3 gibt 1)
+/* pflicht: so viele Kommandos je Stufe (leicht, mittel, schwer, Kombo) · halten: Sekunden still sitzen · preis: Platz 1 bis 3 · Aufstieg: erst nach `WETTKAMPF.siege` ersten Plätzen in der Klasse, Platz 2 und 3 zählen dafür nicht (Nisi, 30.12., für alle Disziplinen)
    gegner: wie gut die anderen im Schnitt sind und wie sehr das schwankt (Note bis 10) */
 export const KLASSEN = [
-  {id:'anfaenger', name:'Anfänger', pflicht:[4,0,0,0], halten:10, preis:[30,15,8],     punkte:3, gegner:[6.4,0.5]},
-  {id:'offen',     name:'Offen',    pflicht:[2,3,0,0], halten:12, preis:[60,30,15],    punkte:9, gegner:[6.95,0.42]},
-  {id:'profi',     name:'Profi',    pflicht:[1,2,2,0], halten:14, preis:[120,60,30],   punkte:16, gegner:[7.45,0.35]},
-  {id:'meister',   name:'Meister',  pflicht:[0,2,2,2], halten:16, preis:[200,100,50],  punkte:28, gegner:[8.05,0.25]},
-  {id:'champion',  name:'Champion', pflicht:[0,1,2,3], halten:18, preis:[350,175,90],  punkte:0, gegner:[8.62,0.15]},
+  {id:'anfaenger', name:'Anfänger', pflicht:[4,0,0,0], halten:10, preis:[30,15,8],     gegner:[6.4,0.5]},
+  {id:'offen',     name:'Offen',    pflicht:[2,3,0,0], halten:12, preis:[60,30,15],    gegner:[6.95,0.42]},
+  {id:'profi',     name:'Profi',    pflicht:[1,2,2,0], halten:14, preis:[120,60,30],   gegner:[7.45,0.35]},
+  {id:'meister',   name:'Meister',  pflicht:[0,2,2,2], halten:16, preis:[200,100,50],  gegner:[8.05,0.25]},
+  {id:'champion',  name:'Champion', pflicht:[0,1,2,3], halten:18, preis:[350,175,90],  gegner:[8.62,0.15]},
 ];
-export const WETTKAMPF = {vorrat:3, dazu:2, stunden:8, geschafft:0.2, kraft:0.15, kuer:30, gegner:5};      // je Disziplin (Nisi, 29.12.): so viele Starts auf Vorrat, alle `stunden` kommen `dazu` auf einmal · geschafft: so viel vom Preisgeld gibt es in Klassen, die er schon geschafft hat
+export const WETTKAMPF = {vorrat:3, dazu:2, stunden:8, geschafft:0.2, kraft:0.15, kuer:30, gegner:5, siege:3};      // je Disziplin (Nisi, 29.12.): so viele Starts auf Vorrat, alle `stunden` kommen `dazu` auf einmal · geschafft: so viel vom Preisgeld gibt es in Klassen, die er schon geschafft hat
 
 /* ---------- Starts: laufen nach der Uhr, auch wenn die App zu ist. `am` ist, seit wann die Stunden bis zum nächsten Schub zählen: ab dem ersten Start vom vollen Vorrat ----------
    Bisher gibt es nur Gehorsam, `hund.wettkampf` ist sein Vorrat. Frisbee und Agility bekommen je einen eigenen */
@@ -29,7 +29,7 @@ export const pruefliste = hund => { const z=hund.zustand; return [['satt',z.hung
 export const vorrat = k => Object.keys(TRICKS).filter(id=>KLASSEN[k].pflicht[TRICKS[id].stufe-1]>0);
 export const fehlt = (hund,k) => vorrat(k).filter(id=>!offen(hund,id)||koennen(hund,id)<=0);
 export const klasse = hund => klemm(hund.klassen.gehorsam?.k??0,0,KLASSEN.length-1);      // höchste, in der er starten darf
-export const punkte = hund => hund.klassen.gehorsam?.p??0;
+export const siege = hund => hund.klassen.gehorsam?.s??0;      // erste Plätze in der höchsten Klasse, so weit ist er zum Aufstieg
 export const istChampion = hund => !!hund.klassen.gehorsam?.champion;
 
 /* Die Pflicht: zufällig gezogen, kein Trick doppelt, solange es genug gibt, die leichten zuerst */
@@ -69,10 +69,10 @@ const normal = w => { let s=0; for(let i=0;i<6;i++) s+=w(); return (s-3)*1.414; 
 export function konkurrenz(k,hund,w=Math.random){ const zuletzt=hund.klassen?.gehorsam?.zuletzt??[], l=NACHBARN.filter(n=>n.name.toLowerCase()!==String(hund.name).toLowerCase()&&n.fell!==hund.farbe&&!zuletzt.includes(n.name)), aus=[], [m,s]=KLASSEN[k].gegner; while(aus.length<WETTKAMPF.gegner){ const rest=l.filter(n=>!aus.some(q=>q.fell===n.fell)); { const L=rest.length?rest:NACHBARN; aus.push({...L[w()*L.length|0], summe:rund(klemm(m+s*normal(w),1,9.95))}); } } return aus; }      // jeder in einer anderen Fellfarbe, sonst sehen zwei auf dem Podest gleich aus
 
 /* ---------- Ergebnis: Rangliste, Preisgeld, Punkte, Aufstieg. Trägt alles beim Hund und im Haushalt ein ---------- */
-export function abrechnen(haus,hund,k,summe,gegner){ const ich={name:hund.name||'Welpe', eigen:true, fell:hund.farbe??'gelb', summe}, liste=[...gegner,ich].sort((a,b)=>b.summe-a.summe||(a.eigen?-1:b.eigen?1:0)), platz=liste.indexOf(ich)+1, g=hund.klassen.gehorsam??={k:0,p:0,champion:false,siege:0,starts:0}, vorher={k:g.k,p:g.p}, alt=k<g.k||(k===KLASSEN.length-1&&g.champion);
+export function abrechnen(haus,hund,k,summe,gegner){ const ich={name:hund.name||'Welpe', eigen:true, fell:hund.farbe??'gelb', summe}, liste=[...gegner,ich].sort((a,b)=>b.summe-a.summe||(a.eigen?-1:b.eigen?1:0)), platz=liste.indexOf(ich)+1, g=hund.klassen.gehorsam??={k:0,s:0,champion:false,siege:0,starts:0}, vorher=g.s, alt=k<g.k||(k===KLASSEN.length-1&&g.champion);
   const voll=KLASSEN[k].preis[platz-1]||0, geld=alt?Math.round(voll*WETTKAMPF.geschafft):voll; haus.muenzen+=geld; g.starts++; if(platz===1){ g.siege++; if(k===KLASSEN.length-1&&g.champion) g.verteidigt=(g.verteidigt||0)+1; } g.zuletzt=[...gegner.map(q=>q.name),...(g.zuletzt??[])].slice(0,FRISCH*WETTKAMPF.gegner);
-  let auf=false, champion=false; if(k===g.k){ if(k===KLASSEN.length-1){ if(platz===1&&!g.champion) champion=g.champion=true; } else { g.p+=[3,2,1][platz-1]||0; if(g.p>=KLASSEN[k].punkte){ g.k++; g.p=0; auf=true; } } }
-  return {liste, platz, geld, alt, auf, champion, k, neu:g.k, punkte:auf?KLASSEN[k].punkte:g.p, vorher:vorher.p}; }
-/* aus einem gespeicherten Stand */
-export function klassenAus(roh){ const g=roh?.gehorsam, z=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0; if(!g||typeof g!=='object') return {...(roh&&typeof roh==='object'&&!Array.isArray(roh)?roh:{}), gehorsam:undefined}; return {...roh, gehorsam:{...g, k:Math.min(KLASSEN.length-1,z(g.k)), p:z(g.p), champion:!!g.champion, siege:z(g.siege), starts:z(g.starts), verteidigt:z(g.verteidigt), zuletzt:(Array.isArray(g.zuletzt)?g.zuletzt:[]).filter(n=>NACHBARN.some(q=>q.name===n)).slice(0,FRISCH*WETTKAMPF.gegner)}}; }
+  let auf=false, champion=false; if(k===g.k){ if(k===KLASSEN.length-1){ if(platz===1&&!g.champion) champion=g.champion=true; } else if(platz===1&&++g.s>=WETTKAMPF.siege){ g.k++; g.s=0; auf=true; } }
+  return {liste, platz, geld, alt, auf, champion, k, neu:g.k, siege:auf?WETTKAMPF.siege:g.s, vorher}; }
+/* aus einem gespeicherten Stand. Bis 30.12. gab es Punkte `p` (3, 2, 1 je Platz): daraus werden die Siege, höchstens so viele, wie er je gewonnen hat. Schon geschaffte Klassen bleiben */
+export function klassenAus(roh){ const g=roh?.gehorsam, z=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0; if(!g||typeof g!=='object') return {...(roh&&typeof roh==='object'&&!Array.isArray(roh)?roh:{}), gehorsam:undefined}; const {p,...rest}=g; return {...roh, gehorsam:{...rest, k:Math.min(KLASSEN.length-1,z(g.k)), s:Math.min(WETTKAMPF.siege-1, z(g.s??Math.min(Math.floor(z(p)/3),z(g.siege)))), champion:!!g.champion, siege:z(g.siege), starts:z(g.starts), verteidigt:z(g.verteidigt), zuletzt:(Array.isArray(g.zuletzt)?g.zuletzt:[]).filter(n=>NACHBARN.some(q=>q.name===n)).slice(0,FRISCH*WETTKAMPF.gegner)}}; }
 export {chance, LERNEN};

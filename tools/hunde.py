@@ -37,7 +37,7 @@ async def hunde(p, textpasst, groessen):
             if k in egal: continue
             if isinstance(a[k],dict) and isinstance(b.get(k),dict): gleich(a[k],b[k],wo+'.'+k)
             else: ok(b.get(k)==a[k] or (isinstance(a[k],float) and isinstance(b.get(k),(int,float)) and abs(a[k]-b[k])<0.002), f'alter Stand, {wo}.{k}: {a[k]} wurde {b.get(k)}')
-    gleich(ALT_HAUS,neu[0],'haushalt',('stand','wo')); gleich(ALT_HUND,h,'hund',('wo','wettkampf')); ok(len(neu[1]['liste'])==1 and neu[1]['aktiv']=='hund1' and h['wettkampf']['starts']==1, f'alter Stand: {len(neu[1]["liste"])} Hunde, Starts {h["wettkampf"]}')
+    gleich(ALT_HAUS,neu[0],'haushalt',('stand','wo','v')); g=ALT_HUND['klassen']['gehorsam']; gleich({**ALT_HUND,'klassen':{'gehorsam':{k:v for k,v in g.items() if k!='p'}}},h,'hund',('wo','wettkampf')); ok(neu[0]['v']==2 and h['klassen']['gehorsam']['s']==1 and 'p' not in h['klassen']['gehorsam'], f'alter Stand: aus 4 Punkten wird nicht 1 Sieg: {h["klassen"]}'); ok(len(neu[1]['liste'])==1 and neu[1]['aktiv']=='hund1' and h['wettkampf']['starts']==1, f'alter Stand: {len(neu[1]["liste"])} Hunde, Starts {h["wettkampf"]}')
     q=await js('()=>{ const s=__spiel; document.getElementById("pfotenknopf").click(); s.tuerMenue.oeffne(); const v=x=>{ const e=document.querySelector(x); return !!e&&e.checkVisibility(); }; const r=[s.rudel.length, v("#pfotenhunde"), v("#tuerkarte .hunde"), v("#wermenu"), document.getElementById("hilfeliste").textContent.includes("Mehrere Hunde")]; s.tuerMenue.zu(); return r; }')
     ok(q==[1,False,False,False,False], f'mit einem Hund sieht man etwas von mehreren: {q}'); ok(not f, f'{f[:3]}'); await br.close()
 

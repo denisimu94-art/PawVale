@@ -24,7 +24,7 @@ export const PFLEGE = {
 };
 /* Spielzeug (Nisis Bild vom 30.12.): jedes kauft man einmal, es liegt dann in der Kiste. Tennisball, Knotentau und Kauknochen hat man immer. Aussehen: spielbau.js.
    mit: so heißt es im Satz „spielt mit …“ · nagt: „nagt an …“ · spass: so viel mehr Laune macht es, wenn er länger nicht damit gespielt hat (`spass()` in stand.js), Abwechslung lohnt sich also · moebel: steht oder liegt in der Wohnung (raum.js)
-   Zusammen kostet alles 1.155 Münzen, das ist etwa ein Drittel von dem, was bis zum Champion hereinkommt */
+   Zusammen kostet alles 1.155 Münzen, das sind gut zwei Fünftel von dem, was bis zum Champion hereinkommt */
 export const SPIELZEUG = {
   ball:        {gruppe:'Bälle und Frisbees', name:'Tennisball',     mit:'dem Tennisball',     text:'Zum Werfen und Jagen',          preis:0,  einmal:true, spass:0},
   wollball:    {gruppe:'Bälle und Frisbees', name:'Wollball',       mit:'dem Wollball',       text:'Gestrickt und ganz weich',      preis:15, einmal:true, spass:0.3},
