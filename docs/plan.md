@@ -131,6 +131,7 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 - **Katalog:** Unter „Deko“ sucht man oben einen Stil aus. Pflanzen, die in zwei Bildern vorkommen, stehen bei beiden.
 - **Nach dem Kauf:** Was es schon gibt (Sofa, Sessel, Tisch, Stehlampe, Teppich, Körbchen), kommt an den Platz vom alten, und was auf dem Tisch stand, zieht mit um. Alles andere sucht sich einen freien Platz im Wohnzimmer. Für einen Kamin rückt ein niedriges Möbel zur Seite. Ist nirgends Platz, liegt es im Lager.
 - **Näpfe und Kiste** sind immer dieselben Stücke mit anderem Aussehen, man wechselt im Katalog. So kann nichts verloren gehen, was darin ist.
+- **Wie lange es dauert** (grob gerechnet): Bis zum Champion (Tag 20) kommen etwa 2.800 Münzen herein, danach 70 je Sieg, bei zweimal am Tag also rund 250 am Tag. Alles im Shop zu kaufen dauert damit etwa zwei Monate.
 - **Entschieden, ohne zu fragen:** Namen, Texte, Preise. Hängelampen und Pflanzenampel hängen an einem Arm an der Wand, weil das Haus im Spiel keine Decke hat.
 - **Offen:** Landhaus (braucht ein Bild), Vorhänge, Wände, Böden, Decken (Nisi, 30.12.: erstmal nicht), zweites Pokalregal, Kaminknistern (braucht einen Ton).
 
