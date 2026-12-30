@@ -97,6 +97,8 @@ export const beruhigt = hund => { hund.uebelBis=0; if(hund.zustand.magen>MAGEN.d
 
 /* ---------- Tiefschlaf in echter Zeit (Nisi, 28.12.: 10 bis 15 Minuten): je erschöpfter, desto länger. Gerechnet wird nach der Uhr, darum läuft er auch weiter, wenn die App zu ist ---------- */
 const MIN=60000;
+/* Nickerchen (T.schlafen; Nisi, 30.12.): Auch da steigt die Energie, je bequemer er liegt, desto schneller. Die Zahl sind Minuten Schlaf von leer bis voll. Der Tiefschlaf (10 bis 15) bleibt vorn */
+export const NICKERCHEN = {koerbchen:18, sofa:27, bett:27, teppich:40, sonne:40};
 export const SCHLAF = {kurz:10, lang:15, muede:0.45, erschoepft:0.1, wach:4};      // Minuten · unter `muede` schläft er im Körbchen richtig, unter `erschoepft` geht er von selbst · wach: so lange bleibt er nach dem Wecken mindestens auf
 export const schlaeft = hund => hund.schlaf.bis>0;
 export function schlafEin(hund){ const e=hund.zustand.energie, t=Date.now(); hund.schlaf={seit:t, bis:t+(SCHLAF.kurz+(SCHLAF.lang-SCHLAF.kurz)*klemm(1-e/SCHLAF.muede))*MIN, von:e, wach:0}; }

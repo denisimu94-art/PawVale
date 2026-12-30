@@ -37,6 +37,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 
 ## Spielidee (Nisi, 24.12.)
 - Man kauft sich einen Hund (viele Rassen, verschiedene Stats).
+- Jeder Hund bekommt Persönlichkeit, Lieblingsplätze und -spielzeuge (Nisi, 30.12.; später).
 - **Bis zu 3 Hunde** in der Wohnung, später (Nisi, 30.12.): Menüs dafür anpassen, jeder neue fängt bei Training und Bindung bei null an (`docs/plan.md`).
 - Kümmern: Wasser, Futter, Baden, Bürsten, Kuscheln, Spielen.
 - Trainieren: Hindernisparcours, Tricks. Dann Wettkämpfe, die Geld bringen.

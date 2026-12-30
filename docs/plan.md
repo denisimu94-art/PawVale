@@ -61,6 +61,11 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - **Jeder neue Hund fängt von vorn an:** Tricks, Bindung, Klassen, Abneigungen. Im Spielstand steht das schon je Hund; der Code drumherum kennt bisher nur einen (`meinHund`, `HUND`, `welpe`).
 - Noch offen: Gelten die Wettkampf-Starts je Hund oder für alle zusammen? Je Hund wären es dreimal so viele Münzen.
 
+## Persönlichkeit und Lieblinge (Nisi, 30.12.; für einen späteren Schritt)
+- Jeder Hund soll **Lieblingsplätze** und **Lieblingsspielzeuge** haben.
+- Und eine eigene **Persönlichkeit**.
+- Noch nicht ausgedacht: wie man das merkt und was davon die Werte ändert. Je Hund speichern, wie die Abneigungen beim Streicheln.
+
 ## Tierheim: welche Hunde da sind (Nisi, 29.12., gehört zu Paket 9)
 - Es sind immer **5 Hunde** da, und **alle 12 Stunden kommen neue** (um 0 und um 12 Uhr). Ausgewürfelt nach Datum und Tageshälfte (`tag()` in `stand.js`, der Platz dafür ist `rotation.tierheim`), neu laden würfelt nicht neu.
 - **Die Farbe sucht man sich nicht aus:** Sie kommt zufällig, man nimmt einen von den fünf, die gerade da sind. Die acht Labrador-Farben gibt es schon (`felle.js`), auch für den eigenen Hund: Das Tierheim muss nur `farbe` beim neuen Hund setzen.

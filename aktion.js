@@ -2,7 +2,7 @@
 // Er sucht sich selbst aus, was er tut, und wechselt dafür auch die Zimmer.
 import * as THREE from 'three';
 import {kunststuecke} from './kunst.js';
-import {MAGEN} from './stand.js';
+import {MAGEN, NICKERCHEN} from './stand.js';
 
 const misch=(a,b,t)=>a+(b-a)*t, winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), zufall = (a,b) => a+Math.random()*(b-a), eins = l => l[Math.random()*l.length|0];
 export const R = 0.24, GR = 1.5;                      // Platzbedarf und Größe des Welpen
@@ -21,7 +21,8 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   const klemm=v=>Math.max(0,Math.min(1,v)), lust={spiel:0.6, naehe:0.7, nick:0.2,      // nick: Lust auf ein Nickerchen, hat mit der echten Müdigkeit wenig zu tun
     get durst(){ return Z_.durst; }, set durst(v){ Z_.durst=klemm(v); }, get hunger(){ return Z_.hunger; }, set hunger(v){ Z_.hunger=klemm(v); },
     get muede(){ return 1-Z_.energie; }, set muede(v){ Z_.energie=1-klemm(v); } };
-  const tobt=(v,echt=v*0.25)=>{ lust.nick=Math.min(1,lust.nick+v); if(!traum.an) lust.muede+=echt*napfe.fit; }, doest=v=>{ lust.nick=Math.max(0,lust.nick-v); if(Z_.energie<0.5) lust.muede-=v*0.02; };      // Toben kostet echte Energie. Dösen gibt nur ganz wenig zurück, und nie über die Hälfte: richtig fit macht nur Tiefschlaf (T.tief)
+  const WACH=1/4500;      // so viel Energie kostet Wachsein je Sekunde
+  const tobt=(v,echt=v*0.25)=>{ lust.nick=Math.min(1,lust.nick+v); if(!traum.an) lust.muede+=echt*napfe.fit; }, doest=v=>{ lust.nick=Math.max(0,lust.nick-v); if(Z_.energie<0.5) lust.muede-=v*0.02; };      // Toben kostet echte Energie. Ruhen und Kuscheln geben nur ganz wenig zurück, nie über die Hälfte. Schlafen füllt richtig: Nickerchen je nach Platz (NICKERCHEN), am schnellsten der Tiefschlaf (T.tief)
   const freut=(laune,was,wert)=>{ Z_.laune=klemm(Z_.laune+laune*(laune>0?zaeh(Z_):Math.min(1,1.3-Z_.laune))); return was?binde(was,wert):0; };      // was: zählt für die Bindung (Grenzen je Tag in stand.js); gute Laune wird immer zäher besser
   const inNot=()=>lust.durst>0.9||lust.hunger>0.9, zumNapf=()=>inNot()||(gerufen&&napfe.voll&&lust.hunger>=0.25&&Z_.magen<1), insBett=()=>traum.an||(Z_.energie<0.1&&!traum.wach), schlecht=()=>Z_.magen>=1;      // inNot: dann zählt nur noch der Napf · zumNapf: auch, wenn Nisi ihm gerade etwas hingestellt hat
   const SCHLAF=['koerbchen','sofa','bett','teppich','sonne'];
@@ -86,7 +87,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     flitzen:{text:'flitzt durchs Zimmer', *f(){ tobt(0.08); freut(0.04); if(Math.random()<0.4) bell(1); yield* warte(0.55,()=>{ o={haltung:'bogen',froh:1,schnell:1}; }); const h=raum(); for(let i=0;i<5;i++){ let p=null; for(let k=0;k<24&&!p;k++){ const x=zufall(-h.B+0.6,h.B-0.6), z=zufall(-h.T+0.6,h.T-0.6); if(!zu(HUND.ort,x,z,R+0.05)&&Math.hypot(x-HUND.x,z-HUND.z)>1.5) p={x,z}; } if(p) yield* laufe(p,3.3,0.35,()=>{ o={froh:1,maul:0.5}; }); } hechel=6; yield* warte(2.5,()=>{ o={froh:1,hecheln:1,blick:duDa()?schau():[0,0]}; }); }},
     schlafen:{text:'schläft', *f(art){ const sei=Math.random()<0.5?1:-1, alle=raum().plaetze.filter(p=>SCHLAF.includes(p.art)&&offen(p)), P=art?alle.find(p=>p.id===art)??alle.find(p=>p.art===art):eins(alle); if(!P) return; T.schlafen.text='sucht sich ein Plätzchen'; yield* hinlegen(P);
         const dorthin=P.wo??{koerbchen:'im Körbchen',sofa:'auf dem Sofa',bett:'auf dem Bett',teppich:'auf dem Teppich',sonne:'in der Sonne'}[P.art];
-        T.schlafen.text='liegt '+dorthin; yield* warte(zufall(3,6),u=>{ o={haltung:'liegt',froh:0.25,muede:Math.min(1,u/3),blick:duDa()?schau(0.35):[Math.sin(u)*0.4,0]}; }); yield* warte(1.4,u=>{ o={haltung:'liegt',gaehnen:u<1.1?1:0}; }); T.schlafen.text='schläft '+dorthin; yield* warte(zufall(24,48),()=>{ doest(dt/26); o={haltung:'schlaeft',schlaf:true,seite:P.seite||sei,sinkt:P.auf?P.auf.y-HUND.y:0}; if(P.auf) HUND.y+=(P.auf.y-0.026-HUND.y)*Math.min(1,dt*1.6); }); yield* warte(1.0,()=>{ o={haltung:'liegt',muede:0.8}; if(P.auf) HUND.y+=(P.auf.y-HUND.y)*Math.min(1,dt*5); }); if(HUND.platz) yield* runter(); yield* T.strecken.f(); lust.spiel=Math.min(1,lust.spiel+0.3); freut(0.05); }},
+        T.schlafen.text='liegt '+dorthin; yield* warte(zufall(3,6),u=>{ o={haltung:'liegt',froh:0.25,muede:Math.min(1,u/3),blick:duDa()?schau(0.35):[Math.sin(u)*0.4,0]}; }); yield* warte(1.4,u=>{ o={haltung:'liegt',gaehnen:u<1.1?1:0}; }); T.schlafen.text='schläft '+dorthin; yield* warte(zufall(24,48)+160*Math.max(0,0.75-Z_.energie),()=>{ lust.nick=Math.max(0,lust.nick-dt/26); Z_.energie=klemm(Z_.energie+dt*(1/(NICKERCHEN[P.art]*60)+WACH*napfe.fit)); o={haltung:'schlaeft',schlaf:true,seite:P.seite||sei,sinkt:P.auf?P.auf.y-HUND.y:0}; if(P.auf) HUND.y+=(P.auf.y-0.026-HUND.y)*Math.min(1,dt*1.6); }); yield* warte(1.0,()=>{ o={haltung:'liegt',muede:0.8}; if(P.auf) HUND.y+=(P.auf.y-HUND.y)*Math.min(1,dt*5); }); if(HUND.platz) yield* runter(); yield* T.strecken.f(); lust.spiel=Math.min(1,lust.spiel+0.3); freut(0.05); }},
     /* Tiefschlaf in echter Zeit (traum: stand.js). Er läuft nach der Uhr, hier liegt er nur so lange. sofort: die App ging auf und er schläft schon */
     tief:{text:'geht schlafen', *f(id,sofort){ const t=T.tief; t.text='geht schlafen'; let P=sofort?raum().plaetze.find(p=>p.id===id&&p.auf&&offen(p)):null; const sei=Math.random()<0.5?1:-1, matt=()=>{ o={muede:0.8}; };
         if(P){ HUND.platz=P; HUND.will=P.id; Object.assign(HUND,{x:P.auf.x,z:P.auf.z,y:P.auf.y-0.026,w:P.w}); bewege.sofort({haltung:'schlaeft',schlaf:true,seite:P.seite||sei,sinkt:0.026}); }
@@ -245,7 +246,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     da_=du?1:Math.max(0,Math.min(1,da_+(sieht?dt:-dt)*3)); tor.uDa.value=da_; hund.visible=da_>0; if(hund.parent!==h.haus) h.haus.add(hund);
     if(t){ tor.uTorA.value.set(t.x+t.n[0]*TIEF,0,t.z+t.n[1]*TIEF,0.55); tor.uTorN.value.set(t.n[0],0,t.n[1],2.2); } else tor.uTorN.value.w=0; }
   function schritt(d){ dt=d; uhr+=d; if(dt<=0){ return; } HUND.geh=0; o={};
-    zehre(dt); lust.nick=Math.min(1,lust.nick+dt/240); if(!traum.an) lust.muede+=dt/4500*napfe.fit; lust.spiel=Math.min(1,lust.spiel+dt/80); lust.naehe=Math.min(1,lust.naehe+dt/100); hechel=Math.max(0,hechel-dt);
+    zehre(dt); lust.nick=Math.min(1,lust.nick+dt/240); if(!traum.an) lust.muede+=dt*WACH*napfe.fit; lust.spiel=Math.min(1,lust.spiel+dt/80); lust.naehe=Math.min(1,lust.naehe+dt/100); hechel=Math.max(0,hechel-dt);
     Z_.laune=klemm(Z_.laune+(Z_.hunger>0.85||Z_.durst>0.85||Z_.energie<0.15 ? -dt/1800 : (launeZiel(Z_)-Z_.laune)*dt/launeDauer(Z_)));
     if(spielzeug.hand&&duDa()&&!['erwartung','bringen','trainieren','streicheln','kuscheln','genug','fressen','trinken','platz','nascht','uebel','wach','baden','buersten'].includes(kommt||name)&&!zumNapf()&&!insBett()&&!schlecht()&&!(HUND.platz&&name==='schlafen')&&dAbstand()<4.5) mach('erwartung');
     const S=duDa()&&!spielzeug.hand&&kuschelBei(); if(S&&HUND.platz?.id!==S.id&&FREI.includes(kommt||name)&&Math.random()<traut(Z_.bindung)*dt&&!zumNapf()&&!insBett()&&!schlecht()&&!traum.an) mach('kuscheln',kuschelBei);

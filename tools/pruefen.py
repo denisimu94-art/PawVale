@@ -686,9 +686,16 @@ async def leckerli(pg):      # Leckerli geben, Übelkeit, Wegwischen, Nickerchen
         const L=new T.Line3(V().set(0,0,0).applyMatrix4(mopp.matrixWorld),V().set(0,1,0).applyMatrix4(mopp.matrixWorld)); for(const S of ['L','R']){ const q=F.K['hand'+S].localToWorld(V().set(S==='R'?-8:8,-52,0)); weg=Math.max(weg,q.distanceTo(L.closestPointToPoint(q,true,V()))); } }
       s.wisch.ab(); s.stand.haus.fleck=null; return [tief,weg,R.length,A.length]}"""); info['Ärmel im Hoodie']=f'{r[0]*100:.1f} %'; ok(r[0]<0.02 and r[1]<0.02 and r[2]>200 and r[3]>100, f'Arme stecken beim Wischen im Körper oder Hände neben dem Stiel: {r}')
 
-    # Nickerchen: bleiben, bringen aber fast nichts, und nie über die Hälfte
-    for e,mehr in ((0.3,True),(0.7,False)):
-        await setz({**GUT,'energie':e}); await stell('wohnen', (0.5,1.2), 'wohnen', (-0.5,-0.5)); await js('()=>__spiel.hunde.mach("schlafen","koerbchen")'); await bis('__spiel.hunde.text.startsWith("schläft")',20); a=(await zust())['energie']; ok(not await js('__spiel.traum.an'), 'Nickerchen zählt als Tiefschlaf'); await bis('__spiel.hunde.name!=="schlafen"',70); b=(await zust())['energie']; ok((-0.035<b-a<0.03) and (b>a-0.006)==mehr, f'Nickerchen gibt falsch Energie: {a:.3f} {b:.3f}')
+    # Nickerchen: Energie steigt, je bequemer er liegt, desto schneller (Körbchen > Sofa, Bett > Teppich, Sonne), auch über die Hälfte
+    tempo={}
+    for raum,platz,art,hund in (('wohnen','koerbchen','koerbchen',(-0.5,-0.5)),('wohnen','sofa','sofa',(0.0,-1.0)),('schlaf','bett','bett',(1.0,0.9)),('wohnen','teppich','teppich',(-0.5,-0.5))):
+        await setz({**GUT,'energie':0.6}); await stell(raum, (1.8,1.4) if raum=='schlaf' else (0.5,1.2), raum, hund); await js('p=>__spiel.hunde.mach("schlafen",p)', platz)
+        ok(await bis('__spiel.hunde.text.startsWith("schläft")',30), f'schläft nicht ein: {platz}'); ok(await js('__spiel.HUND.platz?.art??(__spiel.hunde.text.includes("Teppich")?"teppich":"")')==art, f'liegt falsch: {platz} {await js("__spiel.hunde.text")}'); ok(not await js('__spiel.traum.an'), 'Nickerchen zählt als Tiefschlaf')
+        a=(await zust())['energie']; await lauf(60*20); b=(await zust())['energie']; tempo[art]=20/60/(b-a) if b>a else 1e9; await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(60)
+    info['Nickerchen: Minuten von leer bis voll']={k:round(v,1) for k,v in tempo.items()}
+    for art,soll in (('koerbchen',18),('sofa',27),('bett',27),('teppich',40)): ok(abs(tempo.get(art,0)-soll)<soll*0.08, f'Nickerchen {art}: {tempo.get(art,0):.1f} Minuten statt {soll}')
+    # wer müde ist, schläft länger; danach steht er wieder auf
+    await setz({**GUT,'energie':0.2}); await stell('wohnen', (0.5,1.2), 'wohnen', (-0.5,-0.5)); await js('()=>__spiel.hunde.mach("schlafen","teppich")'); await bis('__spiel.hunde.text.startsWith("schläft")',30); await lauf(60*75); ok(await js('__spiel.hunde.text.startsWith("schläft")'), 'müde schläft er nur kurz'); ok(await bis('__spiel.hunde.name!=="schlafen"',150), 'Nickerchen hört nicht auf'); b=(await zust())['energie']; ok(0.23<b<0.32, f'müdes Nickerchen auf dem Teppich: 0.20 -> {b:.3f}')
     # Körbchen antippen: nur wenn er müde ist, schläft er richtig
     for e,soll in ((0.7,'schlafen'),(0.3,'tief')):
         await setz({**GUT,'energie':e}); await stell('wohnen', (-1.7,0.4), 'wohnen', (1.6,-1.5), sicht={'w':0.8,'h':0.9,'d':6.5}); await tipp(-3.62,0.15,-0.36); await lauf(30); ok(await js('__spiel.hunde.name')==soll, f'Körbchen antippen bei Energie {e}: {await js("__spiel.hunde.name")}')

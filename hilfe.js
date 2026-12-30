@@ -43,7 +43,7 @@ const THEMEN = [
     ['Tiefschlaf','Dauert 10 bis 15 Minuten. Du kannst ihn antippen und wecken, aber das findet er nicht so toll.']]],
   [()=>bild(HERZ), 'Wie geht es ihm?', [
     ['Balken im Pfoten-Menü','Je voller, desto besser. Ist einer orange, solltest du dich kümmern.'],
-    ['Energie','Sinkt beim Spielen und Trainieren, im Schlaf wird sie wieder voll. Ist das Spiel zu, ruht er sich aus: Nach spätestens 2 Stunden ist sie voll.'],
+    ['Energie','Sinkt beim Spielen und Trainieren und steigt, wenn er schläft: im Körbchen am schnellsten, auf Sofa oder Bett langsamer, auf dem Teppich am langsamsten. Ist das Spiel zu, ruht er sich aus: Nach spätestens 2 Stunden ist sie voll.'],
     ['Laune','Steigt, wenn ihr etwas zusammen macht. Hungrig, durstig oder schmutzig hat er schlechte Laune.'],
     ['Bindung','Wächst langsam über viele Tage, durch alles, was ihr zusammen macht. Sie hilft euch auch im Wettkampf.'],
     ['In Echtzeit, wenn das Spiel zu ist','<ul><li>Pause beim Tricklernen: etwa 3½ Stunden</li><li>Streichel-Pause nach zweimal: 3 Stunden</li><li>Neue Starts im Wettkampf: alle 8 Stunden zwei</li><li>Schlaf: 10 bis 15 Minuten</li><li>Übelkeit: höchstens 10 Minuten</li><li>Leckerli verdauen</li></ul>'],
