@@ -160,4 +160,5 @@ Dateien: `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.
 - Vor `hundTipp()` das Spielzeug wegräumen: Liegt etwas vor ihm, trifft der Finger das statt ihn (so war es beim Tau, 29.12.).
 - Meckert ein Test nur manchmal: nicht einfach lockern, sondern die Stelle oft wiederholen und den Zustand mitschreiben, bis die Ursache klar ist.
 - Hängt ein Lauf (Browser bei 100 % CPU), steckt eine Endlosschleife im Spiel, nicht im Test: in einer Kopie Wächter einbauen, die nach 400 Runden im selben Bild einen Fehler mit Zustand werfen, und lange laufen lassen.
+- **Neues Menü oder neuer Text:** in `passt()` eine Zeile mit `schau('Name')` ergänzen. Der Test öffnet alles auf 320 bis 852 px Breite, mit langem Hundenamen und vielen Münzen, und meldet Text, der hinausragt, abgeschnitten, halb verdeckt oder übereinander ist.
 - Mit `window.__ohneBild=1` rechnet `__spiel.bildschritt(dt)`, ohne zu zeichnen: So lassen sich zehn Minuten Spielzeit in Sekunden durchspielen.
