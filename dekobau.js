@@ -19,7 +19,7 @@ export const matte=(name,bau,w,d,mehr={})=>da(name,bau,{statt:'teppich', teppich
 export const nest=(name,bau,koerper,hoch,{y=0.148,x=0.03,z=0,vor=[0.10,1.0],w=1.30-Q,box}={})=>boden(name,bau,koerper,hoch,{plaetze:[{art:'koerbchen', vor, auf:[x,y,z], w, seite:1}], statt:'koerbchen', tipp:[{art:'koerbchen', box:box??[-0.7,0,-0.6,0.7,hoch,0.6]}]});
 /* Sessel: Sitzhöhe 0,505 und Vorderkante z 0,47 wie beim Sofa */
 /* tief: so weit rutscht sie nach hinten */
-export const sessel=(name,bau,koerper,hoch,b=0.55,tief=0)=>boden(name,bau,koerper,hoch,{statt:'sessel', tipp:[{art:'sessel', box:[-b,0,-0.5,b,hoch,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(steh=>({steh, pose:{x:0,z:0.33-tief,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]});
+export const sessel=(name,bau,koerper,hoch,b=0.55,tief=0)=>boden(name,bau,koerper,hoch,{statt:'sessel', tipp:[{art:'sessel', box:[-b,0,-0.5,b,hoch,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(([x,z])=>({steh:[x,z-tief*0.7], pose:{x:0,z:0.33-tief,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]});
 
 /* ---------- Formen ---------- */
 /* Rundstab von a nach b */

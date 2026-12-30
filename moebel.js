@@ -28,7 +28,7 @@ const RI=0.26, G=0.1;                 // so viel Platz brauchen Mädchen und Hun
 const dreh=(l,a,b)=>{ const c=Math.cos(l.w), s=Math.sin(l.w); return {x:l.x+a*c+b*s, z:l.z-a*s+b*c}; };
 const form=(l,k)=>k.length===3 ? {...dreh(l,k[0],k[1]), r:k[2]} : {...dreh(l,k[0],k[1]), hx:k[2]/2, hz:k[3]/2, c:Math.cos(l.w), s:Math.sin(l.w)};
 const weite=f=>f.r!==undefined ? [f.r,f.r] : [Math.abs(f.c)*f.hx+Math.abs(f.s)*f.hz, Math.abs(f.s)*f.hx+Math.abs(f.c)*f.hz];
-const abstand=(f,x,z)=>{ const dx=x-f.x, dz=z-f.z; if(f.r!==undefined) return Math.hypot(dx,dz)-f.r; const a=Math.abs(dx*f.c-dz*f.s)-f.hx, b=Math.abs(dx*f.s+dz*f.c)-f.hz; return a>0||b>0 ? Math.hypot(Math.max(a,0),Math.max(b,0)) : Math.max(a,b); };
+export const abstand=(f,x,z)=>{ const dx=x-f.x, dz=z-f.z; if(f.r!==undefined) return Math.hypot(dx,dz)-f.r; const a=Math.abs(dx*f.c-dz*f.s)-f.hx, b=Math.abs(dx*f.s+dz*f.c)-f.hz; return a>0||b>0 ? Math.hypot(Math.max(a,0),Math.max(b,0)) : Math.max(a,b); };
 export function trifft(a,b,luft=0.015){       // überschneiden sich zwei Formen? Bis zu `luft` dürfen sie sich berühren
   if(a.r!==undefined) return abstand(b,a.x,a.z)<a.r-luft; if(b.r!==undefined) return abstand(a,b.x,b.z)<b.r-luft;
   const dx=b.x-a.x, dz=b.z-a.z; for(const [x,z] of [[a.c,-a.s],[a.s,a.c],[b.c,-b.s],[b.s,b.c]]){ const r=q=>q.hx*Math.abs(q.c*x-q.s*z)+q.hz*Math.abs(q.s*x+q.c*z); if(Math.abs(dx*x+dz*z)>r(a)+r(b)-luft) return false; } return true; }

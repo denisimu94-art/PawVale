@@ -5,6 +5,7 @@ import {kunststuecke} from './kunst.js';
 import {MAGEN, NICKERCHEN} from './stand.js';
 import {SPIELZEUG} from './waren.js';
 import {miteinander, zumPunkt} from './rudel.js';
+import {abstand} from './moebel.js';
 
 const misch=(a,b,t)=>a+(b-a)*t, winkel = a => Math.atan2(Math.sin(a), Math.cos(a)), zufall = (a,b) => a+Math.random()*(b-a), eins = l => l[Math.random()*l.length|0];
 export const R = 0.24, GR = 1.5;                      // Platzbedarf und Größe des Welpen
@@ -49,6 +50,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
 
   /* ---------- Grundbewegungen ---------- */
   const dreheZu=(w,tempo=6)=>{ const d=winkel(w-HUND.w); HUND.w+=THREE.MathUtils.clamp(d*tempo,-4.2,4.2)*dt; return Math.abs(d); };
+  const imMoebel=(x,z)=>raum().hindernisse.some(h=>abstand(h,x,z)<0);
   // aus Möbeln herausschieben, aber weich: höchstens so schnell, wie er auch laufen könnte
   function raus(){ const x=HUND.x, z=HUND.z; raum().frei(HUND,R); const dx=HUND.x-x, dz=HUND.z-z, d=Math.hypot(dx,dz), m=Math.max(0.012,dt*1.6); if(d>m){ HUND.x=x+dx/d*m; HUND.z=z+dz/d*m; raum().frei(HUND,0); } }      // seine Mitte darf nie im Möbel sein
   function vor(p,v,fest=true){ let dx=p.x-HUND.x, dz=p.z-HUND.z; const d=Math.hypot(dx,dz); if(d<1e-3||dt<=0) return d;
@@ -85,7 +87,8 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
       const alt=HUND.ort, g=raeume()[n].tueren.find(q=>q.nach===alt), [mx,mz]=g.n; HUND.ort=n; HUND.x=g.x+mx*0.10; HUND.z=g.z+mz*0.10; HUND.w=Math.atan2(-mx,-mz); for(let i=0;i<120;i++){ const d=vor({x:g.x-mx*0.62,z:g.z-mz*0.62},v,false); if(d<0.05) break; if(d<0.30) HUND.durch=false; if(wie) wie(); yield; } HUND.tuer=null; HUND.durch=false; } }
   /* auf Möbel hüpfen und wieder herunter. hopp: so hoch, wenn ein Rand im Weg ist (Badewanne) */
   function* spring(z,y1,w,hopp){ yield* dreh(Math.atan2(z.x-HUND.x,z.z-HUND.z)); yield* warte(0.22,()=>{ o={haltung:'bogen',schnell:1,froh:0.8}; }); const a={x:HUND.x,z:HUND.z,y:HUND.y}, T=0.46+Math.abs(y1-a.y)*0.16+(hopp?0.16:0); for(let t=0;t<1;t+=dt/T){ const u=Math.min(1,t+dt/T); HUND.x=a.x+(z.x-a.x)*u; HUND.z=a.z+(z.z-a.z)*u; HUND.y=a.y+(y1-a.y)*u+Math.sin(Math.PI*u)*(hopp??0.20+Math.max(0,y1-a.y)*0.35); o={luft:Math.sin(Math.PI*u),steigt:u<0.55?1:-0.7,schnell:1,froh:0.6}; steh(); yield; } HUND.y=y1; HUND.x=z.x; HUND.z=z.z; if(w!==undefined) for(let i=0;i<110&&dreheZu(w,4)>0.05;i++) yield; }
-  function* rauf(P){ if(!(yield* hinZu(P.vor,1.0,0.10))) return false; HUND.platz=P; yield* spring(P.auf,P.auf.y,P.w); return true; }
+  function* rauf(P){ if(!(yield* hinZu(P.vor,1.0,0.10))||weitVon(P.vor)>0.8) return false;      // kam er gar nicht hin, springt er nicht quer durchs Zimmer
+    HUND.platz=P; yield* spring(P.auf,P.auf.y,P.w); return true; }
   function* runter(){ const P=HUND.platz; if(!P) return; let p={...P.vor}; raum().frei(p,R); p=yield* landen(p); yield* spring(p,0.022,undefined,P.hopp); HUND.platz=null; }
 
   const kunst=kunststuecke({HUND, warte, dreheZu, steh, raus, d:()=>dt, setz:v=>{ o=v; }});      // die Tricks
@@ -313,7 +316,7 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
     if(!allein&&FREI.includes(kommt||name)&&!HUND.platz&&HUND.y<0.05&&!HUND.tuer&&duDa()){ const p=tabu(); if(p&&weitVon(p)<p.r) mach('beiseite',p,p.r+0.25); }
     ablauf??=erst(T.ankommen.f(),'ankommen'); if(ablauf.next().done) ablauf=leben(); if(spaeter&&!HUND.innen){ const [n,a]=spaeter; spaeter=null; mach(n,...a); }
     // Du schiebst ihn nie (Nisi, 28.12.): läufst du, gehst du um ihn herum (gehe() in spiel.js). Nur wenn du stehst und er dir zu nah kommt, tritt er selbst zurück.
-    if(duDa()&&!HUND.platz&&!HUND.innen&&HUND.y<0.05&&!geht()){ const v=vomHund(HUND,ich), a=v.d; if(a<0.33&&a>1e-4){ const m=Math.min((0.33-a)*Math.min(1,dt*9),dt*1.2); HUND.x-=v.x/a*m; HUND.z-=v.z/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }
+    if(duDa()&&!HUND.platz&&!HUND.innen&&HUND.y<0.05&&!geht()){ const v=vomHund(HUND,ich), a=v.d; if(a<0.33&&a>1e-4){ const m=Math.min((0.33-a)*Math.min(1,dt*9),dt*1.2); const x=HUND.x, z=HUND.z; HUND.x-=v.x/a*m; HUND.z-=v.z/a*m; if(!raum().tueren.some(t=>Math.hypot(t.x-HUND.x,t.z-HUND.z)<1.0)) raus(); else if(imMoebel(HUND.x,HUND.z)){ HUND.x=x; HUND.z=z; } if(HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); } }
     if(!allein&&!HUND.innen){ const m=M_.trennen(dt,['liegt','schlaeft','seite','frisst'].includes(o.haltung)||traum.an); if(m&&HUND.geh<0.05) HUND.geh=Math.min(0.6,m/dt); }
     const wd=winkel(HUND.w-wLetzt)/dt; wLetzt=HUND.w; drehV+=(THREE.MathUtils.clamp(wd*0.45,-1,1)-drehV)*Math.min(1,dt*8); if(o.zwang===undefined&&HUND.geh<0.2&&Math.abs(wd)>0.6&&(!o.haltung||o.haltung==='steht')) HUND.geh=Math.max(HUND.geh,0.32);
     if(hechel>0&&!o.schlaf&&o.hecheln===undefined&&!o.maul&&!o.kauen&&HUND.geh<0.4&&!traegt()) o.hecheln=0.9;
