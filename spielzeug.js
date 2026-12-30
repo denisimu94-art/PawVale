@@ -7,6 +7,7 @@ import {FORM,kongFutter,ohneLicht} from './spielbau.js';
 import {SPIELZEUG} from './waren.js';
 
 /* stueck: die Kiste aus moebel.js · kistenOrt: in welchem Zimmer sie steht, null = im Lager · besitzt(id): gehört ihr das schon? · mehr(): den Katalog öffnen · D enthält nur, was ihr gehört */
+export function kistendeckel(t){ for(let i=0;i<4;i++) t(rbox(1.12,0.035,0.146,0.010), i%2?HOLZ_H:HOLZ_T, {p:[0,0.018,0.073+i*0.146]}); for(const a of [-1,1]) t(rbox(0.06,0.018,0.54,0.006), HOLZ, {p:[a*0.38,-0.006,0.29]}); t(rbox(0.12,0.018,0.05,0.008), GOLD, {p:[0,0.012,0.592], m:'glanz'}); }
 export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meldung, rd, haelt, werHat=()=>'dein Welpe', besitzt=()=>true, mehr}){
   const alle=Object.keys(SPIELZEUG).filter(id=>FORM[id]), D={};
   function neu(id){ const o=FORM[id].bau(); o.name='spielzeug_'+id; o.userData.spielzeug=id; return D[id]={id, name:SPIELZEUG[id].name, text:SPIELZEUG[id].text, weit:FORM[id].r, ...FORM[id], i:Object.keys(D).length, obj:o, wo:'kiste', ort:'wohnen', x:0,y:0,z:0, vx:0,vy:0,vz:0, liegt:true, voll:null}; }
@@ -14,7 +15,7 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
 
   /* ---------- Deckel ---------- */
   const kiste=stueck.g, haus=()=>raeume()[kistenOrt()].haus, deckel=new THREE.Group(), innen=new THREE.Group(); let auf=0, sollAuf=0, zuT=0;
-  { const t=(g,f,o)=>teil(deckel,g,f,o); for(let i=0;i<4;i++) t(rbox(1.12,0.035,0.146,0.010), i%2?HOLZ_H:HOLZ_T, {p:[0,0.018,0.073+i*0.146]}); for(const a of [-1,1]) t(rbox(0.06,0.018,0.54,0.006), HOLZ, {p:[a*0.38,-0.006,0.29]}); t(rbox(0.12,0.018,0.05,0.008), GOLD, {p:[0,0.012,0.592], m:'glanz'}); fertig(); }
+  kistendeckel((g,f,o)=>teil(deckel,g,f,o)); fertig();
   deckel.position.set(0,0.475,-0.285); kiste.add(deckel,innen); deckel.userData.bleibt=innen.userData.bleibt=true; ohneLicht(deckel);
   const griff=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.75,0.75),new THREE.MeshBasicMaterial({visible:false})); griff.position.set(0,0.36,0.04); griff.userData.kiste=griff.userData.bleibt=true; kiste.add(griff);
   const PLATZ={ball:[-0.28,0.30,0.05,1], tau:[0.05,0.30,-0.02,1], knochen:[0.33,0.29,0.06,1.1]};

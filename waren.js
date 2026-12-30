@@ -70,10 +70,10 @@ deko('Sessel',{
   wa_korbsessel:  ['wald','Korbsessel','Mit weicher Decke über der Lehne',210],
   re_haengesessel:['retro','Hängesessel','Ein Ei aus Rattan, nur für dich',340]});
 deko('Tische',{
-  wa_baumtisch:   ['wald','Baumstamm-Tisch','Dick, rund und aus einem Stück',140],
+  wa_baumtisch:   ['wald','Bauerntisch','Dicke Platte auf schrägen Beinen',140],
   wa_rundtisch:   ['wald','Runder Holztisch','Helles Kiefernholz',130],
   wa_beistell:    ['wald','Beistelltisch','Mit Schublade und Büchern',90],
-  bo_tisch:       ['botanisch','Couchtisch mit Ablage','Dunkles Holz, unten Platz',160],
+  bo_tisch:       ['botanisch','Couchtisch mit Ablage','Dunkles Holz, unten Korb und Bücher',160],
   sk_klotztisch:  ['skandi','Klotztisch','Vier dicke Beine, sonst nichts',150],
   re_tisch:       ['retro','Nussbaum-Tisch','Schlanke Beine, runde Platte',170],
   ku_maltisch:    ['kuenstler','Maltisch','Mit ein paar Farbklecksen',160]});
@@ -135,7 +135,7 @@ deko('Für die Wand',{
   sk_bord:        ['skandi','Schlichtes Wandbord','Oben ist Platz zum Dekorieren',55],
   wa_blumenbild:  ['wald','Blumenbild','Ein Strauß, der nie verwelkt',50],
   wa_ovalbild:    ['wald','Ovales Bild','Wie bei Oma',40],
-  wa_trockenblumen:['wald','Trockenblumen','Zwei Sträuße am Haken',35],
+  wa_trockenblumen:['wald','Trockenblumen','Zwei Sträuße zum Trocknen',35],
   sk_rollbild:    ['skandi','Rollbild','Ein Vogel aus Tusche',60],
   re_wandbehang:  ['retro','Kreise-Wandbehang','Orange, Senf und Olive',90],
   ku_klecks:      ['kuenstler','Farbkleckse','Ups. Bleibt so!',45],
@@ -160,9 +160,9 @@ deko('Kleinigkeiten',{
   sk_teetablett:  ['skandi','Teetablett','Grüner Tee für zwei',45],
   re_vasen:       ['retro','Retro-Vasen','Senfgelb und Rost',40],
   re_buchschale:  ['retro','Bücher mit Schale','Drei Kugeln, kein Eis',30],
-  ku_pinselglas:  ['kuenstler','Pinselglas','Das Wasser ist schon blau',25],
-  ku_farben:      ['kuenstler','Farbgläser','Eins ist umgekippt',25],
-  ku_skizzenbuch: ['kuenstler','Skizzenbuch','Aufgeschlagen beim Anfang',25]});
+  ku_pinselglas:  ['kuenstler','Pinselglas','Das Wasser ist schon trüb',25],
+  ku_farben:      ['kuenstler','Farbgläser','Beim Umrühren ging was daneben',25],
+  ku_skizzenbuch: ['kuenstler','Skizzenbuch','Die erste Skizze ist schon drin',25]});
 export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', waren:DEKO}};
 
 /* Vorrat: was nichts kostet, ist immer da */

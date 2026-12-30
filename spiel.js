@@ -38,7 +38,7 @@ import {foto} from './foto.js';
 import {katalog, napfMenue} from './laden.js';
 import {schenker, napfPlaetze, davor as davorIm} from './napf.js';
 import {leckerliGeber, streuer, flecken as fleckenIm, wischer, WISCHT, zzz, FLECKGROSS} from './leckerli.js';
-import {spielzeugKiste} from './spielzeug.js';
+import {spielzeugKiste, kistendeckel} from './spielzeug.js';
 import {werMenue} from './hundwahl.js';
 import {draussen} from './garten.js';
 
@@ -351,7 +351,7 @@ function wecken(){ if(HUND.ort!==ort) return meldung(deiner()+' ist gerade '+WO[
 const MATTE = moebel.alle.schnueffelmatte, RSTUECK = moebel.alle.roehre;
 /* Foto fürs Menü. mach: jetzt eins machen, sonst '' = kommt noch */
 const warenBilder = {}; function warenBild(id,mach){ if(warenBilder[id]||!mach) return warenBilder[id]??''; const s=moebel.alle[id]; if(FORM[id]) return warenBilder[id]=spielzeug.bildVon(id);
-  if(DEKO[id]?.look){ const g=new THREE.Group(); baueIn(g,(t,G)=>{ if(!anders(DEKO[id].look,t,G,id)){ const war=GILT[DEKO[id].look]; delete GILT[DEKO[id].look]; moebel.alle[DEKO[id].look].d.bau(t,G); GILT[DEKO[id].look]=war; } }); fertig(); const b=warenBilder[id]=foto(rd,g,0.75,[0,0.5,0],400,1.5); g.traverse(m=>m.geometry?.dispose()); return b; }
+  if(DEKO[id]?.look){ const g=new THREE.Group(); baueIn(g,(t,G)=>{ if(!anders(DEKO[id].look,t,G,id)){ const war=GILT[DEKO[id].look]; delete GILT[DEKO[id].look]; moebel.alle[DEKO[id].look].d.bau(t,G); GILT[DEKO[id].look]=war; if(id==='kiste_einfach') kistendeckel((g,f,o)=>t(g,f,{...o,p:[o.p[0],o.p[1]+0.475,o.p[2]-0.285]})); } }); fertig(); const b=warenBilder[id]=foto(rd,g,0.75,[0,0.5,0],400,1.5); g.traverse(m=>m.geometry?.dispose()); return b; }
   const D=DEKO[id], art=s.d.art, b=warenBilder[id]=foto(rd, moebel.hol(s,s.d.ganzeWand?3.2:undefined), !D?0.75:art==='wand'?0.10:art==='teppich'?1.1:0.42, !D?(id==='roehre'?[0,-0.65,0]:[0.45,0.3,0]):art==='wand'?[0,0.30,0]:[0,0.45,0], D?400:224, D?1.5:1); if(s.fehlt||!s.lage||s.lage.lager) moebel.vergiss(s); return b; }
 /* ein gekauftes Möbel hinstellen: Es soll niemandem auf den Füßen stehen. Matte: freie Stelle am Boden, Röhre: beide Enden müssen offen sein */
 function hinstellen(s){ const ziele=['wohnen',ort].filter((o,i,l)=>l.indexOf(o)===i&&zimmerAlle[o]);
