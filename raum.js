@@ -10,6 +10,8 @@ import {BOTANISCH} from './botanisch.js';
 import {SKANDI} from './skandi.js';
 import {RETRO} from './retro.js';
 import {KUENSTLER} from './kuenstler.js';
+import {STRAND} from './strand.js';
+import {GAMER} from './gamer.js';
 import {anders} from './look.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
@@ -124,7 +126,7 @@ export const STUECKE = {
     fleck(0,0,2.2,2.2); }},
 
   /* ---------- aus dem Katalog: Aussehen in spielbau.js ---------- */
-  ...SOFAS, ...WALD, ...BOTANISCH, ...SKANDI, ...RETRO, ...KUENSTLER,
+  ...SOFAS, ...WALD, ...BOTANISCH, ...SKANDI, ...RETRO, ...KUENSTLER, ...STRAND, ...GAMER,
   schnueffelmatte:{name:'Schnüffelmatte', ware:true, start:{lager:true}, teppich:{w:2*MATTE.r,d:2*MATTE.r,y:MATTE.hoch,rundF:true}, tipp:[{art:'matte', box:[-MATTE.r,0,-MATTE.r,MATTE.r,0.12,MATTE.r]}], bau:baueMatte},
   roehre:{name:'Stoffröhre', ware:true, start:{lager:true}, koerper:[[0,0,ROEHRE.lang+0.03,2*ROEHRE.r+0.02]], hoch:0.71, tipp:[{art:'roehre', box:[-ROEHRE.lang/2,0,-ROEHRE.r,ROEHRE.lang/2,0.71,ROEHRE.r]}], bau(t,G){ baueRoehre(t,G); fleck(0,0,2.0,1.15); }},
 

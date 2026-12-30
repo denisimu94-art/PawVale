@@ -55,7 +55,7 @@ export const SPIELZEUG = {
 };
 /* Deko (Nisis Bilder vom 30.12.): kauft man einmal. Keins kann mehr als das andere, man kauft es, weil es schön ist. Aussehen: sofas.js, wald.js, botanisch.js, skandi.js, retro.js, kuenstler.js, look.js
    stil: zu welchem Zimmer es gehört, danach filtert der Katalog · look: Näpfe und Spielzeugkiste bekommen nur ein anderes Aussehen (look.js), davon benutzt man immer eins */
-export const STILE = {alle:'Alles', wald:'Waldhütte', landhaus:'Landhaus', botanisch:'Botanisch', skandi:'Skandi', retro:'Retro', kuenstler:'Künstler'};
+export const STILE = {alle:'Alles', wald:'Waldhütte', landhaus:'Landhaus', botanisch:'Botanisch', skandi:'Skandi', retro:'Retro', kuenstler:'Künstler', strand:'Strandhaus', gamer:'Gamer', boho:'Boho'};
 export const DEKO = {};
 const deko = (gruppe,l) => { for(const id in l){ const [stil,name,text,preis,look]=l[id]; DEKO[id]={gruppe, stil, name, text, preis, einmal:true, moebel:true, ...(look&&{look})}; } };
 deko('Sofas',{
@@ -64,11 +64,15 @@ deko('Sofas',{
   sofa_landhaus:  ['landhaus','Landhaus','Bunte Flicken, von Hand genäht',380],
   sofa_botanisch: ['botanisch','Botanisch','Geflochtenes Rattan und viel Grün',420],
   sofa_kuenstler: ['kuenstler','Künstler','Wie mit dem Pinsel gemalt',460],
+  sofa_strand:    ['strand','Strandhaus','Ein großes Ecksofa wie am Meer',540],
+  sofa_gamer:     ['gamer','Gamer','Dicke Module in Mint und Flieder',580],
   sofa_retro:     ['retro','Retro','Runder Samt, mit Insel zum Lümmeln',550]});
 deko('Sessel',{
   wa_sessel:      ['wald','Leinensessel','Passt genau zum Waldhütten-Sofa',180],
   wa_korbsessel:  ['wald','Korbsessel','Mit weicher Decke über der Lehne',210],
-  re_haengesessel:['retro','Hängesessel','Ein Ei aus Rattan, nur für dich',340]});
+  re_haengesessel:['retro','Hängesessel','Ein Ei aus Rattan, nur für dich',340],
+  st_haengesessel:['strand','Hängesessel am Seil','Helles Rattan, weißer Ständer',350],
+  ga_stuhl:       ['gamer','Gaming-Stuhl','Rosa, mit hohen Seiten',290]});
 deko('Tische',{
   wa_baumtisch:   ['wald','Bauerntisch','Dicke Platte auf schrägen Beinen',140],
   wa_rundtisch:   ['wald','Runder Holztisch','Helles Kiefernholz',130],
@@ -76,13 +80,17 @@ deko('Tische',{
   bo_tisch:       ['botanisch','Couchtisch mit Ablage','Dunkles Holz, unten Korb und Bücher',160],
   sk_klotztisch:  ['skandi','Klotztisch','Vier dicke Beine, sonst nichts',150],
   re_tisch:       ['retro','Nussbaum-Tisch','Schlanke Beine, runde Platte',170],
-  ku_maltisch:    ['kuenstler','Maltisch','Mit ein paar Farbklecksen',160]});
+  ku_maltisch:    ['kuenstler','Maltisch','Mit ein paar Farbklecksen',160],
+  st_tisch:       ['strand','Treibholz-Tisch','Vom Meer ausgeblichen',170],
+  ga_tisch:       ['gamer','Zocker-Tisch','Mit Fächern für die Konsole',180]});
 deko('Regale und Schränke',{
   wa_regal:       ['wald','Holzregal','Bücher, Körbe und eine Ranke',190],
   bo_regal:       ['botanisch','Pflanzenregal','Ein ganzer Dschungel',240],
   sk_sideboard:   ['skandi','Niedriges Sideboard','Oben ist Platz zum Dekorieren',170],
   re_plattenspieler:['retro','Plattenspieler','Spielt deine Songs wie das Radio',320],
-  ku_rohrregal:   ['kuenstler','Rohrregal','Bücher, Pinsel und Kisten',240]});
+  ku_rohrregal:   ['kuenstler','Rohrregal','Bücher, Pinsel und Kisten',240],
+  st_kommode:     ['strand','Weiße Kommode','Oben ist Platz zum Dekorieren',200],
+  ga_schreibtisch:['gamer','Schreibtisch mit LED','Platz für alles, was leuchtet',310]});
 deko('Kamine',{
   wa_kamin:       ['wald','Steinkamin','Flusssteine und offenes Feuer',480],
   wa_kaminofen:   ['wald','Kaminofen','Feuer hinter Glas, mit Lichterkette',450]});
@@ -94,19 +102,27 @@ deko('Lampen',{
   sk_papierlampe: ['skandi','Papierlampe','Leuchtet ganz sanft',65],
   sk_papierkugel: ['skandi','Papierkugel','Hängt an einem Holzarm',85],
   re_kugellampe:  ['retro','Kugel-Stehlampe','Ein Mond auf Messing',120],
-  re_messinglampe:['retro','Messing-Wandlampe','Rund und golden',70]});
+  re_messinglampe:['retro','Messing-Wandlampe','Rund und golden',70],
+  st_rattanlampe: ['strand boho','Rattanlampe','Geflochten, an einem Holzarm',95],
+  ga_led:         ['gamer','LED-Leiste','Pastellfarben über die ganze Wand',130],
+  ga_wolke:       ['gamer','Neon-Wolke','Leuchtet und lächelt',150],
+  ga_ringlicht:   ['gamer','Ringlicht','Für den perfekten Auftritt',70]});
 deko('Teppiche',{
   wa_flechtteppich:['wald','Flechtteppich','Oval und von Hand geflochten',110],
   wa_wollteppich: ['wald','Wollteppich','Dicke Maschen in Creme',130],
   bo_juteteppich: ['botanisch','Juteteppich','Mit Fransen an den Seiten',110],
   sk_teppich:     ['skandi','Brauner Teppich','Schlicht und warm',100],
-  re_flokati:     ['retro','Flokati','So flauschig!',150]});
+  re_flokati:     ['retro','Flokati','So flauschig!',150],
+  st_teppich:     ['strand','Runder Juteteppich','Runde um Runde geflochten',130],
+  ga_teppich:     ['gamer','Pastell-Flauschteppich','Jeder Fleck eine andere Farbe',190]});
 deko('Hundebetten',{
   wa_karobett:    ['wald','Karo-Hundebett','Innen kuschelig wie ein Lamm',130],
   bo_rattanbett:  ['botanisch','Rattankörbchen','Mit zwei Blätterkissen',150],
   sk_bambusbett:  ['skandi','Bambus-Hundebett','Ein richtiges kleines Bett',160],
   re_samtkissen:  ['retro','Samt-Hundekissen','Dick, rund und senfgelb',150],
-  ku_flickenbett: ['kuenstler','Patchwork-Hundebett','Lauter bunte Flicken',150]});
+  ku_flickenbett: ['kuenstler','Patchwork-Hundebett','Lauter bunte Flicken',150],
+  st_hundekorb:   ['strand','Weiden-Hundekorb','Mit gestreiftem Matrosenkissen',160],
+  ga_hundebett:   ['gamer','Kuschelbett','Eckig, dick und weich',150]});
 deko('Näpfe und Spielzeugkisten',{
   naepfe_einfach: ['alle','Knochen-Näpfe','Die vom Anfang',0,'naepfe'],
   wa_naepfe:      ['wald','Keramik-Näpfe','Mit Pfoten und Blumen',60,'naepfe'],
@@ -128,7 +144,9 @@ deko('Pflanzen',{
   bo_kleinfarn:   ['botanisch wald','Farn im Tontopf','Für Tisch und Regal',35],
   bo_aloe:        ['botanisch kuenstler','Aloe','Braucht fast kein Wasser',25],
   bo_sukkulente:  ['botanisch','Sukkulente','Klein und dick',20],
-  sk_bonsai:      ['skandi','Bonsai','Ein ganzer Baum im Kleinen',110]});
+  sk_bonsai:      ['skandi','Bonsai','Ein ganzer Baum im Kleinen',110],
+  st_palme:       ['strand','Palme im Seegraskorb','Fast wie Urlaub',95],
+  ga_ranke:       ['gamer','Rankpflanze','Klettert über den Topfrand',35]});
 deko('Für die Wand',{
   wa_geschirr:    ['wald','Geschirrregal','Voll mit altem Porzellan',160],
   wa_bord:        ['wald','Wandbord mit Konsolen','Oben ist Platz zum Dekorieren',60],
@@ -139,7 +157,12 @@ deko('Für die Wand',{
   sk_rollbild:    ['skandi','Rollbild','Ein Vogel aus Tusche',60],
   re_wandbehang:  ['retro','Kreise-Wandbehang','Orange, Senf und Olive',90],
   ku_klecks:      ['kuenstler','Farbkleckse','Ups. Bleibt so!',45],
-  ku_bild:        ['kuenstler','Abstraktes Bild','Kann alles bedeuten',70]});
+  ku_bild:        ['kuenstler','Abstraktes Bild','Kann alles bedeuten',70],
+  st_bord:        ['strand','Weißes Wandbord','Oben ist Platz zum Dekorieren',55],
+  st_segelbild:   ['strand','Segelboote','Zwei Boote vor Anker',75],
+  st_meerbild:    ['strand','Dünen und Meer','Man hört fast die Wellen',65],
+  ga_bord:        ['gamer','LED-Wandbord','Leuchtet nach unten',90],
+  ga_poster:      ['gamer','Pastell-Hügel','Eine Landschaft zum Träumen',60]});
 deko('Zum Hinstellen',{
   wa_holzkorb:    ['wald','Korb mit Brennholz','Gehört neben den Kamin',50],
   wa_holzstapel:  ['wald','Holzstapel','Vorrat für den Winter',35],
@@ -147,7 +170,11 @@ deko('Zum Hinstellen',{
   ku_staffelei:   ['kuenstler','Staffelei','Das Bild ist fast fertig',130],
   ku_leinwaende:  ['kuenstler','Leinwände','Warten auf eine Idee',60],
   ku_leiter:      ['kuenstler','Holzleiter','Lehnt an der Wand',70],
-  ku_pinseleimer: ['kuenstler','Pinseleimer','Die großen Pinsel',40]});
+  ku_pinseleimer: ['kuenstler','Pinseleimer','Die großen Pinsel',40],
+  st_surfbrett:   ['strand','Surfbrett','Lehnt an der Wand',140],
+  st_korb:        ['strand','Hoher Korb','Für alle Kuschelkissen',55],
+  st_bauchkorb:   ['strand','Bauchiger Korb','Seegras, unten weiß',60],
+  ga_kratzbaum:   ['gamer','Kratzbaum','Falls mal eine Katze zu Besuch ist',85]});
 deko('Kleinigkeiten',{
   wa_teeservice:  ['wald','Teeservice','Kanne und zwei Tassen',50],
   wa_kessel:      ['wald','Teekessel mit Bechern','Pfeift gleich',45],
@@ -162,7 +189,25 @@ deko('Kleinigkeiten',{
   re_buchschale:  ['retro','Bücher mit Schale','Drei Kugeln, kein Eis',30],
   ku_pinselglas:  ['kuenstler','Pinselglas','Das Wasser ist schon trüb',25],
   ku_farben:      ['kuenstler','Farbgläser','Beim Umrühren ging was daneben',25],
-  ku_skizzenbuch: ['kuenstler','Skizzenbuch','Die erste Skizze ist schon drin',25]});
+  ku_skizzenbuch: ['kuenstler','Skizzenbuch','Die erste Skizze ist schon drin',25],
+  st_glaeser:     ['strand','Gläser vom Strand','Voller Steine und Muscheln',45],
+  st_koralle:     ['strand','Koralle auf Büchern','Nur eine Nachbildung',50],
+  st_muscheln:    ['strand','Muscheln','Alle selbst gefunden',35],
+  st_pampas:      ['strand boho','Pampasgras','In türkisem Glas',40],
+  st_tablett:     ['strand','Schale mit Kerzen','Mit Seeigeln und Muscheln',45],
+  st_kerze:       ['strand','Kerze im Glas','Auf zwei Büchern',30],
+  ga_pc:          ['gamer','Gaming-PC','Die Lüfter wechseln die Farbe',240],
+  ga_monitore:    ['gamer','Zwei Monitore','Links die Stadt, rechts die Stube',180],
+  ga_monitor:     ['gamer','Monitor mit Webcam','Hallo, Chat!',110],
+  ga_tastatur:    ['gamer','Tastatur und Maus','Auf einer Matte in Flieder',60],
+  ga_kopfhoerer:  ['gamer','Kopfhörer mit Öhrchen','Mit Mikro und Ständer',75],
+  ga_controller:  ['gamer','Zwei Controller','Einer für dich, einer für Besuch',40],
+  ga_snacks:      ['gamer','Snacks','Popcorn, Chips und Kakao',30],
+  ga_stifte:      ['gamer','Stifte und Cupcake','Der Cupcake ist zum Drücken',25],
+  ga_teddy:       ['gamer','Rosa Teddy','Mit Schleife',50],
+  ga_pluesch:     ['gamer','Plüschfreunde','Bär, Hase und Katze',65],
+  ga_figuren:     ['gamer','Sammelfiguren','Raumfahrerin, Zauberer und Frosch',55],
+  ga_manga:       ['gamer','Manga-Reihe','Mit einem kleinen Hasen am Ende',40]});
 export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', waren:DEKO}};
 
 /* Vorrat: was nichts kostet, ist immer da */

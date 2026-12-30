@@ -1,5 +1,6 @@
 // Werkzeug für die Zimmer aus dem Katalog (Nisis Zimmerbilder vom 30.12.): Einträge für STUECKE, Holz und Töpfe, Hundebetten, Feuer, gemalte Bilder. Die Möbel selbst: wald.js, botanisch.js, skandi.js, retro.js, kuenstler.js
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,zeit,relief,STOFFE,MAT,DICHTE,HELL,gitter} from './bau.js';
 import {fleck} from './werk.js';
 import {leinen,wurf,einmal} from './sofas.js';
@@ -9,7 +10,10 @@ export const H={m:'weich'}, S={m:'fein'}, K={m:'korb'}, L={m:'glanz'};
 
 /* ---------- Einträge für STUECKE ---------- */
 /* Helles, ruhiges Holz: wie MAT.holz, aber mit weniger Maserung. Und Leinen (sofas.js). Beides entsteht erst, wenn das erste Stück gebaut wird */
-export function oberflaechen(){ leinen(); if(MAT.weich) return; DICHTE.weich=[0.75,1.7]; const map=bild(512,512,(c,w)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,w); c.globalAlpha=0.64; c.drawImage(STOFFE.holz,0,0,w,w); },{wdh:[1,1]}); MAT.weich=relief(new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:0,roughness:0.62,color:new THREE.Color(1.12,1.15,1.17)}),0.0018,0); }
+const holz=(n,alpha,hell,hoch)=>{ if(MAT[n]) return; DICHTE[n]=[0.75,1.7]; const map=bild(512,512,(c,w)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,w); c.globalAlpha=alpha; c.drawImage(STOFFE.holz,0,0,w,w); },{wdh:[1,1]}); MAT[n]=relief(new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:0,roughness:0.62,color:new THREE.Color(...hell)}),hoch,0); };
+export function oberflaechen(){ leinen(); holz('weich',0.64,[1.12,1.15,1.17],0.0018); }
+/* gestrichenes Holz: die Maserung scheint nur leicht durch */
+export const LACK={m:'lack'}, lackieren=()=>holz('lack',0.20,[1.04,1.05,1.06],0.0010);
 const da=(name,bau,rest)=>({name, ware:true, deko:true, start:{lager:true}, ...rest, bau(t,G,l){ oberflaechen(); bau(t,G,l); }});
 export const boden=(name,bau,koerper,hoch,mehr={})=>da(name,bau,{koerper:typeof koerper[0]==='number'?[koerper]:koerper, hoch, ...mehr});
 export const klein=(name,bau,koerper,hoch,mehr={})=>da(name,bau,{klein:true, koerper:[koerper], hoch, ...mehr});
@@ -30,7 +34,7 @@ export function balken(t,a,b,d,f,o={},d2=d){ _u.set(...a); _v.set(...b).sub(_u);
 /* gedrehtes Tischbein, h hoch */
 export const bein=(h,r=0.026)=>dreh([[0,0],[r*0.75,0],[r*0.85,h*0.06],[r*0.62,h*0.12],[r*0.8,h*0.30],[r*1.05,h*0.48],[r*0.7,h*0.60],[r*1.0,h*0.66],[r*1.0,h*0.72],[r*0.75,h*0.75],[r*1.15,h*0.78],[r*1.15,h],[0,h]],16);
 export const schale=(t,x,y,z,r,h,f,o=L)=>t(dreh([[0,0],[r*0.45,0],[r*0.5,h*0.10],[r*0.85,h*0.55],[r,h],[r*0.93,h],[r*0.76,h*0.55],[r*0.4,h*0.18],[0,h*0.16]],26),f,{p:[x,y,z],...o});
-export function tasse(t,x,y,z,g=1,f=KERAMIK,w=0,innen=0x9a6b45,unter=true){ const p=(a,b,c)=>[x+a,y+b,z+c]; if(unter) t(dreh([[0,0],[0.040*g,0],[0.066*g,0.010*g],[0.063*g,0.014*g],[0,0.006*g]],24),f,{p:p(0,0,0),...L}); const u=unter?0.008*g:0; t(dreh([[0,0],[0.022*g,0],[0.034*g,0.018*g],[0.040*g,0.056*g],[0.036*g,0.056*g],[0,0.048*g]],22),f,{p:p(0,u,0),...L}); t(zyl(0.034*g,0.034*g,0.003,18),innen,{p:p(0,u+0.046*g,0)}); t(ring(0.017*g,0.0045*g,14,6,PI),f,{p:p(Math.cos(w)*0.036*g,u+0.030*g,-Math.sin(w)*0.036*g),r:[0,w,-Q],...L}); }
+export function tasse(t,x,y,z,g=1,f=KERAMIK,w=0,innen=0x9a6b45,unter=true){ const p=(a,b,c)=>[x+a,y+b,z+c]; if(unter) t(dreh([[0,0],[0.040*g,0],[0.066*g,0.010*g],[0.063*g,0.014*g],[0,0.006*g]],24),f,{p:p(0,0,0),...L}); const u=unter?0.008*g:0; t(dreh([[0,0],[0.022*g,0],[0.034*g,0.018*g],[0.040*g,0.056*g],[0.036*g,0.056*g],[0,0.048*g]],22),f,{p:p(0,u,0),...L}); t(zyl(0.0345*g,0.0345*g,0.002*g,18),innen,{p:p(0,u+0.0530*g,0)}); t(ring(0.017*g,0.0045*g,14,6,PI),f,{p:p(Math.cos(w)*0.036*g,u+0.030*g,-Math.sin(w)*0.036*g),r:[0,w,-Q],...L}); }
 /* Profil für dreh() mit weichen Rundungen: P sind ein paar Punkte, dazwischen wird gerundet */
 export const glatt=(P,n=22,k=3)=>{ const c=new THREE.CatmullRomCurve3(P.map(([a,b])=>new THREE.Vector3(a,b,0)),false,'centripetal'), l=[]; for(let i=0;i<=(P.length-1)*k;i++){ const p=c.getPoint(i/((P.length-1)*k)); l.push([Math.max(0,p.x),p.y]); } return dreh(l,n); };
 /* Weben, aber leise: für Bilder */
@@ -46,6 +50,12 @@ export function pinsel(t,x,y,z,n,r,l=0.20,saat=1){ const w=wurf(saat*6151+3), F=
 /* Sitzkissen, das in einer runden Form liegt. kontur(u,h) → [x,z]: der Rand in Höhe h (0 unten, 1 oben) · y Unterseite, d Dicke · keder: Farbe der Naht ringsum */
 const PROFIL=[[0.002,0],[0.60,0],[0.92,0.03],[0.985,0.17],[1.008,0.50],[0.985,0.83],[0.92,0.97],[0.74,1.03],[0.40,1.07],[0.002,1.08]];
 export function sitzkissen(t,kontur,[cx,cz],y,d,f,{keder=0,n=48,m='fein'}={}){ const p=(u,s,h)=>{ const [x,z]=kontur(u,Math.min(1,h)); return [cx+(x-cx)*s,y+h*d,cz+(z-cz)*s]; }; /* läuft die Kontur andersherum, läge es auf links */ let fl=0; for(let i=0;i<12;i++){ const [x,z]=kontur(i/12,1), [X,Z]=kontur((i+1)%12/12,1); fl+=x*Z-X*z; } t(gitter(n,PROFIL.length-1,(i,j)=>p((i%n)/n,...PROFIL[j]),()=>f,{zuU:true,innen:fl>0}),f,{m}); if(keder) for(const h of [0.17,0.83]){ const L=[]; for(let i=0;i<24;i++) L.push(p(i/24,0.992,h)); t(schlauch(L,0.0052,n*1.5|0,5,true),keder,{m}); } }
+/* dasselbe mit gemaltem Stoff: das Muster liegt gerade von oben darauf. mass: so viele Meter deckt das Bild */
+export function stoffkissen(G,tex,kontur,[cx,cz],y,d,{n=48,mass=0.55,...o}={}){ const nur=[]; if(tex.wrapS!==THREE.RepeatWrapping){ tex.wrapS=tex.wrapT=THREE.RepeatWrapping; tex.needsUpdate=true; } sitzkissen((g,f,e)=>nur.push(g),kontur,[cx,cz],y,d,0xffffff,{n}); const g=nur[0], p=g.attributes.position, N=g.attributes.normal, u=new Float32Array(p.count*2); for(let i=0;i<p.count;i++){ const s=Math.abs(N.getY(i))<0.35?(p.getY(i)-y)*0.8:0; u[i*2]=(p.getX(i)+s*Math.sign(p.getX(i)))/mass+0.5; u[i*2+1]=(p.getZ(i)+s*Math.sign(p.getZ(i)))/mass+0.5; } g.deleteAttribute('color'); g.setAttribute('uv',new THREE.BufferAttribute(u,2)); return netz(G,g,stoffMat(tex,o)); }
+/* durchsichtiges Glas: alle Formen eines Stücks in einem Netz */
+export function glas(G,L,farbe=0x9fd3cd,op=0.40){ const g=mergeGeometries(L.map(([q,p=[0,0,0]])=>{ q=q.index?q.toNonIndexed():q.clone(); for(const k in q.attributes) if(!['position','normal'].includes(k)) q.deleteAttribute(k); return q.translate(...p); })), m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:farbe,transparent:true,opacity:op,roughness:0.10,metalness:0,depthWrite:false,side:THREE.DoubleSide})); m.renderOrder=1; m.castShadow=false; G.add(m); return m; }
+/* Kerze mit Flamme, die schwankt. Flammen sammeln, dann flammen(G,L) */
+export const flammen=(G,L,g=1)=>{ const k=L.map(([x,y,z])=>{ const q=kugel(0.0125*g,9,7).toNonIndexed(); q.scale(0.8,1.7,0.8); q.translate(0,0,0); return [q,x,y,z]; }); for(const [q,x,y,z] of k){ const m=new THREE.Mesh(q,kerzenM()); m.position.set(x,y+0.020*g,z); G.add(m); } };
 /* Rückenkissen, leicht gebogen wie die Lehne dahinter: b, h, d Maße, bogen: so weit kommen die Seiten nach vorn */
 export function lehnkissen(t,b,h,d,bogen,f,o,m='fein'){ const e=(v,k)=>Math.sign(v)*Math.pow(Math.abs(v),k); t(gitter(18,22,(i,j)=>{ const X=-1+2*i/18, q=Math.pow(Math.max(0,1-Math.pow(Math.abs(X),5)),0.5), w=(j%22)/22*2*PI; return [X*b/2,e(Math.cos(w),0.68)*h/2*(0.88+0.12*q),bogen*X*X+e(Math.sin(w),0.75)*d/2*Math.max(0.03,q)]; },()=>f,{zuV:true,innen:true}),f,{...o,m}); }
 
@@ -100,4 +110,17 @@ export function strauss(c,x,y,g,farben,n=15,saat=2){ const z=wurf(saat*911+5); z
 /* ---------- Stoffe, die mehrere brauchen ---------- */
 export const KARO=einmal(()=>bild(512,512,(c,w)=>{ c.fillStyle='#fbf3e6'; c.fillRect(0,0,w,w); c.fillStyle='rgba(186,44,48,.56)'; for(let i=0;i<w;i+=64){ c.fillRect(i,0,32,w); c.fillRect(0,i,w,32); } weben(c,w,w,'leinen',0.6); },{wdh:[1,1]}));
 export const FELL=einmal(()=>bild(256,256,(c,w)=>{ c.fillStyle='#f3e8d8'; c.fillRect(0,0,w,w); weben(c,w,w,'flor',0.55); },{wdh:[1,1]}));
-export {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,fleck,wurf,einmal,HELL,THREE};
+export {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,fleck,wurf,einmal,gitter,HELL,THREE};
+
+/* ---------- LED und Neon: Pastellfarben, die ganz langsam wandern ---------- */
+const FARBLAUF='uniform float uZeit; vec3 lauf(float x){ return .74+.26*cos(6.2832*(x*.30-mod(uZeit,800.)*.030+vec3(.02,.36,.70))); }';
+/* die Leiste selbst: hell */
+export const ledM=einmal(()=>new THREE.ShaderMaterial({uniforms:{uZeit:zeit},vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:FARBLAUF+' varying vec3 vP; void main(){ gl_FragColor=vec4(mix(lauf(vP.x+vP.z+vP.y*.6),vec3(1.),.42),1.); }'}));
+/* ihr Schein auf der Wand: am hellsten bei uv.y=1 */
+export const ledScheinM=einmal(()=>new THREE.ShaderMaterial({uniforms:{uZeit:zeit},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec3 vP; varying vec2 vU; void main(){ vP=position; vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',fragmentShader:FARBLAUF+' varying vec3 vP; varying vec2 vU; void main(){ float r=smoothstep(0.,.16,min(vU.x,1.-vU.x)); gl_FragColor=vec4(lauf(vP.x+vP.z)*pow(vU.y,2.2)*r*.34,1.); }'}));
+const nackt=L=>mergeGeometries(L.map(g=>{ g=g.index?g.toNonIndexed():g.clone(); for(const k in g.attributes) if(!['position','normal','uv'].includes(k)) g.deleteAttribute(k); return g; }));
+/* L: Formen der Leiste, S: Flächen für den Schein */
+export function led(G,L,S=[]){ const l=new THREE.Mesh(nackt(L),ledM()); l.castShadow=false; G.add(l); if(S.length){ const s=new THREE.Mesh(nackt(S),ledScheinM()); s.renderOrder=1; s.castShadow=false; s.userData.schein=true; s.raycast=()=>{}; G.add(s); } return l; }
+/* Neonröhren in einem Netz. L: [Form, Farbe] · tex: gemalter Schein dahinter, b mal h groß */
+export function neon(G,L,tex,b,h,p=[0,0,0.006]){ const F=new THREE.Color(), g=mergeGeometries(L.map(([q,f])=>{ q=q.index?q.toNonIndexed():q.clone(); for(const k in q.attributes) if(k!=='position') q.deleteAttribute(k); const a=q.attributes.position, c=new Float32Array(a.count*3); for(let i=0;i<a.count;i++){ F.set(typeof f==='function'?f(a.getX(i),a.getY(i)):f); c.set([F.r,F.g,F.b],i*3); } q.setAttribute('color',new THREE.BufferAttribute(c,3)); return q; })); const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})); m.castShadow=false; G.add(m);
+  if(tex){ const s=new THREE.Mesh(new THREE.PlaneGeometry(b,h),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})); s.position.set(...p); s.renderOrder=1; s.castShadow=false; s.userData.schein=true; s.raycast=()=>{}; G.add(s); } return m; }

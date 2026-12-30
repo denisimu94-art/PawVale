@@ -61,7 +61,7 @@ export const TUCH={      // Kissen
 export function leinen(){ if(MAT.fein) return; DICHTE.fein=[3.4,3.4]; const map=bild(512,512,(c,w)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,w); c.globalAlpha=0.62; weben(c,w,w,'leinen',0.5); },{wdh:[1,1]}); MAT.fein=relief(new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:0,roughness:0.97,color:new THREE.Color(1.20,1.22,1.23)}),0.0035,0.30); }
 
 /* ---------- Bezüge: das Muster liegt gerade auf jeder Seite, die Flicken hören an den Kanten auf ---------- */
-const BEZUG={landhaus:[8,(c,w)=>flickwerk(c,w,8,PASTELL,12,'#8d7462'),0.26], kuenstler:[6,(c,w)=>farbflicken(c,w,6,8),0.33]};
+export const BEZUG={landhaus:[8,(c,w)=>flickwerk(c,w,8,PASTELL,12,'#8d7462'),0.26], kuenstler:[6,(c,w)=>farbflicken(c,w,6,8),0.33]};
 function bezug(m){ if(!MAT[m]){ const t=bild(1024,1024,(c,w)=>{ BEZUG[m][1](c,w); weben(c,w,w,'leinen',0.5); },{wdh:[1,1]}); MAT[m]=relief(new THREE.MeshStandardMaterial({map:t,vertexColors:true,metalness:0,roughness:0.97,color:new THREE.Color(...HELL.leinen)}),0.006,0.30); } return m; }
 const _M=new THREE.Matrix4(), _q=new THREE.Quaternion(), _e=new THREE.Euler();
 export function tuch(G,m,z,geo,{p=[0,0,0],r=[0,0,0]}={},ab={}){ const [n,,fl]=BEZUG[m], g=geo.index?geo.toNonIndexed():geo.clone(); bezug(m); for(const k in g.attributes) if(!['position','normal'].includes(k)) g.deleteAttribute(k); const a=g.attributes.position.array, N=a.length/3, uv=new Float32Array(N*2), weiss=new Float32Array(N*3).fill(1); g.computeBoundingBox(); const b=g.boundingBox, mi=b.min.toArray(), l=b.getSize(new THREE.Vector3()).toArray(), anz=l.map(v=>Math.max(1,Math.round(v/fl))), i0=[0,1,2].map(k=>ab[k]?.[0]??(z()*n|0)), j0=[0,1,2].map(k=>ab[k]?.[1]??(z()*n|0));
@@ -86,8 +86,8 @@ const zipfel_={}; export function kissenform(g){ if(zipfel_[g]) return zipfel_[g
 export const stellt=(m,v)=>{ m.position.set(v[0],v[1],v[2]); m.rotation.order='YXZ'; m.rotation.set(v[4],v[3],v[5]??0); return m; };
 export const kissen=(G,tex,g,ort)=>stellt(netz(G,kissenform(g),stoffMat(tex())),ort);
 /* Loses Kissen: rutscht weg, wenn dort ein Hund liegt, und danach zurück. da, weg: [x,y,z,Drehung,Kippung] · wann(l): l sind die Stellen, an denen gerade Hunde liegen */
-function lose(G,liste){ const K=liste.map(q=>({...q,m:kissen(G,q.tex,q.g,q.da),u:0})); G.userData.kissen=(dt,l)=>{ for(const k of K){ const z=k.wann(l)?1:0; if(Math.abs(k.u-z)<0.001) continue; k.u+=(z-k.u)*Math.min(1,dt*7); stellt(k.m,k.da.map((a,i)=>a+((k.weg[i]??0)-a)*k.u)); } }; }
-const links=l=>l.some(x=>x<-0.2), rechts=l=>l.some(x=>x>0.2);
+export function lose(G,liste){ const K=liste.map(q=>({...q,m:kissen(G,q.tex,q.g,q.da),u:0})); G.userData.kissen=(dt,l)=>{ for(const k of K){ const z=k.wann(l)?1:0; if(Math.abs(k.u-z)<0.001) continue; k.u+=(z-k.u)*Math.min(1,dt*7); stellt(k.m,k.da.map((a,i)=>a+((k.weg[i]??0)-a)*k.u)); } }; }
+export const links=l=>l.some(x=>x<-0.2), rechts=l=>l.some(x=>x>0.2);
 
 /* ---------- Waldhütte: Leinen, Eiche, Karokissen, Pilzkissen und eine Strickdecke über der Lehne ---------- */
 function waldhuette(t,G){ const W=2.10; gestell(t,W,2); kissen(G,TUCH.karo,0.232,[0.56,0.735,0.030,-0.28,-0.24,-0.10]); kissen(G,TUCH.karo,0.232,[-0.585,0.735,0.020,0.26,-0.22,0.09]);
@@ -101,7 +101,7 @@ export function gestell(t,W,n_){ const f=0xd9d0c3, h=0xddd5c9, n=0xc9bdab, S={m:
 /* Strickdecke: ein Gitter entlang der Linie B, quer dazu erst w0, dann w1, dazu Fransen an beiden Enden */
 export function ueberwurf(G,B,w0,w1,{breit=0.50,f=0xddd0bb,fr=0xe3d7c3,ab=0.34,um=0.40,sinkt=0.74}={}){ const c=new THREE.CatmullRomCurve3(B.map(p=>new THREE.Vector3(...p))), nu=48, nv=16;
   const P=(i,j)=>{ const u=i/nu, v=j/nv-0.5, p=c.getPoint(u), q=c.getTangent(u), k=Math.max(0,Math.min(1,(u-ab)/um)), s=k*k*(3-2*k), d=new THREE.Vector3(...w0).lerp(new THREE.Vector3(w1[0],w1[1]*Math.max(0,Math.min(1,(u-sinkt)/0.14)),w1[2]),s).normalize(), br=breit+0.10*s+0.04*Math.sin(u*9), nn=new THREE.Vector3().crossVectors(d,q).normalize(); const falte=0.011*Math.sin(v*21+u*5)+0.008*Math.sin(v*37-u*9)+0.013; return [p.x+d.x*v*br+nn.x*falte,p.y+d.y*v*br+nn.y*falte,p.z+d.z*v*br+nn.z*falte]; };
-  teil(G,gitter(nu,nv,P,()=>f,{innen:true}),f,{m:'stoffD'}); for(const i of [0,nu]) for(let j=0;j<=nv*2;j++){ const a=P(i,Math.min(nv,j/2)), z=(j*7%5-2)*0.004; teil(G,schlauch([a,[a[0]+z,a[1]-0.028,a[2]+z],[a[0]+z*1.6,a[1]-0.078,a[2]+z*0.5]],0.0062,4,4),fr,{m:'stoffD'}); } }
+  const bunt=typeof f==='function'; teil(G,gitter(nu,nv,P,bunt?f:()=>f,{innen:true}),bunt?0:f,{m:'stoffD'}); for(const i of [0,nu]) for(let j=0;j<=nv*2;j++){ const a=P(i,Math.min(nv,j/2)), z=(j*7%5-2)*0.004; teil(G,schlauch([a,[a[0]+z,a[1]-0.028,a[2]+z],[a[0]+z*1.6,a[1]-0.078,a[2]+z*0.5]],0.0062,4,4),fr,{m:'stoffD'}); } }
 /* über die linke Lehne, schräg über den Sitz und vorn herunter */
 function decke(G,W){ const x=-W/2; ueberwurf(G,[[x-0.030,0.25,0.12],[x-0.022,0.42,0.12],[x-0.034,0.62,0.12],[x+0.045,0.738,0.12],[x+0.155,0.758,0.12],[x+0.262,0.690,0.13],[x+0.310,0.565,0.15],[x+0.390,0.530,0.21],[x+0.49,0.528,0.29],[x+0.58,0.525,0.38],[x+0.63,0.515,0.460],[x+0.65,0.470,0.499],[x+0.665,0.36,0.506],[x+0.68,0.26,0.500],[x+0.69,0.17,0.496]],[0,0,1],[-0.97,-0.20,0.10]); }
 
@@ -162,9 +162,23 @@ function kuenstler(t,G){ const W=2.60, n=0x264a58, z=wurf(29), leg=(g,o,ab)=>tuc
   polster(leg,(g,o)=>t(g,n,{...o,...S}),2*ih,3,{hoch:0.19,ry:0.765,rh:0.53,rund:0.080,dick:0.0060});
   kissen(G,TUCH.senf,0.236,[-0.83,0.735,-0.005,0.32,-0.20,0.10]); kissen(G,TUCH.rosen,0.232,[0.83,0.735,-0.005,-0.32,-0.20,-0.10]); lose(G,[{tex:TUCH.stickerei,g:0.208,da:[-0.52,0.710,0.110,0.14,-0.30,-0.07],weg:[-0.22,0.715,0.000,0.05,-0.18],wann:links},{tex:TUCH.stickerei,g:0.208,da:[0.52,0.710,0.110,-0.14,-0.30,0.07],weg:[0.22,0.715,0.000,-0.05,-0.18],wann:rechts}]); fleck(0,0.1,3.2,1.6); }
 
+export const sitzt=(x,z=0.85)=>({steh:[x,z], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}});
+
+/* ---------- Ecksofas (Strandhaus, Gamer, Boho): hinten entlang und rechts (+x) nach vorn. RE dreht ein Stück auf die rechte Seite: Dort ist quer (x) nach vorn und vorn (z) nach links ---------- */
+export const ECK={W:1.37, T:1.40, x:0.87};      // halbe Breite, so weit geht es rechts nach vorn, Versatz beim Drehen
+export const RE=(g,p=[0,0,0],kipp=0)=>{ const q=g.clone(); if(kipp) q.rotateX(kipp); q.translate(...p); q.rotateY(-Q); q.translate(ECK.x,0,0); return q; };
+/* leg(geo,o,k), naht(geo,o) wie bei polster(). k: 0, 1 Sitze hinten, 2 Ecke, 3 nach vorn, 4 bis 6 Rücken hinten, 7 und 8 Rücken rechts. arm: Breite der linken Lehne, ende: so viel bleibt rechts vorn frei */
+export function eckpolster(leg,naht,{arm=0.20,ende=0.02,hoch=0.18,tief=0.79,rund=0.07,oben=0.510,rh=0.50,ry=0.745,rz=-0.215,rd=0.21,kipp=-0.17,luft=0.012,dick=0.006}={}){ const xi=ECK.x-0.475, l0=-ECK.W+arm, b=(xi-l0)/2, vorn=ECK.T-ende, geh=(g,p,k,re,w=0,f=leg)=>re?f(RE(g,p,w),{},k):f(g,{p,r:[w,0,0]},k);
+  const sitz=(l,x,k,re)=>{ geh(rbox(l-luft,hoch,tief,rund,3),[x,oben-hoch/2,0.475-tief/2],k,re); if(dick) geh(keder(l-luft-0.012,tief-0.012,rund,dick),[x,oben-0.036,0.475-tief/2],k,re,0,naht); };
+  sitz(b,l0+b/2,0); sitz(b,l0+b*1.5,1); sitz(tief,xi+tief/2,2); sitz(vorn-0.475,(vorn+0.475)/2,3,true);
+  const lehn=(l,x,k,re)=>{ geh(rbox(l-luft,rh,rd,0.060,2),[x,ry,rz],k,re,kipp); if(dick) geh(keder(l-luft-0.032,rh-0.032,0.048,dick),[x,ry+Math.sin(-kipp)*-rd*0.42,rz+rd*0.42],k,re,kipp+Q,naht); }, a=l0-0.05, c=(0.985-a)/3, d=(vorn+0.10)/2; for(let i=0;i<3;i++) lehn(c,a+c*(i+0.5),4+i); for(let i=0;i<2;i++) lehn(d,-0.10+d*(i+0.5),7+i,true); }
+/* Kasten darunter und Rückwände, unten bis oben */
+export function eckrahmen(leg,{unten=0.08,sitz=0.340,hoch=0.86,rund=0.035,rein=0.02}={}){ const h=sitz-unten, r=hoch-unten, W=ECK.W, T=ECK.T; leg(rbox(2*W-2*rein,h,0.92,rund,2),{p:[0,unten+h/2,-0.03]},0); leg(rbox(0.975-2*rein,h,T-0.36,rund,2),{p:[W-0.4875,unten+h/2,(T+0.36)/2-rein]},3); leg(rbox(2*W-0.02,r,0.16,0.045,2),{p:[0,unten+r/2,-0.415]},4); leg(rbox(0.16,r,T+0.47,0.045,2),{p:[W-0.09,unten+r/2,(T-0.49)/2]},8); }
+/* so steht es im Zimmer: rechts geht es nach vorn, dort liegt auch der Hund */
+export const ECKE={sitze:[-0.15,-0.72,0.15].map(x=>sitzt(x)), kuschel:0.70, liegt:[0.80,0.505,0.90], vor:[0.10,1.05], koerper:[[0,0,2.74,1.0],[0.8825,0.95,0.975,0.90]], hoch:1.0};
+
 /* ---------- als Möbel (moebel.js). liegt, vor: wo der Hund allein liegt und von wo er hochspringt, beim Retro auf der Insel. breit: ganze Breite. Auf einem Zweisitzer passt ein Hund neben sie, auf den anderen liegt auch auf jeder Seite einer, wenn sie in der Mitte sitzt ---------- */
-const sitzt=(x,z=0.85)=>({steh:[x,z], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}});
-const moebel=(name,bau,breit,{sitze,kuschel=0.62,liegt=[0.16,0.505,0.12],vor=[0.73,0.90],koerper=[[0,0,breit,1.0]],hoch=1.0})=>({name:'Sofa '+name, ware:true, deko:true, statt:'sofa', start:{lager:true}, koerper, hoch, plaetze:[{art:'sofa', vor, auf:liegt, w:0.10-Q, seite:-1}],
+export const moebel=(name,bau,breit,{sitze,kuschel=0.62,liegt=[0.16,0.505,0.12],vor=[0.73,0.90],koerper=[[0,0,breit,1.0]],hoch=1.0})=>({name:'Sofa '+name, ware:true, deko:true, statt:'sofa', start:{lager:true}, koerper, hoch, plaetze:[{art:'sofa', vor, auf:liegt, w:0.10-Q, seite:-1}],
   tipp:[{art:'sofa', box:[-breit/2,0,-0.52,breit/2,hoch,0.52], kuschel:{weit:0.51,breit:kuschel,tief:0.25,dreh:0.66,hoch:0.505,vor:0.90}, sitze}], bau(t,G){ leinen(); bau(t,G); }});
 const ZWEI={sitze:[0.38,-0.38].map(x=>sitzt(x)), kuschel:0.32, liegt:[0.02,0.505,0.25], vor:[0.60,0.90]}, DREI=x=>({liegt:[0.12,0.505,0.17], sitze:[0,-x,x].map(x=>sitzt(x))});
 export const SOFAS={
