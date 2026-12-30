@@ -20,7 +20,7 @@ function sofaStrand(t,G){ oberflaechen(); const f=0xe2d8c8, h=0xe9e0d1, n=0xcfc3
   const falte=(x,z,w)=>{ for(const s of [-1,1]) t(rbox(0.022,0.305,0.008,0.003,1),0xd8cdbb,{p:[x+Math.cos(w)*s*0.0125,0.170,z-Math.sin(w)*s*0.0125],r:[0,w+s*0.20,0],...S}); }; falte(-W+0.225,0.440,0); falte(0.385,0.440,0); falte(0.392,T-0.225,-Q);
   t(schlauch([[-W+0.215,0.352,0.437],[0.395,0.352,0.437]],0.0045,2,5),n,S); t(schlauch([[0.394,0.352,0.437],[0.394,0.352,T-0.20]],0.0045,2,5),n,S);
   eckpolster(leg,naht,{arm:0.205,ende:0.20,rund:0.075,rh:0.52,ry:0.755});
-  kissen(G,MEER.breit,0.232,[-0.93,0.735,-0.020,0.34,-0.22,0.09]); kissen(G,MEER.creme,0.215,[-0.56,0.715,0.035,0.10,-0.28,-0.06]); kissen(G,MEER.fein,0.215,[0.83,0.720,-0.050,-0.66,-0.24,0.05]); kissen(G,MEER.blau,0.225,[0.47,0.730,-0.020,-0.16,-0.24,-0.08]);
+  kissen(G,MEER.breit,0.232,[-0.93,0.735,-0.020,0.34,-0.22,0.09]); kissen(G,MEER.creme,0.215,[-0.60,0.720,0.010,0.12,-0.26,-0.06]); kissen(G,MEER.fein,0.215,[0.83,0.720,-0.050,-0.66,-0.24,0.05]); kissen(G,MEER.blau,0.225,[0.47,0.730,-0.020,-0.16,-0.24,-0.08]);
   lose(G,[{tex:MEER.creme,g:0.215,da:[0.93,0.715,0.52,-1.36,-0.24,0.05],weg:[1.045,0.735,0.36,-1.50,-0.15],wann:rechts},{tex:MEER.blau,g:0.225,da:[0.94,0.730,0.92,-1.70,-0.22,-0.08],weg:[1.05,0.740,1.06,-1.62,-0.14],wann:rechts}]);
   ueberwurf(G,[[0.72,0.523,0.80],[0.72,0.527,0.94],[0.725,0.540,1.08],[0.73,0.590,1.175],[0.735,0.690,1.222],[0.74,0.712,1.31],[0.745,0.680,1.402],[0.75,0.560,1.432],[0.752,0.42,1.436],[0.755,0.28,1.436],[0.757,0.17,1.434]],[-1,0,0],[-1,0,0],{breit:0.44,f:0xe6dcc8,fr:0xeee5d3}); fleck(0.1,0.25,3.4,2.4); }
 
@@ -101,6 +101,6 @@ export const STRAND={
   st_koralle:    klein('Koralle auf Büchern',korallen,[0,0,0.26,0.20],0.24),
   st_muscheln:   klein('Muscheln',muscheln,[-0.01,0.01,0.42,0.24],0.16),
   st_pampas:     klein('Pampasgras',pampasvase,[0,0,0.095],0.62),
-  st_tablett:    klein('Schale mit Kerzen',tablett,[0,0,0.19],0.16),
+  st_tablett:    klein('Schale mit Kerzen',tablett,[0,0,0.19],0.16,{luftig:0.45}),
   st_kerze:      klein('Kerze im Glas',kerzenglas,[0,0,0.26,0.20],0.18),
 };

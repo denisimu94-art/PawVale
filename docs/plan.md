@@ -20,7 +20,7 @@ Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Z
 Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 
 ## Pakete
-**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, sechs Sofas und die Deko aus fünf Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.**
+**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, neun Sofas und die Deko aus acht Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.**
 
 | # | Inhalt | Abschnitte |
 |---|---|---|
@@ -126,14 +126,21 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 - **Entschieden, ohne zu fragen:** Preise, Texte, der Tausch, und dass Deko im Katalog große Bilder hat (zwei nebeneinander). Das Retro ist etwas schmaler als auf dem Bild, sonst passt es nicht zwischen Stehlampe und Körbchen.
 
 ### Deko: ganze Zimmer (Nisi, 30.12., nach sechs Zimmerbildern) – fertig
-- **77 Möbel und Dekostücke**, dazu fünf Sorten Näpfe und zwei Spielzeugkisten, aus den Bildern Waldhütte (zwei), Botanisch, Skandi, Retro und Künstler. **Vom Landhaus gibt es kein Zimmerbild**, darum bisher nur das Sofa. 20 bis 480 Münzen, mit den Sofas zusammen 11.040.
+- **77 Möbel und Dekostücke**, dazu fünf Sorten Näpfe und zwei Spielzeugkisten, aus den Bildern Waldhütte (zwei), Botanisch, Skandi, Retro und Künstler. **Vom Landhaus gibt es kein Zimmerbild**, darum bisher nur das Sofa. 20 bis 480 Münzen, mit den sechs Sofas zusammen 11.040.
 - **Was man damit machen kann:** in drei Sesseln sitzen, in fünf Hundebetten schläft er, vor den Kaminen auch, der Plattenspieler spielt die Songs wie das Radio. Auf Tische, Sideboard, Kaminsims und Wandbords kann man Kleines stellen.
 - **Katalog:** Unter „Deko“ sucht man oben einen Stil aus. Pflanzen, die in zwei Bildern vorkommen, stehen bei beiden.
 - **Nach dem Kauf:** Was es schon gibt (Sofa, Sessel, Tisch, Stehlampe, Teppich, Körbchen), kommt an den Platz vom alten, und was auf dem Tisch stand, zieht mit um. Alles andere sucht sich einen freien Platz im Wohnzimmer. Für einen Kamin rückt ein niedriges Möbel zur Seite. Ist nirgends Platz, liegt es im Lager.
 - **Näpfe und Kiste** sind immer dieselben Stücke mit anderem Aussehen, man wechselt im Katalog. So kann nichts verloren gehen, was darin ist.
-- **Wie lange es dauert** (grob gerechnet): Bis zum Champion (Tag 20) kommen etwa 2.800 Münzen herein, danach 70 je Sieg, bei zweimal am Tag also rund 250 am Tag. Alles im Shop zu kaufen dauert damit etwa zwei Monate.
+- **Wie lange es dauert** (grob gerechnet): Bis zum Champion (Tag 20) kommen etwa 2.800 Münzen herein, danach 70 je Sieg, bei zweimal am Tag also rund 250 am Tag. Alles im Shop zu kaufen (rund 20.800 Münzen, mit Strandhaus, Gamer und Boho) dauert damit etwa drei Monate.
 - **Entschieden, ohne zu fragen:** Namen, Texte, Preise. Hängelampen und Pflanzenampel hängen an einem Arm an der Wand, weil das Haus im Spiel keine Decke hat.
 - **Offen:** Landhaus (braucht ein Bild), Vorhänge, Wände, Böden, Decken (Nisi, 30.12.: erstmal nicht), zweites Pokalregal, Kaminknistern (braucht einen Ton).
+
+### Deko: Strandhaus, Gamer, Boho (Nisi, 30.12., nach drei Zimmerbildern) – fertig
+- **69 Stücke:** drei Ecksofas (540, 580, 620), 63 Möbel und Dekostücke, drei Sorten Näpfe. Ein ganzes Zimmer kostet mit Sofa: Strandhaus 2.500, Boho 2.770, Gamer 3.355. Zu Boho und Gamer zählen im Katalog auch passende Sachen aus anderen Zimmern (Monstera, Farn, Papierkugel, Glühbirnen, Strelitzie).
+- **Was man damit machen kann:** auf den Ecksofas sitzen und kuscheln (er schläft allein vorn auf der langen Seite), sitzen im Hängesessel, auf dem Gaming-Stuhl und dem Leder-Pouf, drei Hundebetten, der Koffer-Plattenspieler spielt die Songs. LED-Leiste, Wandbord, Schreibtisch und Gaming-PC wechseln langsam die Farbe.
+- **Selbst ausgedacht:** Die Figuren und Plüschtiere auf Nisis Gamer-Bild sehen bekannten Figuren ähnlich. Im Spiel sind es eigene: Raumfahrerin, Zauberer, Frosch, Bär, Hase, Katze.
+- **Ecksofas und Tische:** Steht ein Tisch im Weg, rückt er weg, damit das Sofa an seinen Platz passt. Das gilt jetzt auch fürs Retro.
+- **Nur ansehen:** Gitarre, Bongos, Surfbrett, Kratzbaum, Bodenkissen. Der PC lässt sich nicht einschalten.
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:

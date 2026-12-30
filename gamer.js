@@ -99,7 +99,7 @@ function ranke(t,G){ const y=topf(t,'rund',0,0,0,0.078,0.115,0xf6f1ee); haengt(G
 
 export const GAMER={
   sofa_gamer:    moebel('Gamer',sofaGamer,2.74,{...ECKE,hoch:0.98}),
-  ga_stuhl:      boden('Gaming-Stuhl',stuhl,[0,0.10,0.36],1.28,{tipp:[{art:'sessel', box:[-0.36,0,-0.30,0.36,1.28,0.48], sitze:[[0,0.85],[-0.70,0.25],[0.70,0.25],[-0.60,0.62],[0.60,0.62]].map(steh=>({steh, pose:{x:0,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]}),
+  ga_stuhl:      boden('Gaming-Stuhl',stuhl,[0,0.10,0.36],1.28,{tipp:[{art:'sessel', box:[-0.36,0,-0.30,0.36,1.28,0.48], sitze:[[0,0.85],[-0.61,0.30],[0.61,0.30],[-0.50,0.66],[0.50,0.66]].map(steh=>({steh, pose:{x:0,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]}),
   ga_schreibtisch:boden('Schreibtisch mit LED',schreibtisch,[0,0,1.72,0.70],0.745,{ablage:[[0,0,1.62,0.58,0.745]]}),
   ga_tisch:      boden('Zocker-Tisch',couchtisch,[0,0,1.30,0.68],0.45,{statt:'tisch', ablage:[[0,0,1.22,0.60,0.445]]}),
   ga_teppich:    matte('Pastell-Flauschteppich',(t,G)=>flokati(t,G,{w:2.6,d:1.9,tex:PASTELLFLOR,farbe}),2.6,1.9),
@@ -113,8 +113,8 @@ export const GAMER={
   ga_monitor:    klein('Monitor mit Webcam',einMonitor,[0,0,0.58,0.14],0.47),
   ga_pc:         klein('Gaming-PC',rechner,[0,0,0.22,0.40],0.45),
   ga_tastatur:   klein('Tastatur und Maus',tastatur,[0,0,0.74,0.30],0.05),
-  ga_kopfhoerer: klein('Kopfhörer mit Öhrchen',kopfhoerer,[0,0,0.12],0.33),
-  ga_ringlicht:  klein('Ringlicht',ringlicht,[0,0,0.14,0.14],0.53),
+  ga_kopfhoerer: klein('Kopfhörer mit Öhrchen',kopfhoerer,[0,0,0.12],0.33,{luftig:0.40}),
+  ga_ringlicht:  klein('Ringlicht',ringlicht,[0,0,0.14,0.14],0.53,{luftig:0.40}),
   ga_controller: klein('Zwei Controller',controller,[0.01,0.02,0.36,0.20],0.05),
   ga_snacks:     klein('Snacks',snacks,[0,0,0.40,0.24],0.10),
   ga_stifte:     klein('Stifte und Cupcake',stifte,[0.04,0,0.20,0.10],0.20),

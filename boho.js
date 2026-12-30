@@ -112,7 +112,7 @@ export const BOHO={
   sofa_boho:     moebel('Boho',sofaBoho,2.74,{...ECKE,hoch:0.98}),
   bh_tisch:      boden('Geschnitzter Tisch',tisch,[0,0,1.18,0.70],0.44,{statt:'tisch', ablage:[[0,0,1.08,0.60,0.437]]}),
   bh_teppich:    matte('Orientteppich',juteteppich(PERSER,0x9a4a40,2.7,1.95,true),2.7,1.95),
-  bh_pouf:       boden('Leder-Pouf',pouf,[0,0,0.31],0.42,{tipp:[{art:'sessel', offen:0.32, box:[-0.33,0,-0.33,0.33,0.44,0.33], sitze:[[0,0.80],[-0.70,0.25],[0.70,0.25]].map(steh=>({steh, pose:{x:0,z:0.13,w:0,haltung:'sitzt',sitz:0.41,knie:1}}))}]}),
+  bh_pouf:       boden('Leder-Pouf',pouf,[0,0,0.31],0.42,{tipp:[{art:'sessel', offen:0.32, box:[-0.33,0,-0.33,0.33,0.44,0.33], sitze:[[0,0.72],[-0.60,0.16],[0.60,0.16]].map(steh=>({steh, pose:{x:0,z:0.13,w:0,haltung:'sitzt',sitz:0.41,knie:1}}))}]}),
   bh_bodenkissen:boden('Zwei Bodenkissen',bodenkissen,[0.03,0,1.10,0.66],0.28),
   bh_hundebett:  nest('Flicken-Körbchen',hundebett,[0,0,1.26,1.08],0.36,{x:0,y:0.140,vor:[0.10,1.0],box:[-0.64,0,-0.55,0.64,0.36,0.55]}),
   bh_plattenspieler:boden('Koffer-Plattenspieler',plattenspieler,[0,0,0.60,0.44],0.76,{musik:[0,0.50,0], tipp:[{art:'radio', box:[-0.30,0.05,-0.24,0.30,0.78,0.24]}]}),

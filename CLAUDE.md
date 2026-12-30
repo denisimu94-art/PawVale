@@ -91,7 +91,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `spielzeug.js`, `radio.js`, `radioton.js`, `nahtlos.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio und Menü · Songs (`SONGS`) und Ton, läuft schon beim Laden · Übergänge ohne Naht · alle Töne, Herkunft in `HERKUNFT.md` |
 | `laute.js`, `klang.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` · gerechnetes Geräusch: Schütteln |
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer die Hülle und `STUECKE` (Möbel) |
-| `sofas.js`, `wald.js`, `botanisch.js`, `skandi.js`, `retro.js`, `kuenstler.js` | Deko aus dem Katalog, je Stil |
+| `sofas.js`, `wald.js`, `botanisch.js`, `skandi.js`, `retro.js`, `kuenstler.js`, `strand.js`, `gamer.js`, `boho.js` | Deko aus dem Katalog, je Stil |
 | `dekobau.js`, `gruen.js`, `look.js` | Helfer dafür, Feuer · Pflanzen · Aussehen von Näpfen und Kiste |
 | `moebel.js`, `werk.js` | alle Stücke, Anstoßen, Wegekarte, Plätze, was wohin passt · `werk()` baut Wände, Fenster, Durchgänge, Boden |
 | `pinsel.js`, `foto.js` | Umstellen und Lager; kleine Bilder fürs Lager |
