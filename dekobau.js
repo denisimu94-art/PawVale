@@ -1,0 +1,84 @@
+// Werkzeug für die Zimmer aus dem Katalog (Nisis Zimmerbilder vom 30.12.): Einträge für STUECKE, Holz und Töpfe, Hundebetten, Feuer, gemalte Bilder. Die Möbel selbst: wald.js, botanisch.js, skandi.js, retro.js, kuenstler.js
+import * as THREE from 'three';
+import {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,zeit,relief,STOFFE,MAT,DICHTE,HELL} from './bau.js';
+import {fleck} from './werk.js';
+import {leinen,wurf,einmal} from './sofas.js';
+
+export const PI=Math.PI, Q=PI/2, KIEFER=0xdcb27a, KIEFER_H=0xe6c490, EICHE=0xc99a5f, NUSS=0x8f5a34, NUSS_D=0x74472a, ALTHOLZ=0x9a6b42, RATTAN=0xd9ab72, RATTAN_D=0xc08f54, EISEN=0x3b3a3a, MESSING=0xc79a4c, KERAMIK=0xf4ede0, BETON=0xb9b2a6, TERRA=0xc47a52, SAND=0xd9cfc0;
+export const H={m:'weich'}, S={m:'fein'}, K={m:'korb'}, L={m:'glanz'};
+
+/* ---------- Einträge für STUECKE ---------- */
+/* Helles, ruhiges Holz: wie MAT.holz, aber mit weniger Maserung. Und Leinen (sofas.js). Beides entsteht erst, wenn das erste Stück gebaut wird */
+export function oberflaechen(){ leinen(); if(MAT.weich) return; DICHTE.weich=[0.75,1.7]; const map=bild(512,512,(c,w)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,w); c.globalAlpha=0.46; c.drawImage(STOFFE.holz,0,0,w,w); },{wdh:[1,1]}); MAT.weich=relief(new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:0,roughness:0.62,color:new THREE.Color(1.12,1.15,1.17)}),0.0018,0); }
+const da=(name,bau,rest)=>({name, ware:true, deko:true, start:{lager:true}, ...rest, bau(t,G,l){ oberflaechen(); bau(t,G,l); }});
+export const boden=(name,bau,koerper,hoch,mehr={})=>da(name,bau,{koerper:typeof koerper[0]==='number'?[koerper]:koerper, hoch, ...mehr});
+export const klein=(name,bau,koerper,hoch,mehr={})=>da(name,bau,{klein:true, koerper:[koerper], hoch, ...mehr});
+export const wand=(name,bau,wandmass,mehr={})=>da(name,bau,{wandmass, ...mehr});
+export const matte=(name,bau,w,d,mehr={})=>da(name,bau,{statt:'teppich', teppich:{w,d,y:0.024,...mehr}, plaetze:[{art:'teppich', vor:[w*0.28,-d*0.22], w:0.55}]});
+/* Hundebett: b mal d groß, er liegt y hoch. Er steigt von vorn ein */
+export const nest=(name,bau,koerper,hoch,{y=0.148,x=0.03,z=0,vor=[0.10,1.0],w=1.30-Q,box}={})=>boden(name,bau,koerper,hoch,{plaetze:[{art:'koerbchen', vor, auf:[x,y,z], w, seite:1}], statt:'koerbchen', tipp:[{art:'koerbchen', box:box??[-0.7,0,-0.6,0.7,hoch,0.6]}]});
+/* Sessel: Sitzhöhe 0,505 und Vorderkante z 0,47 wie beim Sofa */
+/* tief: so weit rutscht sie nach hinten */
+export const sessel=(name,bau,koerper,hoch,b=0.55,tief=0)=>boden(name,bau,koerper,hoch,{statt:'sessel', tipp:[{art:'sessel', box:[-b,0,-0.5,b,hoch,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(steh=>({steh, pose:{x:0,z:0.33-tief,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]});
+
+/* ---------- Formen ---------- */
+/* Rundstab von a nach b */
+const _u=new THREE.Vector3(), _v=new THREE.Vector3(), _q=new THREE.Quaternion(), _e=new THREE.Euler(), OBEN=new THREE.Vector3(0,1,0);
+export function stab(t,a,b,r1,r2,f,o={},n=10){ _u.set(...a); _v.set(...b).sub(_u); const l=_v.length(); _e.setFromQuaternion(_q.setFromUnitVectors(OBEN,_v.normalize())); t(zyl(r2,r1,l,n),f,{p:_u.addScaledVector(_v,l/2).toArray(),r:[_e.x,_e.y,_e.z],...o}); }
+/* Kantholz von a nach b, dick d */
+export function balken(t,a,b,d,f,o={},d2=d){ _u.set(...a); _v.set(...b).sub(_u); const l=_v.length(); _e.setFromQuaternion(_q.setFromUnitVectors(OBEN,_v.normalize())); t(rbox(d,l,d2,Math.min(d,d2)*0.16),f,{p:_u.addScaledVector(_v,l/2).toArray(),r:[_e.x,_e.y,_e.z],...o}); }
+/* gedrehtes Tischbein, h hoch */
+export const bein=(h,r=0.026)=>dreh([[0,0],[r*0.75,0],[r*0.85,h*0.06],[r*0.62,h*0.12],[r*0.8,h*0.30],[r*1.05,h*0.48],[r*0.7,h*0.60],[r*1.0,h*0.66],[r*1.0,h*0.72],[r*0.75,h*0.75],[r*1.15,h*0.78],[r*1.15,h],[0,h]],16);
+export const schale=(t,x,y,z,r,h,f,o=L)=>t(dreh([[0,0],[r*0.45,0],[r*0.5,h*0.10],[r*0.85,h*0.55],[r,h],[r*0.93,h],[r*0.76,h*0.55],[r*0.4,h*0.18],[0,h*0.16]],26),f,{p:[x,y,z],...o});
+export function tasse(t,x,y,z,g=1,f=KERAMIK,w=0,innen=0x9a6b45,unter=true){ const p=(a,b,c)=>[x+a,y+b,z+c]; if(unter) t(dreh([[0,0],[0.040*g,0],[0.066*g,0.010*g],[0.063*g,0.014*g],[0,0.006*g]],24),f,{p:p(0,0,0),...L}); const u=unter?0.008*g:0; t(dreh([[0,0],[0.022*g,0],[0.034*g,0.018*g],[0.040*g,0.056*g],[0.036*g,0.056*g],[0,0.048*g]],22),f,{p:p(0,u,0),...L}); t(zyl(0.034*g,0.034*g,0.003,18),innen,{p:p(0,u+0.046*g,0)}); t(ring(0.017*g,0.0045*g,14,6,PI),f,{p:p(Math.cos(w)*0.036*g,u+0.030*g,-Math.sin(w)*0.036*g),r:[0,w,-Q],...L}); }
+/* Profil für dreh() mit weichen Rundungen: P sind ein paar Punkte, dazwischen wird gerundet */
+export const glatt=(P,n=22,k=3)=>{ const c=new THREE.CatmullRomCurve3(P.map(([a,b])=>new THREE.Vector3(a,b,0)),false,'centripetal'), l=[]; for(let i=0;i<=(P.length-1)*k;i++){ const p=c.getPoint(i/((P.length-1)*k)); l.push([Math.max(0,p.x),p.y]); } return dreh(l,n); };
+/* Weben, aber leise: für Bilder */
+export const leise=(c,w,h,a=0.35,gr=0.35)=>{ c.save(); c.globalAlpha=a; weben(c,w,h,'leinen',gr); c.restore(); };
+/* Bücher liegend übereinander */
+export function stapel(t,x,y,z,liste,b=0.20,d=0.15,saat=3){ const r=wurf(saat*7919+13); r(); let h=y; for(const f of liste){ const k=0.018+r()*0.018, s=1-r()*0.18, w=(r()-0.5)*0.35; t(rbox(b*s,k,d*s,0.004,1),f,{p:[x,h+k/2,z],r:[0,w,0]}); t(rbox(b*s-0.008,k*0.7,d*s-0.004,0.002,1),0xf4ecdc,{p:[x+Math.cos(w)*0.004,h+k/2,z-Math.sin(w)*0.004],r:[0,w,0]}); h+=k; } return h; }
+/* Bücher stehend von x0 bis x1, das letzte lehnt */
+export function reihe(t,x0,x1,y,z,farben,h=0.21,tief=0.15,saat=5){ const r=wurf(saat*104729+7); r(); let u=x0,i=0; while(u<x1-0.03){ const b=0.020+r()*0.020, k=h*(0.80+r()*0.24), schief=u+b+0.05>x1; t(rbox(b,k,tief,0.004,1),farben[i++%farben.length],{p:[u+b/2+(schief?0.03:0),y+k/2-(schief?0.004:0),z],r:[0,0,schief?-0.20:0]}); if(i%3) t(rbox(b*1.03,0.006,tief*1.02,0.002,1),0xf0e2c4,{p:[u+b/2+(schief?0.045:0),y+k*0.80,z],r:[0,0,schief?-0.20:0]}); u+=b+0.002; } }
+/* Pinsel in einem Gefäß. y: Höhe des Randes */
+export function pinsel(t,x,y,z,n,r,l=0.20,saat=1){ const w=wurf(saat*6151+3), F=[0xb5753f,0xd9a868,0x8a4a2c,0x2f4a5c,0xa33a34]; w(); for(let i=0;i<n;i++){ const a=i/n*6.283+w(), k=r*(0.35+w()*0.55), s=0.9+w()*0.35, fuss=[x-Math.cos(a)*k*0.6,y-l*0.45,z-Math.sin(a)*k*0.6], o=[x+Math.cos(a)*k*1.5,y+l*0.62*s,z+Math.sin(a)*k*1.5]; stab(t,fuss,o,0.0042,0.0034,F[i%5],{},6); const d=[o[0]-fuss[0],o[1]-fuss[1],o[2]-fuss[2]], g=Math.hypot(...d), e=q=>o.map((v,j)=>v+d[j]/g*q); stab(t,o,e(0.018),0.0050,0.0050,0xd8d2c2,L,7); stab(t,e(0.018),e(0.046),0.0058,0.0012,i%3?0x4a3324:0xc9a36c,{},7); } }
+
+/* ---------- Töpfe: (0,0,0) ist unten in der Mitte, zurück kommt die Höhe der Erde ---------- */
+const TOPF={ton:[[0,0],[0.62,0],[0.80,0.78],[0.94,0.78],[1,0.80],[1,1],[0.90,1],[0.84,0.86],[0,0.86]], rund:[[0,0],[0.60,0],[0.88,0.22],[1,0.55],[0.94,0.92],[0.96,1],[0.86,1],[0.84,0.88],[0,0.88]], gerade:[[0,0],[0.84,0],[0.90,0.06],[1,0.94],[1,1],[0.90,1],[0.89,0.88],[0,0.88]], wanne:[[0,0],[0.74,0],[0.80,0.05],[0.98,0.92],[1,1],[0.92,1],[0.90,0.90],[0,0.90]]};
+export function topf(t,art,x,y,z,r,h,f,{n=r<0.1?16:28,band=0,untersetzer=false,m}={}){ const P=TOPF[art].map(([a,b])=>[a*r,b*h]); if(untersetzer){ t(dreh([[0,0],[r*0.80,0],[r*0.92,h*0.07],[r*0.86,h*0.08],[0,h*0.03]],24),f,{p:[x,y,z]}); y+=h*0.03; } t(dreh(P,n),f,{p:[x,y,z],...(m&&{m})}); if(band) t(dreh([[r*0.845,h*0.02],[r*0.925,h*0.30],[r*0.905,h*0.30],[r*0.83,h*0.02]],28),band,{p:[x,y,z]}); t(zyl(r*0.85,r*0.85,0.01,n*0.7|0),0x4f382a,{p:[x,y+h*0.87,z]}); return y+h*0.88; }
+
+/* ---------- Wulst: ein Profil [nach außen, hoch] läuft um eine geschlossene Linie. Für Hundebetten. weg(u): [x,z,nx,nz], u 0..1 · hoch(u): wie hoch der Rand dort ist, 1 = ganz ---------- */
+export function wulst(G,weg,profil,hoch,tex,{n=72,lang=5,dreh:uvd=1,beule=0,mat}={}){ const m=profil.length, P=[], U=[], I=[]; const ab=[0]; for(let j=1;j<m;j++) ab.push(ab[j-1]+Math.hypot(profil[j][0]-profil[j-1][0],profil[j][1]-profil[j-1][1]));
+  for(let i=0;i<=n;i++){ const u=i/n, [x,z,nx,nz]=weg(u%1), h=hoch(u%1), b=1+beule*Math.sin(u*PI*2*18); for(let j=0;j<m;j++){ const [a,y]=profil[j], yy=y<=0.10?y:0.10+(y-0.10)*h; P.push(x+nx*a*b,yy,z+nz*a*b); U.push(u*lang*uvd,ab[j]*uvd*1.0); } }
+  for(let i=0;i<n;i++) for(let j=0;j<m-1;j++){ const a=i*m+j, b=a+m; I.push(a,b,a+1,a+1,b,b+1); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex(I); g.computeVertexNormals(); { const N=g.attributes.normal; for(let j=0;j<m;j++){ const a=j, b=n*m+j, x=N.getX(a)+N.getX(b), y=N.getY(a)+N.getY(b), z=N.getZ(a)+N.getZ(b), l=Math.hypot(x,y,z)||1; N.setXYZ(a,x/l,y/l,z/l); N.setXYZ(b,x/l,y/l,z/l); } } return netz(G,g,mat??stoffMat(tex)); }
+/* Rechteck mit runden Ecken als Linie für wulst, vorne (+z) ist u 0.25 */
+export const eckig=(b,d,r)=>{ const p=[], w=b/2-r, t=d/2-r, stuecke=[[2*t,s=>[w+r,-t+s,1,0]],[r*Q,s=>{ const a=s/r; return [w+Math.cos(a)*r,t+Math.sin(a)*r,Math.cos(a),Math.sin(a)]; }],[2*w,s=>[w-s,t+r,0,1]],[r*Q,s=>{ const a=Q+s/r; return [-w+Math.cos(a)*r,t+Math.sin(a)*r,Math.cos(a),Math.sin(a)]; }],[2*t,s=>[-w-r,t-s,-1,0]],[r*Q,s=>{ const a=PI+s/r; return [-w+Math.cos(a)*r,-t+Math.sin(a)*r,Math.cos(a),Math.sin(a)]; }],[2*w,s=>[-w+s,-t-r,0,-1]],[r*Q,s=>{ const a=PI*1.5+s/r; return [w+Math.cos(a)*r,-t+Math.sin(a)*r,Math.cos(a),Math.sin(a)]; }]], ges=stuecke.reduce((s,q)=>s+q[0],0); return u=>{ let s=u*ges; for(const [l,f] of stuecke){ if(s<=l) return f(s); s-=l; } return stuecke[0][1](0); }; };
+export const oval=(a,b)=>u=>{ const w=(u-0.0)*2*PI, x=Math.cos(w)*a, z=Math.sin(w)*b, nx=Math.cos(w)/a, nz=Math.sin(w)/b, l=Math.hypot(nx,nz); return [x,z,nx/l,nz/l]; };
+
+/* ---------- Feuer: eine Fläche, die Flammen rechnet die Grafikkarte. b breit, h hoch, steht auf y=0 ---------- */
+const flammenM=einmal(()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uZeit:zeit},vertexShader:'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader:`uniform float uZeit; varying vec2 vU; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); } float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+  void main(){ float t=mod(uZeit,600.); vec2 p=vec2((vU.x-.5)*2.,vU.y); float w=n(vec2(p.x*2.2,p.y*2.4-t*1.7))*.65+n(vec2(p.x*5.+3.,p.y*5.-t*2.9))*.35; p.x+=(w-.5)*.55*p.y; float zungen=.62+.26*sin(p.x*6.3+sin(t*1.3)*.7)+.12*n(vec2(p.x*4.,t*1.6)); float hoch=(1.-pow(abs(p.x),2.2))*zungen; float f=hoch-p.y*1.02+(w-.5)*.38; if(f<.02) discard;
+    vec3 c=mix(vec3(.86,.22,.04),vec3(1.,.50,.07),smoothstep(.02,.20,f)); c=mix(c,vec3(1.,.78,.22),smoothstep(.18,.42,f)); c=mix(c,vec3(1.,.95,.66),smoothstep(.44,.72,f)); gl_FragColor=vec4(c,smoothstep(.02,.09,f)); }`}));
+const glutT=einmal(()=>bild(128,128,c=>{ const g=c.createRadialGradient(64,64,4,64,64,63); g.addColorStop(0,'rgba(255,176,84,.40)'); g.addColorStop(.5,'rgba(255,140,56,.15)'); g.addColorStop(1,'rgba(255,120,40,0)'); c.fillStyle=g; c.fillRect(0,0,128,128); }));
+const glutM=einmal(()=>new THREE.MeshBasicMaterial({map:glutT(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+const lose_=(G,g,m,p,r)=>{ const q=new THREE.Mesh(g,m); q.position.set(...p); if(r) q.rotation.set(...r); q.renderOrder=1; q.userData.schein=true; G.add(q); return q; };
+/* zwei Flammen hintereinander in einem Netz, dazu der Schein am Boden davor */
+export function feuer(G,x,y,z,b,h,{boden:bo=null}={}){ const a=new THREE.PlaneGeometry(b,h), c=new THREE.PlaneGeometry(b*0.72,h*0.74); a.translate(0,h/2,-0.03); c.translate(b*0.06,h*0.37,0.04); const P=[...a.attributes.position.array,...c.attributes.position.array], U=[...a.attributes.uv.array,...c.attributes.uv.array], g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2)); g.setIndex([0,2,1,2,3,1,4,6,5,6,7,5]); lose_(G,g,flammenM(),[x,y,z]); if(bo) lose_(G,new THREE.PlaneGeometry(bo[2],bo[3]),glutM(),[bo[0],0.034,bo[1]],[-Q,0,0]); }
+/* warmer Schein um eine Lampe: steht immer zur Kamera */
+const scheinM=einmal(()=>new THREE.SpriteMaterial({map:glutT(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.55,toneMapped:false}));
+export function schein(G,x,y,z,g=0.6){ const s=new THREE.Sprite(scheinM()); s.scale.setScalar(g); s.position.set(x,y,z); s.renderOrder=1; s.userData.schein=true; s.raycast=()=>{}; G.add(s); }
+/* Leuchtendes: Papier, Glas, Glühbirnen. Ein Material je Farbe und Stärke */
+const LEUCHT={}; export const leuchtet=(G,g,farbe,staerke,p=[0,0,0],glueht=farbe,o={})=>{ const k=[farbe,staerke,glueht,!!o.map].join(), m=staerke>=1?LEUCHT[k]??=new THREE.MeshBasicMaterial({color:farbe,toneMapped:false}):o.map?new THREE.MeshStandardMaterial({color:farbe,emissive:glueht,emissiveIntensity:staerke,roughness:0.9,emissiveMap:o.map,map:o.map}):LEUCHT[k]??=new THREE.MeshStandardMaterial({color:farbe,emissive:glueht,emissiveIntensity:staerke,roughness:0.85}); const q=new THREE.Mesh(g,m); q.position.set(...p); q.castShadow=!o.ohne; G.add(q); return q; };
+
+/* ---------- Gemaltes als Fläche: Bild im Rahmen, auf Leinwand, an der Wand ---------- */
+export function gemalt(G,tex,b,h,p,r=[0,0,0],{rau=0.9,durch=false}={}){ const g=new THREE.PlaneGeometry(b,h), m=netz(G,g,new THREE.MeshStandardMaterial({map:tex,roughness:rau,transparent:durch,...(durch&&{alphaTest:0.02,depthWrite:false})}),...p); m.rotation.set(...r); m.castShadow=false; return m; }
+/* Pinselstriche: n Stück kreuz und quer, für Leinwände */
+export function striche(c,w,h,farben,n,saat=1,dick=0.09){ const z=wurf(saat*3571+11); z(); for(let i=0;i<n;i++){ c.fillStyle=farben[i%farben.length]; const x=(0.12+z()*0.76)*w, y=(0.14+z()*0.72)*h, a=z()*6.283, l=w*(0.14+z()*0.26), b=w*dick*(0.6+z()*0.9), k=(z()-0.5)*1.6; c.save(); c.translate(x,y); c.rotate(a); for(let q=0;q<26;q++){ const o=(q/25-0.5)*b, s=1-Math.pow(Math.abs(q/25-0.5)*2,3)*0.5; c.globalAlpha=0.50+z()*0.5; c.beginPath(); c.moveTo(-l*s*(0.86+z()*0.14),o); c.quadraticCurveTo(0,o+k*b,l*s*(0.86+z()*0.14),o+z()*3); c.lineTo(l*s,o+b/22+1); c.quadraticCurveTo(0,o+k*b+b/22+1,-l*s,o+b/22+1); c.fill(); } c.restore(); } c.globalAlpha=1; }
+/* gemalte Blumen: Strauß um (x,y), g groß */
+export function strauss(c,x,y,g,farben,n=15,saat=2){ const z=wurf(saat*911+5); z(); for(let i=0;i<n*2;i++){ const a=i*2.4, r=g*(0.30+0.75*Math.sqrt(i/n/2)); c.fillStyle=['#7f9a66','#94a878','#6b8656'][i%3]; c.save(); c.translate(x+Math.cos(a)*r,y+Math.sin(a)*r*0.95); c.rotate(a+Q); c.beginPath(); c.ellipse(0,0,g*0.10,g*0.26,0,0,7); c.fill(); c.restore(); }
+  for(let i=0;i<n;i++){ const a=i*2.4+0.5, r=g*0.86*Math.sqrt(i/n), u=x+Math.cos(a)*r, v=y+Math.sin(a)*r*0.9, k=g*(0.17+z()*0.09), f=farben[i%farben.length]; c.fillStyle=f; for(let q=0;q<7;q++){ c.beginPath(); c.ellipse(u+Math.cos(q*0.9)*k*0.55,v+Math.sin(q*0.9)*k*0.55,k*0.52,k*0.42,q*0.9,0,7); c.fill(); } c.fillStyle='rgba(120,50,40,.28)'; c.beginPath(); c.arc(u,v,k*0.52,0,7); c.fill(); c.fillStyle='#f3cf78'; c.beginPath(); c.arc(u,v,k*0.24,0,7); c.fill(); } }
+
+/* ---------- Stoffe, die mehrere brauchen ---------- */
+export const KARO=einmal(()=>bild(512,512,(c,w)=>{ c.fillStyle='#fbf3e6'; c.fillRect(0,0,w,w); c.fillStyle='rgba(186,44,48,.56)'; for(let i=0;i<w;i+=64){ c.fillRect(i,0,32,w); c.fillRect(0,i,w,32); } weben(c,w,w,'leinen',0.6); },{wdh:[1,1]}));
+export const FELL=einmal(()=>bild(256,256,(c,w)=>{ c.fillStyle='#f3e8d8'; c.fillRect(0,0,w,w); weben(c,w,w,'flor',0.55); },{wdh:[1,1]}));
+export {teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,weben,netz,stoffMat,stelle,fleck,wurf,einmal,HELL,THREE};

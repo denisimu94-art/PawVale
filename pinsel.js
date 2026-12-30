@@ -11,7 +11,7 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
   const strahl=new THREE.Raycaster(), M=new THREE.Matrix4(), V=new THREE.Vector3(), P2=new THREE.Vector2(), R=new THREE.Ray(), soll=new THREE.Vector3(0,0.6,0), rest=new THREE.Vector3();
   let an=false, wahl=null, zug=null, heb=0, wRest=0, halt=null, verlauf=[], alteSicht=null, pruefT=0;
   const finger=new Map(), z=()=>raeume()[ort()], S=()=>moebel.liste.filter(s=>moebel.ortVon(s)===ort());
-  const sichtbar=s=>{ const l=s.lage; return !(l.wand||l.sims)||z().wand[l.wand||l.sims].visible; };
+  const sichtbar=s=>{ const l=s.lage; if(l.auf) return sichtbar(moebel.alle[l.auf]); return !(l.wand||l.sims)||z().wand[l.wand||l.sims].visible; };
   const zeige=(x,y)=>strahl.setFromCamera(P2.set(x/innerWidth*2-1,1-y/innerHeight*2),kamera);
   const aufSchirm=v=>{ v.project(kamera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; };
 
@@ -55,10 +55,10 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
   function wandPunkt(){ const {origin:o,direction:d}=strahl.ray, r=z(); let best=null, bd=1e9; for(const seite in WAND){ if(!r.wand[seite].visible) continue; const n=r.seiten[seite].n, e=n[0]?-n[0]*r.B:-n[2]*r.T, t=n[0]?(e-o.x)/d.x:(e-o.z)/d.z; if(!(t>0)||t>bd) continue; V.copy(d).multiplyScalar(t).add(o); const u=WAND[seite](V), L=n[0]?r.T:r.B; if(Math.abs(u)>L+0.5||V.y<-0.8||V.y>4) continue; bd=t; best={wand:seite,u,y:V.y}; } return best; }
   const ebene=y=>{ const {origin:o,direction:d}=strahl.ray, t=(y-o.y)/d.y; return d.y<-0.02&&t>0 ? {x:o.x+d.x*t, z:o.z+d.z*t, t} : null; };
   function flaeche(s){ const p=ebene(0); let best=p&&{t:p.t, l:{ort:ort(),x:p.x,z:p.z,w:s.wWelt}};      // Tischplatten, Regale, Fensterbänke, sonst der Boden: was der Strahl zuerst trifft
-    for(const h of S()) if(h.d.ablage&&h!==s&&sichtbar(h)){ const [ax,az,aw,ad,ay]=h.d.ablage[0]; M.copy(h.g.matrixWorld).invert(); R.copy(strahl.ray).applyMatrix4(M); const t=(ay-R.origin.y)/R.direction.y; if(!(t>0)||R.direction.y>-0.02||(best&&t>best.t)) continue; const x=R.origin.x+R.direction.x*t, zz=R.origin.z+R.direction.z*t; if(Math.abs(x-ax)<aw/2+0.08&&Math.abs(zz-az)<ad/2+0.08) best={t, l:{auf:h.id,x,y:ay,z:zz,w:winkel(s.wWelt-h.lage.w)}}; }
+    for(const h of S()) if(h.d.ablage&&h!==s&&sichtbar(h)){ const [ax,az,aw,ad,ay]=h.d.ablage[0]; M.copy(h.g.matrixWorld).invert(); R.copy(strahl.ray).applyMatrix4(M); const t=(ay-R.origin.y)/R.direction.y; if(!(t>0)||R.direction.y>-0.02||(best&&t>best.t)) continue; const x=R.origin.x+R.direction.x*t, zz=R.origin.z+R.direction.z*t; if(Math.abs(x-ax)<aw/2+0.08&&Math.abs(zz-az)<ad/2+0.08) best={t, l:{auf:h.id,x,y:ay,z:zz,w:winkel(s.wWelt-(h.lage.w??h.g.rotation.y))}}; }
     const r=z(); for(const f of r.fensterOrte){ if(!f.bank||!r.wand[f.seite].visible) continue; const n=r.seiten[f.seite].n, q=ebene(f.bank.y); if(!q||(best&&q.t>best.t)) continue; const u=WAND[f.seite](q), tief=n[0]?(n[0]>0?q.x+r.B:r.B-q.x):(n[2]>0?q.z+r.T:r.T-q.z); if(Math.abs(u-f.u)>f.bank.b+0.05||tief<-0.25||tief>0.34) continue; const o=r.seiten[f.seite].o(klemm(u,f.u-f.bank.b+0.08,f.u+f.bank.b-0.08),f.bank.y,0.10); best={t:q.t, l:{ort:ort(),sims:f.seite,x:o[0],y:o[1],z:o[2],w:s.wWelt}}; }
     return best?.l; }
-  function greife(s,f){ halt=null; s.g.updateWorldMatrix(true,true); s.wWelt=winkel(s.g.rotation.y+(s.lage.auf?moebel.alle[s.lage.auf].lage.w:0)); zug={s, f, vorher:abzug(), alt:{...s.lage}, los:false}; zeige(f.x0,f.y0);
+  function greife(s,f){ halt=null; s.g.updateWorldMatrix(true,true); s.wWelt=winkel(s.g.rotation.y+(s.lage.auf?moebel.alle[s.lage.auf].lage.w??moebel.alle[s.lage.auf].g.rotation.y:0)); zug={s, f, vorher:abzug(), alt:{...s.lage}, los:false}; zeige(f.x0,f.y0);
     if(s.d.art==='wand'){ const p=wandPunkt(); zug.du=p&&p.wand===s.lage.wand?s.lage.u-p.u:0; zug.dy=p&&p.wand===s.lage.wand?s.lage.y-p.y:0; }
     else if(s.d.klein){ const [a,b]=aufSchirm(s.g.getWorldPosition(V)); zug.dx=a-f.x0; zug.dy=Math.min(b-f.y0,f.touch?-46:0); }      // ein Stück über dem Finger, sonst sieht man es nicht
     else { const d=imKasten(s,0.06), y=d===null?0:klemm(V.copy(strahl.ray.direction).multiplyScalar(d).add(strahl.ray.origin).y,0,1.2), p=ebene(y); zug.y=y; zug.dx=p?s.lage.x-p.x:0; zug.dz=p?s.lage.z-p.z:0; } }
@@ -79,11 +79,13 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
   /* ---------- Lager ---------- */
   function insLager(s){ const q=[s,...moebel.inhalt(s)].find(o=>o.d.bleibt); if(q) return meldung(q.d.bleibt); const v=abzug(); waehle(null); s.lage={lager:true}; moebel.setze(s); uebernimm(v); meldung(s.name+' ist im Lager 📦'); }
   function ausLager(s){ const v=abzug(), o=ort(), w=Math.round(sicht.w/(Math.PI/2))*Math.PI/2; let l=null;
-    if(s.d.art==='wand'){ const L={hinten:z().B,vorne:z().B,links:z().T,rechts:z().T}; for(const seite of Object.keys(WAND).sort((a,b)=>z().wand[b].visible-z().wand[a].visible)) if((l=moebel.naechste(s,{ort:o,wand:seite,u:0,y:s.d.start.y},L[seite]))) break; }
+    if(s.d.art==='wand'){ const L={hinten:z().B,vorne:z().B,links:z().T,rechts:z().T}; for(const seite of Object.keys(WAND).sort((a,b)=>z().wand[b].visible-z().wand[a].visible)) if((l=moebel.naechste(s,{ort:o,wand:seite,u:0,y:s.d.start.y??s.d.hoehe},L[seite]))) break; }
     else l=moebel.naechste(s,{ort:o,x:soll.x,z:soll.z,w},7);
     if(!l) return meldung('Hier ist kein Platz dafür. Räum erst etwas weg 🐾'); s.lage=l; moebel.setze(s); lager.hidden=true; uebernimm(v); waehle(s); rest.set(0,s.d.art==='wand'?0:0.35,0); }
   function maleLager(){ const l=imLager(), liste=lager.querySelector('.liste'); liste.innerHTML=''; if(!l.length) liste.innerHTML='<p>Noch leer</p>';
-    for(const s of l){ moebel.hol(s); const b=document.createElement('button'), i=document.createElement('img'), n=document.createElement('b'), k=document.createElement('small'), drauf=moebel.inhalt(s); b.type='button'; i.alt=''; i.src=s.bild??=foto(rd,s.g,0.75,[0,s.d.art==='wand'?-0.25:-0.55,0]); n.textContent=s.name; k.textContent=s.lage.auf?'auf: '+moebel.alle[s.lage.auf].name:drauf.length?'mit '+drauf.map(q=>q.name).join(', '):''; b.append(i,n,k); b.addEventListener('click',()=>ausLager(s)); liste.append(b); } }
+    for(const s of l){ const b=document.createElement('button'), i=document.createElement('img'), n=document.createElement('b'), k=document.createElement('small'), drauf=moebel.inhalt(s); b.type='button'; i.alt=''; if(s.bild) i.src=s.bild; else i.foto=s; n.textContent=s.name; k.textContent=s.lage.auf?'auf: '+moebel.alle[s.lage.auf].name:drauf.length?'mit '+drauf.map(q=>q.name).join(', '):''; b.append(i,n,k); b.addEventListener('click',()=>ausLager(s)); liste.append(b); } fotos(); }
+  /* eins je Bild, sonst stockt das Handy, wenn viel im Lager ist */
+  function fotos(){ const i=[...lager.querySelectorAll('img')].find(i=>i.foto); if(!i) return; const s=i.foto; i.foto=null; i.src=s.bild??=foto(rd,moebel.hol(s),0.75,[0,s.d.art==='wand'?-0.25:-0.55,0]); moebel.vergiss(s); if(lager.querySelector('img')) requestAnimationFrame(()=>{ if(!lager.hidden) fotos(); }); }
 
   /* ---------- Kamera ---------- */
   function schiebe(dx,dy){ const k=2*sicht.d*Math.tan(kamera.fov*Math.PI/360)/innerHeight, c=Math.cos(sicht.w), s=Math.sin(sicht.w), a=-dx*k, b=-dy*k/Math.max(0.5,Math.sin(sicht.h)); soll.x=klemm(soll.x+a*c+b*s,-z().B,z().B); soll.z=klemm(soll.z-a*s+b*c,-z().T,z().T); }

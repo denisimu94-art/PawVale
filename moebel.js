@@ -5,6 +5,7 @@
 //   koerper  [[x,z,breite,tiefe]] oder [[x,z,radius]]: da kommt man nicht durch · hoch: Höhe
 //   teppich  {w,d,y,rundF}: liegt am Boden, darf unter Möbel · wandmass [links,unten,rechts,oben]: hängt an der Wand
 //   ware     gibt es erst, wenn man es gekauft hat (waren.js), start ist dann das Lager
+//   deko, statt  aus dem Katalog · statt: diese Stücke ersetzen sich beim Kaufen gegenseitig (sofa, sessel, tisch, lampe, teppich, koerbchen) · hoehe: so hoch hängt es an der Wand
 //   klein    darf auch auf Möbel und Fensterbänke · ablage [[x,z,breite,tiefe,höhe]]: darauf dürfen kleine Sachen stehen
 //   plaetze  für den Hund · tipp: was beim Antippen passiert (sitze: wo sie davorsteht und wie sie sitzt; ziehen: Maße der Lehne, damit sie den Stuhl erst vom Tisch wegziehen kann; offen: halbe Breite eines Hockers ohne Lehne, da geht es auch von der Seite; kuschel: wo der Hund neben ihr liegt) · bleibt: Satz, warum es nicht ins Lager darf
 // Wo ein Stück gerade ist (lage): {ort,x,z,w} am Boden · {ort,wand,u,y} an der Wand · {auf,x,y,z,w} auf einem Möbel · {ort,sims,x,y,z,w} auf der Fensterbank · {lager:true}
@@ -74,6 +75,10 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
   /* ---------- bauen und aufstellen ---------- */
   function hol(s,l){ if(s.g&&(!s.d.ganzeWand||!l||s.breit===l)) return s.g; const g=s.g??=new THREE.Group(); g.name=s.id; g.userData.stueck=s.id; g.clear(); s.breit=l;
     baueIn(g,(t,G)=>s.d.bau(t,G,l??6.4)); fertig(); if(s.d.art==='wand') g.traverse(m=>{ m.castShadow=false; }); return g; }      // Wand-Sachen werfen keine Schatten, wie die Wand selbst
+  /* baut ein Stück neu, wenn es ein anderes Aussehen bekommt (look.js). Was userData.bleibt hat, gehört dem Spiel und bleibt dran (Deckel, Spielzeug) */
+  function umbauen(s){ const g=s.g; if(!g) return; const bleibt=g.children.filter(c=>c.userData.bleibt); delete g.userData.fuellung; delete g.userData.napf; s.g=null; const alt=[...g.children]; g.clear(); for(const c of alt) if(!bleibt.includes(c)) c.traverse(m=>m.geometry?.dispose()); s.g=g; baueIn(g,(t,G)=>s.d.bau(t,G,6.4)); fertig(); if(bleibt.length) g.add(...bleibt); s.kasten=null; s.bild=null; }
+  /* was gerade nur im Lager oder im Katalog liegt, muss nicht im Speicher bleiben: beim Aufstellen entsteht es neu */
+  function vergiss(s){ if(!s.g||!s.d.deko||ortVon(s)!==null||inhalt(s).length) return; s.g.removeFromParent(); s.g.traverse(m=>{ if(!m.isMesh||m.userData.fleck) return; m.geometry.dispose(); if(!m.name) m.material.map?.dispose(); }); s.g=null; s.kasten=null; }
   function setze(s){ const l=s.lage, z=raeume()[ortVon(s)];
     if(l.lager){ s.g?.removeFromParent(); return; }
     if(l.auf){ if(!s.g&&!z) return; hol(alle[l.auf]).add(hol(s)); s.g.position.set(l.x,l.y,l.z); s.g.rotation.y=l.w; return; }
@@ -125,7 +130,7 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
 
   /* ---------- in die Grenzen schieben: Zimmer, Wand, Tischplatte ---------- */
   function klemme(s,l){ const z=raeume()[ortVon({lage:l})]; l={...l};
-    if(l.wand){ const L=wandBreite(z)[l.wand]/2-0.09, [a,b,c,d]=s.d.wandmass; if(s.d.ganzeWand) l.u=0; else l.u=klemm(l.u,-L-a,L-c); l.y = s.d.festeHoehe ? s.d.start.y : klemm(l.y,0.2-b,z.HOCH-0.12-d); return l; }
+    if(l.wand){ const L=wandBreite(z)[l.wand]/2-0.09, [a,b,c,d]=s.d.wandmass; if(s.d.ganzeWand) l.u=0; else l.u=klemm(l.u,-L-a,L-c); l.y = s.d.festeHoehe ? s.d.start.y??s.d.hoehe : klemm(l.y,0.2-b,z.HOCH-0.12-d); return l; }
     if(l.auf){ const [x,zz,w,d,y]=STUECKE[l.auf].ablage[0], k=weite(form({x:0,z:0,w:l.w},s.d.koerper[0])); l.x=klemm(l.x,x-w/2+k[0]*0.8,x+w/2-k[0]*0.8); l.z=klemm(l.z,zz-d/2+k[1]*0.8,zz+d/2-k[1]*0.8); l.y=y; return l; }
     if(l.sims) return l;
     const fs=s.d.teppich?[teppichForm(s,l)]:formen(s,l), hoch=s.d.hoch??0; let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; for(const f of fs){ const [a,b]=weite(f); x0=Math.min(x0,f.x-a); x1=Math.max(x1,f.x+a); z0=Math.min(z0,f.z-b); z1=Math.max(z1,f.z+b); }
@@ -140,5 +145,5 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
   /* gespeichert wird nur, was nicht mehr am Anfangsplatz steht */
   function merke(){ for(const s of liste){ const l=s.lage, a=s.d.start; if(['ort','x','z','w','auf','y','wand','u','sims','lager'].every(k=>typeof l[k]==='number'&&typeof a[k]==='number' ? Math.abs(l[k]-a[k])<0.002 : l[k]===a[k])) { delete gemerkt[s.id]; continue; }
       for(const k in l) if(typeof l[k]==='number') l[k]=rund(l[k]); gemerkt[s.id]={...l}; } }
-  return {alle, liste, hol, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
+  return {alle, liste, hol, umbauen, vergiss, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
 }

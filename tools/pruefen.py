@@ -19,6 +19,7 @@ from browser import starte, png, W
 from hunde import hunde
 from spielsachen import spielsachen
 from sofas import sofas
+from deko import deko
 
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
  const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND, wach=()=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; };      // ausgeschlafen: sonst legt er sich irgendwann richtig hin und macht nichts anderes mehr
@@ -232,8 +233,8 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
  // Türen und Wege bleiben frei
  for(const [o,x,z] of [['wohnen',4.2,-1.72],['wohnen',0,-3.5],['kueche',-2.8,1.55],['schlaf',2.8,1.35]]) if(!m.passt(m.alle.kleiderschrank,{ort:o,x,z,w:0})) f('Schrank darf vor die Tür in '+o);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>m.ordne(Z[o]));
- // Zufall: alles kreuz und quer, dann lebt der Hund darin. Die gekauften Möbel (Röhre, Matte, Sofas) sind dabei
- const spielsachen=s.stand.haus.inventar.spielzeug; s.stand.haus.inventar.spielzeug=[...new Set([...spielsachen,'roehre','schnueffelmatte'])]; const deko=s.stand.haus.deko; s.stand.haus.deko=m.liste.filter(q=>q.id.startsWith('sofa_')).map(q=>q.id);
+ // Zufall: alles kreuz und quer, dann lebt der Hund darin. Die gekauften Möbel (Röhre, Matte, Deko) sind dabei
+ const spielsachen=s.stand.haus.inventar.spielzeug; s.stand.haus.inventar.spielzeug=[...new Set([...spielsachen,'roehre','schnueffelmatte'])]; const deko_=s.stand.haus.deko; s.stand.haus.deko=m.liste.filter(q=>q.d.deko).map(q=>q.id);
  let zahl=0, abgelehnt=0, laengste=0; for(let runde=0;runde<3;runde++){ for(let i=0;i<160;i++){ const q=m.liste[zuf()*m.liste.length|0], o=ORTE[zuf()*4|0], z=Z[o]; let l;
      if(q.d.art==='wand') l={ort:o,wand:['hinten','vorne','links','rechts'][zuf()*4|0],u:(zuf()-0.5)*2*z.T,y:1+zuf()*1.5}; else if(q.d.klein&&zuf()<0.6){ const h=m.liste.filter(h=>h.d.ablage&&m.ortVon(h)), a=h[zuf()*h.length|0]; l={auf:a.id,x:(zuf()-0.5),y:0,z:(zuf()-0.5)*0.5,w:zuf()*6}; } else l={ort:o,x:(zuf()-0.5)*2*z.B,z:(zuf()-0.5)*2*z.T,w:zuf()*6.28};
      const t=performance.now(), p=m.naechste(q,l); laengste=Math.max(laengste,performance.now()-t); if(p){ zahl++; setz(q.id,p); } else abgelehnt++; }
@@ -245,7 +246,7 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
    let lx=H.x,lz=H.z,lo=H.ort, still=0; const namen={}; for(let i=0;i<60*240;i++){ if(i%900===0){ const r=ORTE[zuf()*4|0]; s.betrete(r); const sp=Z[r].spawn, q=Z[r].punkt(sp.x,sp.z,2); s.ich.x=q.x; s.ich.z=q.z; } s.bildschritt(1/60); namen[s.hunde.name]=1;
      if(!H.platz&&!H.innen&&H.y<0.03&&Z[H.ort].hindernisse.some(h=>m.abstand(h,H.x,H.z)<-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name); const d=Math.hypot(H.x-lx,H.z-lz); if(H.ort===lo&&d>0.12) f('Hund springt '+d.toFixed(2)+' bei '+s.hunde.name); lx=H.x; lz=H.z; lo=H.ort; }
    aus['Runde '+(runde+1)]=Object.keys(namen).filter(Boolean).length+' Verhalten'; await new Promise(r=>setTimeout(r)); }
- s.hunde.pause(); s.stand.haus.inventar.spielzeug=spielsachen; s.stand.haus.deko=deko; aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
+ s.hunde.pause(); s.stand.haus.inventar.spielzeug=spielsachen; s.stand.haus.deko=deko_; aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>{ m.ordne(Z[o]); s.neuesLicht(Z[o]); s.lichtFertig(Z[o]); }); m.merke(); if(Object.keys(s.stand.haus.zimmer.moebel).length) f('Ausgangslage wird gespeichert: '+Object.keys(s.stand.haus.zimmer.moebel)); s.betrete('wohnen'); s.ich.x=0.2; s.ich.z=0.5;
  return [aus,[...new Set(fehler)]]}'''
 
@@ -1449,6 +1450,7 @@ async def main():
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
         elif 'hunde' in sys.argv: info, f2 = await hunde(p, TEXTPASST, GROESSEN); aus = {'hunde':info, 'fehler':f2+fehler}
         elif 'spielzeug' in sys.argv: info, f2 = await spielsachen(p); aus = {'spielzeug':info, 'fehler':f2+fehler}
+        elif 'deko' in sys.argv: info, f2 = await deko(p); aus = {'deko':info, 'fehler':f2+fehler}
         elif 'sofas' in sys.argv: info, f2 = await sofas(p); aus = {'sofas':info, 'fehler':f2+fehler}
         elif 'pokale' in sys.argv: info, f2 = await pokale(pg); aus = {'pokale':info, 'fehler':f2+fehler}
         elif 'passt' in sys.argv: info, f2 = await passt(pg); aus = {'passt':info, 'fehler':f2+fehler}
@@ -1465,7 +1467,7 @@ async def main():
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['passt'], f17 = await passt(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['hunde'], f18 = await hunde(p, TEXTPASST, GROESSEN); aus['spielzeug'], f19 = await spielsachen(p); aus['fehler'] = aus.pop('fehler') + f18 + f19 + f14 + f15 + f16 + f17 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['passt'], f17 = await passt(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['hunde'], f18 = await hunde(p, TEXTPASST, GROESSEN); aus['spielzeug'], f19 = await spielsachen(p); aus['sofas'], f20 = await sofas(p); aus['deko'], f21 = await deko(p); aus['fehler'] = aus.pop('fehler') + f18 + f19 + f20 + f21 + f14 + f15 + f16 + f17 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())

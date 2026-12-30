@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {fertig,rbox,zyl,kugel,ring,dreh,schlauch,bild,wuerfel,weben} from './bau.js';
 import {napfInhalt} from './napf.js';
+import {anders} from './look.js';
 import {werk,fliesen,fleck,teppich,front,griff,knochen,topfpflanze,HOLZ,HOLZ_H,HOLZ_D,CREME,PFIRSICH,ROSE,SALBEI,BLAU,GOLD,TON,WEISS} from './werk.js';
 
 const B=3.2, T=2.8, FRONT=0x9fb595, FUELL=0xb4c6a9, DUNKEL=0x4d413c, MINZE=0xa9cbb8;
@@ -61,7 +62,7 @@ export const STUECKE = {
     c(zyl(0.137,0.137,0.045,26), HOLZ_H, {p:[0.22,1.04,0]}); c(kugel(0.032,14,10), HOLZ, {p:[0.22,1.085,0]}); c(zyl(0.13,0.13,0.26,28), SALBEI, {p:[-0.22,0.85,0], m:'glanz'}); c(zyl(0.137,0.137,0.04,28), HOLZ_H, {p:[-0.22,0.995,0]}); c(kugel(0.028,12,9), HOLZ, {p:[-0.22,1.035,0]}); knochen(G,-0.22,0.85,0.138,0,0.34,CREME); fleck(0,0.05,1.4,0.95); }},
   naepfe:{name:'Näpfe', bleibt:'Die Näpfe braucht dein Welpe, die bleiben draußen 🐾', start:{x:-B+0.36,z:-0.22,w:Q}, koerper:[[0,0,1.06,0.50]], hoch:0.3,
     plaetze:[['fressen',-0.26],['trinken',0.26]].map(([art,x])=>({art, vor:[x,0.98], auch:[[x,0.86],[x,0.74]], nah:[x,0.405], w:Math.PI, muss:true})),
-    tipp:[{art:'fressen', box:[-0.54,0,-0.26,0,0.36,0.26]}, {art:'trinken', box:[0,0,-0.26,0.54,0.36,0.26]}], bau(t,G){
+    tipp:[{art:'fressen', box:[-0.54,0,-0.26,0,0.36,0.26]}, {art:'trinken', box:[0,0,-0.26,0.54,0.36,0.26]}], bau(t,G){ if(anders('naepfe',t,G)) return;
     t(rbox(1.22,0.012,0.66,0.005), SALBEI, {p:[0,0.012,0.02], m:'stoff'}); t(rbox(1.02,0.07,0.44,0.018), HOLZ_H, {p:[0,0.055,0]});
     for(const a of [-1,1]){ t(dreh([[0,0],[0.20,0],[0.207,0.02],[0.178,0.125],[0.160,0.135],[0.142,0.125],[0.125,0.055],[0,0.045]],36), WEISS, {p:[a*0.26,0.09,0], m:'glanz'}); knochen(G,a*0.26,0.145,0.200,0,0.34,a<0?PFIRSICH:BLAU); }
     napfInhalt(G); fleck(0,0,1.5,0.95); }},

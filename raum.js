@@ -5,6 +5,12 @@ import {fertig,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,netz,weben,stoffMat,H
 import {werk,dielen,fleck,teppich,sofa,kissen,muster,stehlampe,palme,haengepflanze,topfpflanze,buecher,korb,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,SALBEI,TON,GOLD} from './werk.js';
 import {MATTE,ROEHRE,baueMatte,baueRoehre} from './spielbau.js';
 import {SOFAS} from './sofas.js';
+import {WALD} from './wald.js';
+import {BOTANISCH} from './botanisch.js';
+import {SKANDI} from './skandi.js';
+import {RETRO} from './retro.js';
+import {KUENSTLER} from './kuenstler.js';
+import {anders} from './look.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
 
@@ -41,7 +47,7 @@ const kR=()=>muster('#e2936c','#f6d5b8','raute'), kP=()=>muster('#f5ead8','#dd8f
 const LOSE={da:[-0.58,0.73,0.16], innen:[-0.12,0.735,0.03,0.15], aussen:[-0.60,0.73,0.06,0]};      // das lose Sofakissen: sonst, wenn der Hund links von ihr liegt, wenn sie links sitzt
 export const STUECKE = {
   /* ---------- Teppich mit Gänseblümchen-Rand und Wellen ---------- */
-  teppich_wohnen:{name:'Blumenteppich', start:{x:-2.14,z:1.86,w:0}, teppich:{w:2.95,d:3.75,y:0.024}, plaetze:[{art:'teppich', vor:[0.96,-0.84], w:0.55}], bau(){
+  teppich_wohnen:{name:'Blumenteppich', statt:'teppich', start:{x:-2.14,z:1.86,w:0}, teppich:{w:2.95,d:3.75,y:0.024}, plaetze:[{art:'teppich', vor:[0.96,-0.84], w:0.55}], bau(){
     const tex = bild(1536,1088,(c,w,h)=>{
       const creme='#f3e7d0', terra='#dd8d70', rosa='#ecae93', petrol='#8fb3a4', gelb='#eeb765';
       c.fillStyle=creme; c.fillRect(0,0,w,h);
@@ -60,15 +66,15 @@ export const STUECKE = {
     const g=new THREE.PlaneGeometry(1.0,0.60,8,5); g.rotateX(-Q); const m=netz(G,g,stoffMat(tex,{hoch:0.014,schimmer:0.1,hell:HELL.flor}),0,0.026,0); m.castShadow=false; m.userData.flach=true; teil(G, rbox(1.03,0.024,0.63,0.008), 0x8f6c45, {p:[0,0.011,0], m:'stoff'}); }},
 
   /* ---------- Sofa, Sessel, Tisch, Lampe ---------- */
-  sofa:{name:'Sofa', start:{x:-4.02,z:1.95,w:Q}, koerper:[[0,0,2.62,1.0]], hoch:0.95,
+  sofa:{name:'Sofa', statt:'sofa', start:{x:-4.02,z:1.95,w:Q}, koerper:[[0,0,2.62,1.0]], hoch:0.95,
     plaetze:[{art:'sofa', vor:[0.73,0.90], auf:[0.16,0.505,0.12], w:0.10-Q, seite:-1}],
     tipp:[{art:'sofa', box:[-1.31,0,-0.52,1.31,1.0,0.52], kuschel:{weit:0.51,breit:0.62,tief:0.25,dreh:0.66,hoch:0.505,vor:0.90}, sitze:[0,-0.69,0.69].map(x=>({steh:[x,0.85], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}], bau(t,G){
     sofa(2.62,3); fleck(0,0.1,3.2,1.6); const r=kR(); kissen(-0.96,0.76,0.06,0.28,-0.24,r); const K=new THREE.Group(); K.position.set(...LOSE.da); G.add(K); kissen(0,0,0,-0.12,-0.30,kP(),0.94,1,1,K); kissen(0.98,0.76,0.06,-0.28,-0.24,r);
     /* Das Kissen mit den Kreuzen liegt lose. l: wo auf dem Sofa Hunde neben ihr liegen, von links nach rechts. Würde er im Kissen stecken, rutscht es beiseite und danach zurück */
     let u=[0,0]; G.userData.kissen=(dt,l)=>{ const x=l[0], z=x===undefined?[0,0]:x<-0.35?[1,0]:x<0?[0,1]:[0,0]; u=u.map((v,i)=>v+(z[i]-v)*Math.min(1,dt*7)); const m=i=>LOSE.da[i]+(LOSE.innen[i]-LOSE.da[i])*u[0]+(LOSE.aussen[i]-LOSE.da[i])*u[1]; K.position.set(m(0),m(1),m(2)); K.rotation.y=LOSE.innen[3]*u[0]+LOSE.aussen[3]*u[1]; }; }},
-  sessel:{name:'Sessel', start:{x:-1.56,z:3.10,w:Math.PI+0.42}, koerper:[[0,0,1.18,0.98]], hoch:0.95, tipp:[{art:'sessel', box:[-0.59,0,-0.5,0.59,0.95,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(steh=>({steh, pose:{x:0,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}],
+  sessel:{name:'Sessel', statt:'sessel', start:{x:-1.56,z:3.10,w:Math.PI+0.42}, koerper:[[0,0,1.18,0.98]], hoch:0.95, tipp:[{art:'sessel', box:[-0.59,0,-0.5,0.59,0.95,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(steh=>({steh, pose:{x:0,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}],
     bau(){ sofa(1.18,1); fleck(0,0,1.7,1.6); kissen(0.039,0.76,-0.037,0,-0.24,kG()); }},
-  couchtisch:{name:'Couchtisch', start:{x:-2.34,z:1.72,w:Q}, koerper:[[0,0,1.35,0.66]], hoch:0.45, ablage:[[0,0,1.30,0.60,0.443]], bau(t){
+  couchtisch:{name:'Couchtisch', statt:'tisch', start:{x:-2.34,z:1.72,w:Q}, koerper:[[0,0,1.35,0.66]], hoch:0.45, ablage:[[0,0,1.30,0.60,0.443]], bau(t){
     t(rbox(1.35,0.055,0.66,0.018), HOLZ_H, {p:[0,0.415,0]}); t(rbox(1.18,0.035,0.52,0.012), HOLZ_H, {p:[0,0.15,0]}); t(rbox(1.18,0.07,0.50,0.01), HOLZ, {p:[0,0.355,0]});
     for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.07,0.40,0.07,0.014), HOLZ_H, {p:[a*0.58,0.20,b*0.25]});
     t(rbox(0.30,0.04,0.22,0.005), 0xd98a6c, {p:[-0.28,0.19,0], r:[0,0.12,0]}); t(rbox(0.28,0.035,0.21,0.005), CREME, {p:[-0.27,0.228,0], r:[0,-0.06,0]});
@@ -88,7 +94,7 @@ export const STUECKE = {
     // Tragegriff und Antenne
     t(ring(0.115,0.014,32,10,Math.PI), PFIRSICH, {p:[0,0.312,0], s:[1,0.55,1], m:'stoff'}); for(const a of [-1,1]) t(kugel(0.020,12,10), GOLD, {p:[a*0.115,0.314,0], m:'glanz'});
     t(zyl(0.005,0.005,0.24,8), GOLD, {p:[0.215,0.405,-0.05], r:[0,0,-0.55], m:'glanz'}); t(kugel(0.014,10,8), GOLD, {p:[0.278,0.508,-0.05], m:'glanz'}); }},
-  stehlampe:{name:'Stehlampe', start:{x:-4.10,z:3.52,w:0}, koerper:[[0,0,0.22]], hoch:1.65, bau(){ stehlampe(1.62); }},
+  stehlampe:{name:'Stehlampe', statt:'lampe', start:{x:-4.10,z:3.52,w:0}, koerper:[[0,0,0.22]], hoch:1.65, bau(){ stehlampe(1.62); }},
   palme:{name:'Palme', start:{x:-4.02,z:-3.36,w:0}, koerper:[[0,0,0.36]], hoch:1.1, bau(){ palme(1.02); }},
   haengepflanze:{name:'Hängepflanze', start:{wand:'links',u:0.36,y:2.05}, wandmass:[-0.25,-0.75,0.25,0.56], bau(){ haengepflanze(); }},
 
@@ -108,7 +114,7 @@ export const STUECKE = {
   bluemchen:{name:'Blümchen', klein:true, start:{auf:'buecherregal',x:0.38,y:0.745,z:0,w:0}, koerper:[[0,0,0.14]], hoch:0.5, bau(t,G){ topfpflanze(G,0,0,0,0.80,'blume',TON); }},
 
   /* ---------- Hundekörbchen (Karostoff) ---------- */
-  koerbchen:{name:'Hundekörbchen', start:{x:-3.62,z:-0.36,w:0}, koerper:[[0,0,0.76]], hoch:0.36,
+  koerbchen:{name:'Hundekörbchen', statt:'koerbchen', start:{x:-3.62,z:-0.36,w:0}, koerper:[[0,0,0.76]], hoch:0.36,
     plaetze:[{art:'koerbchen', vor:[1.10,0.22], auf:[0.03,0.148,-0.10], w:1.30, seite:1}], tipp:[{art:'koerbchen', box:[-0.85,0,-0.85,0.85,0.36,0.85]}], bau(t,G){
     const karo=bild(512,512,(c,w)=>{ c.fillStyle='#f8ead6'; c.fillRect(0,0,w,w); c.fillStyle='rgba(222,132,88,.52)'; for(let i=0;i<w;i+=64){ c.fillRect(i,0,32,w); c.fillRect(0,i,w,32); } weben(c,w,w,'leinen',0.72); },{wdh:[6.5,2]});
     const g=dreh([[0.57,0.02],[0.76,0.03],[0.86,0.12],[0.865,0.23],[0.80,0.33],[0.70,0.35],[0.61,0.30],[0.565,0.18],[0.56,0.08]],64), p=g.attributes.position;
@@ -118,12 +124,12 @@ export const STUECKE = {
     fleck(0,0,2.2,2.2); }},
 
   /* ---------- aus dem Katalog: Aussehen in spielbau.js ---------- */
-  ...SOFAS,
+  ...SOFAS, ...WALD, ...BOTANISCH, ...SKANDI, ...RETRO, ...KUENSTLER,
   schnueffelmatte:{name:'Schnüffelmatte', ware:true, start:{lager:true}, teppich:{w:2*MATTE.r,d:2*MATTE.r,y:MATTE.hoch,rundF:true}, tipp:[{art:'matte', box:[-MATTE.r,0,-MATTE.r,MATTE.r,0.12,MATTE.r]}], bau:baueMatte},
   roehre:{name:'Stoffröhre', ware:true, start:{lager:true}, koerper:[[0,0,ROEHRE.lang+0.03,2*ROEHRE.r+0.02]], hoch:0.71, tipp:[{art:'roehre', box:[-ROEHRE.lang/2,0,-ROEHRE.r,ROEHRE.lang/2,0.71,ROEHRE.r]}], bau(t,G){ baueRoehre(t,G); fleck(0,0,2.0,1.15); }},
 
   /* ---------- Spielzeugkiste: Deckel und Inhalt liegen in spielzeug.js, hier nur der Kasten ---------- */
-  kiste:{name:'Spielzeugkiste', start:{x:4.16,z:0.36,w:-Q}, koerper:[[0,0,1.14,0.62]], hoch:0.55, bau(t){
+  kiste:{name:'Spielzeugkiste', start:{x:4.16,z:0.36,w:-Q}, koerper:[[0,0,1.14,0.62]], hoch:0.55, bau(t,G){ if(anders('kiste',t,G)) return;
     for(const a of [-1,1]) for(const b of [-1,1]) t(rbox(0.09,0.07,0.09,0.02), HOLZ_D, {p:[a*0.47,0.035,b*0.22]});
     t(rbox(1.08,0.035,0.56,0.01), HOLZ_D, {p:[0,0.085,0]}); for(const b of [-1,1]) for(let i=0;i<3;i++) t(rbox(1.08,0.125,0.035,0.010), i%2?HOLZ_H:HOLZ_T, {p:[0,0.145+i*0.13,b*0.262]});
     for(const a of [-1,1]) for(let i=0;i<3;i++) t(rbox(0.035,0.125,0.53,0.010), i%2?HOLZ_T:HOLZ_H, {p:[a*0.522,0.145+i*0.13,0]});

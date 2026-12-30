@@ -15,8 +15,8 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
   /* ---------- Deckel ---------- */
   const kiste=stueck.g, haus=()=>raeume()[kistenOrt()].haus, deckel=new THREE.Group(), innen=new THREE.Group(); let auf=0, sollAuf=0, zuT=0;
   { const t=(g,f,o)=>teil(deckel,g,f,o); for(let i=0;i<4;i++) t(rbox(1.12,0.035,0.146,0.010), i%2?HOLZ_H:HOLZ_T, {p:[0,0.018,0.073+i*0.146]}); for(const a of [-1,1]) t(rbox(0.06,0.018,0.54,0.006), HOLZ, {p:[a*0.38,-0.006,0.29]}); t(rbox(0.12,0.018,0.05,0.008), GOLD, {p:[0,0.012,0.592], m:'glanz'}); fertig(); }
-  deckel.position.set(0,0.475,-0.285); kiste.add(deckel,innen); ohneLicht(deckel);
-  const griff=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.75,0.75),new THREE.MeshBasicMaterial({visible:false})); griff.position.set(0,0.36,0.04); griff.userData.kiste=true; kiste.add(griff);
+  deckel.position.set(0,0.475,-0.285); kiste.add(deckel,innen); deckel.userData.bleibt=innen.userData.bleibt=true; ohneLicht(deckel);
+  const griff=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.75,0.75),new THREE.MeshBasicMaterial({visible:false})); griff.position.set(0,0.36,0.04); griff.userData.kiste=griff.userData.bleibt=true; kiste.add(griff);
   const PLATZ={ball:[-0.28,0.30,0.05,1], tau:[0.05,0.30,-0.02,1], knochen:[0.33,0.29,0.06,1.1]};
   /* Neues liegt um die drei vom Anfang herum und dann in einer zweiten Schicht darüber, Flaches steht hinten an der Wand */
   alle.filter(id=>!PLATZ[id]).forEach((id,i)=>{ const f=FORM[id], flach=f.weit>2.5*f.r; PLATZ[id]=flach?[-0.40+(i*0.37)%0.80,0.36,-0.17+(i%3)*0.045,0]:[-0.40+(i*0.29)%0.80,0.32+(i%2)*0.075,[-0.09,0.13,0.02][i%3],0]; });
@@ -64,7 +64,7 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
   function tippSpielzeug(id){ const s=D[id]; if(s.wo!=='raum') return; if(Math.hypot(s.x-ich.x,s.z-ich.z)>2.6) return meldung('Geh etwas näher ran 🐾'); nimm(s); }
 
   function schritt(dt){
-    if(zuT<1e8){ zuT-=dt; if(zuT<=0&&menue.hidden) sollAuf=0; } auf+=(sollAuf-auf)*Math.min(1,dt*7); deckel.rotation.x=-1.72*auf; innen.visible=auf>0.01;
+    if(zuT<1e8){ zuT-=dt; if(zuT<=0&&menue.hidden) sollAuf=0; } auf+=(sollAuf-auf)*Math.min(1,dt*7); deckel.rotation.x=-1.72*auf; innen.visible=auf>0.01; { const F=kiste.userData.fuellung; deckel.visible=!F; if(F) F.visible=!innen.visible; }
     for(const k in D){ const s=D[k]; if(s.wo==='raum') physik(s,dt);
       else if(s.wo==='hand'){ const h=raeume()[ichOrt()].haus; if(s.obj.parent!==h) h.add(s.obj); s.ort=ichOrt(); const m=haelt?.(); if(m){ m.getWorldPosition(s.obj.position); } else s.obj.position.set(ich.x,0.7,ich.z); s.obj.position.x+=Math.sin(ich.w)*(s.r*0.7+0.02); s.obj.position.z+=Math.cos(ich.w)*(s.r*0.7+0.02); s.obj.position.y-=s.r*0.5; s.x=s.obj.position.x; s.z=s.obj.position.z; s.obj.rotation.set(0,ich.w+0.4,0); if(s.hand){ const [r,h]=s.hand; s.obj.position.x+=Math.sin(ich.w)*(r-s.r*0.7); s.obj.position.z+=Math.cos(ich.w)*(r-s.r*0.7); s.obj.position.y+=h; if(s.handDreh) s.obj.rotation.set(s.handDreh[0],ich.w+s.handDreh[1],s.handDreh[2],'YXZ'); } s.wy=ich.w; }
       else if(s.wo==='flug'){ s.flug.t+=dt/0.6; const t=Math.min(1,s.flug.t), a=s.flug.von, K=kiste.position; s.obj.position.set(a.x+(K.x-a.x)*t,a.y+(0.35-a.y)*t+Math.sin(Math.PI*t)*0.55,a.z+(K.z-a.z)*t); if(t>=1) hinein(s); } } }

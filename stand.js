@@ -1,6 +1,6 @@
 // Der Spielstand. Haushalt (geteilt) und Hunde (jeder für sich) liegen unter getrennten Schlüsseln.
 // DreamVale wohnt auf derselben Adresse: Schlüssel immer mit pawvale_, nie localStorage.clear().
-import {FUTTER, LECKERLI, PFLEGE, SPIELZEUG, HOECHSTENS, TASCHE} from './waren.js';
+import {DEKO, FUTTER, LECKERLI, PFLEGE, SPIELZEUG, HOECHSTENS, TASCHE} from './waren.js';
 import {trainingAus} from './tricks.js';
 import {klassenAus, starts, WETTKAMPF} from './klassen.js';
 import {FELLE} from './felle.js';
@@ -14,7 +14,8 @@ export const klemm = v => Math.max(0, Math.min(1, v));
 
 const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:100, halterpunkte:0, hundeplaetze:1,
   inventar:{futter:{basis:'immer'}, leckerli:{}, spielzeug:['ball','tau','knochen'], pflege:{}},     // Basis-Futter ist immer gratis
-  kleidung:[], deko:[], zimmer:{}, napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
+  kleidung:[], deko:[], look:{}, zimmer:{},      // look: Aussehen von Näpfen und Spielzeugkiste, {naepfe:'re_naepfe'}
+  napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
   tasche:{},      // Leckerli, die sie dabeihat: {keks:3, lachs:2}
   pokale:null,      // {profi:{am, hund}}, null: Stand von vor den Pokalen (pokale.js)
   matte:null,      // in der Schnüffelmatte versteckt: {sorte, n}
@@ -36,7 +37,7 @@ function fuelle(muster, roh){
 export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI],['pflege',PFLEGE]]) for(const id in waren) if(waren[id].preis&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(waren[id].einmal?1:HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
   { const t=h.tasche, alt=t.sorte?{[t.sorte]:t.zahl}:t; let platz=TASCHE; h.tasche={}; for(const id in LECKERLI){ const n=Math.max(0, Math.min(platz, Math.floor(Number(alt[id])||0))); if(n){ h.tasche[id]=n; platz-=n; } } }      // bis 29.12. war es {sorte, zahl}
-  h.inventar.spielzeug=[...new Set(['ball','tau','knochen',...h.inventar.spielzeug.filter(id=>typeof id==='string')])]; h.deko=[...new Set(h.deko.filter(id=>typeof id==='string'))]; { const m=h.matte, n=Math.max(0,Math.min(MATTE_FASST,Math.floor(Number(m?.n)||0))); h.matte=n&&LECKERLI[m.sorte]?{sorte:m.sorte,n}:null; }
+  h.inventar.spielzeug=[...new Set(['ball','tau','knochen',...h.inventar.spielzeug.filter(id=>typeof id==='string')])]; h.deko=[...new Set(h.deko.filter(id=>typeof id==='string'))]; for(const k in h.look) if(DEKO[h.look[k]]?.look!==k||!h.deko.includes(h.look[k])) delete h.look[k]; { const m=h.matte, n=Math.max(0,Math.min(MATTE_FASST,Math.floor(Number(m?.n)||0))); h.matte=n&&LECKERLI[m.sorte]?{sorte:m.sorte,n}:null; }
   h.pokale=pokaleAus(h.pokale); if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {
@@ -112,7 +113,7 @@ export const beruhigt = hund => { hund.uebelBis=0; if(hund.zustand.magen>MAGEN.d
 /* ---------- Tiefschlaf in echter Zeit (Nisi, 28.12.: 10 bis 15 Minuten): je erschöpfter, desto länger. Gerechnet wird nach der Uhr, darum läuft er auch weiter, wenn die App zu ist ---------- */
 const MIN=60000;
 /* Nickerchen (T.schlafen; Nisi, 30.12.): Auch da steigt die Energie, je bequemer er liegt, desto schneller. Die Zahl sind Minuten Schlaf von leer bis voll. Der Tiefschlaf (10 bis 15) bleibt vorn */
-export const NICKERCHEN = {koerbchen:18, sofa:27, bett:27, teppich:40, sonne:40};
+export const NICKERCHEN = {koerbchen:18, sofa:27, bett:27, teppich:40, sonne:40, kamin:40};
 export const SCHLAF = {kurz:10, lang:15, muede:0.45, erschoepft:0.1, wach:4};      // Minuten · unter `muede` schläft er im Körbchen richtig, unter `erschoepft` geht er von selbst · wach: so lange bleibt er nach dem Wecken mindestens auf
 export const schlaeft = hund => hund.schlaf.bis>0;
 export function schlafEin(hund){ const e=hund.zustand.energie, t=Date.now(); hund.schlaf={seit:t, bis:t+(SCHLAF.kurz+(SCHLAF.lang-SCHLAF.kurz)*klemm(1-e/SCHLAF.muede))*MIN, von:e, wach:0}; }

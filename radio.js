@@ -4,13 +4,15 @@ import {ton, SONGS, ALLE} from './radioton.js';
 export {SONGS, ALLE};
 
 export function baueRadio(gruppe){
-  let t=0;
+  let t=0; const fuss=new THREE.Vector3(0,0.46,0);
   const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); g.font='bold 52px system-ui,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=7; g.strokeStyle='#fffaf0'; g.strokeText('♪',32,34); g.fillStyle='#c9704a'; g.fillText('♪',32,34);
   const bild=new THREE.CanvasTexture(c); bild.colorSpace=THREE.SRGBColorSpace;
   const noten=[0,1,2].map(() => { const s=new THREE.Sprite(new THREE.SpriteMaterial({map:bild, transparent:true, depthWrite:false})); s.scale.setScalar(0.15); s.visible=false; s.renderOrder=3; gruppe.add(s); return s; });
   function schritt(dt, hier){ for(const s of noten) s.visible=ton.an; if(!ton.an) return; t+=dt; ton.raum(hier);
-    noten.forEach((s,i) => { const u=(t*0.42+i/3)%1; s.position.set(Math.sin(u*6+i*2)*0.09, 0.46+u*0.5, 0); s.material.opacity=Math.sin(Math.PI*u); }); }
-  return {wecke:ton.wecke, spiel:ton.spiel, aus:ton.aus, merke:ton.merke, schritt, get an(){ return ton.an; }, get wahl(){ return ton.wahl; }, get lied(){ return ton.lied; }, get datei(){ return ton.datei; }, get ton(){ return ton.ton; }, get laeuft(){ return ton.laeuft; }, get zeit(){ return ton.zeit; }, get laufend(){ return ton.laufend; }, springe:ton.springe};
+    noten.forEach((s,i) => { const u=(t*0.42+i/3)%1; s.position.set(fuss.x+Math.sin(u*6+i*2)*0.09, fuss.y+u*0.5, fuss.z); s.material.opacity=Math.sin(Math.PI*u); }); }
+  /* die Noten steigen aus einem anderen Stück auf (Plattenspieler) */
+  function nach(g,p=[0,0.46,0]){ if(noten[0].parent!==g) g.add(...noten); fuss.set(...p); }
+  return {nach, wecke:ton.wecke, spiel:ton.spiel, aus:ton.aus, merke:ton.merke, schritt, get an(){ return ton.an; }, get wahl(){ return ton.wahl; }, get lied(){ return ton.lied; }, get datei(){ return ton.datei; }, get ton(){ return ton.ton; }, get laeuft(){ return ton.laeuft; }, get zeit(){ return ton.zeit; }, get laufend(){ return ton.laufend; }, springe:ton.springe};
 }
 
 /* Kleine Karte über dem Radio: antippen spielt den Song oder alle, was läuft, wird mit demselben Knopf wieder ausgeschaltet */

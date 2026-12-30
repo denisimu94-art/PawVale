@@ -53,15 +53,116 @@ export const SPIELZEUG = {
   kong:        {gruppe:'Beschäftigung',      name:'Leckerli-Kong',  mit:'dem Kong', nagt:'am Kong', text:'Füll ein Leckerli hinein',  preis:80, einmal:true, spass:0.3},
   roehre:      {gruppe:'Beschäftigung',      name:'Stoffröhre',     mit:'der Stoffröhre',     text:'Durchlaufen und Agility üben', preis:140, einmal:true, spass:0, moebel:true},
 };
-/* Deko (Nisis Bilder vom 30.12.): kauft man einmal, Aussehen: sofas.js. Keins kann mehr als das andere, man kauft es, weil es schön ist. Alle sechs kosten zusammen 2.350 Münzen */
-export const DEKO = {
-  sofa_skandi:    {gruppe:'Sofas', name:'Skandi',    text:'Schlichtes Leinen auf heller Eiche',    preis:220, einmal:true, moebel:true},
-  sofa_waldhuette:{gruppe:'Sofas', name:'Waldhütte', text:'Mit Strickdecke und Pilzkissen',        preis:320, einmal:true, moebel:true},
-  sofa_landhaus:  {gruppe:'Sofas', name:'Landhaus',  text:'Bunte Flicken, von Hand genäht',        preis:380, einmal:true, moebel:true},
-  sofa_botanisch: {gruppe:'Sofas', name:'Botanisch', text:'Geflochtenes Rattan und viel Grün',     preis:420, einmal:true, moebel:true},
-  sofa_kuenstler: {gruppe:'Sofas', name:'Künstler',  text:'Wie mit dem Pinsel gemalt',             preis:460, einmal:true, moebel:true},
-  sofa_retro:     {gruppe:'Sofas', name:'Retro',     text:'Runder Samt, mit Insel zum Lümmeln',    preis:550, einmal:true, moebel:true},
-};
+/* Deko (Nisis Bilder vom 30.12.): kauft man einmal. Keins kann mehr als das andere, man kauft es, weil es schön ist. Aussehen: sofas.js, wald.js, botanisch.js, skandi.js, retro.js, kuenstler.js, look.js
+   stil: zu welchem Zimmer es gehört, danach filtert der Katalog · look: Näpfe und Spielzeugkiste bekommen nur ein anderes Aussehen (look.js), davon benutzt man immer eins */
+export const STILE = {alle:'Alles', wald:'Waldhütte', landhaus:'Landhaus', botanisch:'Botanisch', skandi:'Skandi', retro:'Retro', kuenstler:'Künstler'};
+export const DEKO = {};
+const deko = (gruppe,l) => { for(const id in l){ const [stil,name,text,preis,look]=l[id]; DEKO[id]={gruppe, stil, name, text, preis, einmal:true, moebel:true, ...(look&&{look})}; } };
+deko('Sofas',{
+  sofa_skandi:    ['skandi','Skandi','Schlichtes Leinen auf heller Eiche',220],
+  sofa_waldhuette:['wald','Waldhütte','Mit Strickdecke und Pilzkissen',320],
+  sofa_landhaus:  ['landhaus','Landhaus','Bunte Flicken, von Hand genäht',380],
+  sofa_botanisch: ['botanisch','Botanisch','Geflochtenes Rattan und viel Grün',420],
+  sofa_kuenstler: ['kuenstler','Künstler','Wie mit dem Pinsel gemalt',460],
+  sofa_retro:     ['retro','Retro','Runder Samt, mit Insel zum Lümmeln',550]});
+deko('Sessel',{
+  wa_sessel:      ['wald','Leinensessel','Passt genau zum Waldhütten-Sofa',180],
+  wa_korbsessel:  ['wald','Korbsessel','Mit weicher Decke über der Lehne',210],
+  re_haengesessel:['retro','Hängesessel','Ein Ei aus Rattan, nur für dich',340]});
+deko('Tische',{
+  wa_baumtisch:   ['wald','Baumstamm-Tisch','Dick, rund und aus einem Stück',140],
+  wa_rundtisch:   ['wald','Runder Holztisch','Helles Kiefernholz',130],
+  wa_beistell:    ['wald','Beistelltisch','Mit Schublade und Büchern',90],
+  bo_tisch:       ['botanisch','Couchtisch mit Ablage','Dunkles Holz, unten Platz',160],
+  sk_klotztisch:  ['skandi','Klotztisch','Vier dicke Beine, sonst nichts',150],
+  re_tisch:       ['retro','Nussbaum-Tisch','Schlanke Beine, runde Platte',170],
+  ku_maltisch:    ['kuenstler','Maltisch','Mit ein paar Farbklecksen',160]});
+deko('Regale und Schränke',{
+  wa_regal:       ['wald','Holzregal','Bücher, Körbe und eine Ranke',190],
+  bo_regal:       ['botanisch','Pflanzenregal','Ein ganzer Dschungel',240],
+  sk_sideboard:   ['skandi','Niedriges Sideboard','Oben ist Platz zum Dekorieren',170],
+  re_plattenspieler:['retro','Plattenspieler','Spielt deine Songs wie das Radio',320],
+  ku_rohrregal:   ['kuenstler','Rohrregal','Bücher, Pinsel und Kisten',240]});
+deko('Kamine',{
+  wa_kamin:       ['wald','Steinkamin','Flusssteine und offenes Feuer',480],
+  wa_kaminofen:   ['wald','Kaminofen','Feuer hinter Glas, mit Lichterkette',450]});
+deko('Lampen',{
+  wa_tischlampe:  ['wald','Tischlampe','Warmes Licht für den Beistelltisch',60],
+  wa_wandlampe:   ['wald','Wandlampe','Mit kleinem Stoffschirm',55],
+  wa_laterne:     ['wald','Laterne','Innen brennt eine Kerze',45],
+  wa_birnen:      ['wald','Glühbirnen-Kette','Über die ganze Wand',80],
+  sk_papierlampe: ['skandi','Papierlampe','Leuchtet ganz sanft',65],
+  sk_papierkugel: ['skandi','Papierkugel','Hängt an einem Holzarm',85],
+  re_kugellampe:  ['retro','Kugel-Stehlampe','Ein Mond auf Messing',120],
+  re_messinglampe:['retro','Messing-Wandlampe','Rund und golden',70]});
+deko('Teppiche',{
+  wa_flechtteppich:['wald','Flechtteppich','Oval und von Hand geflochten',110],
+  wa_wollteppich: ['wald','Wollteppich','Dicke Maschen in Creme',130],
+  bo_juteteppich: ['botanisch','Juteteppich','Mit Fransen an den Seiten',110],
+  sk_teppich:     ['skandi','Brauner Teppich','Schlicht und warm',100],
+  re_flokati:     ['retro','Flokati','So flauschig!',150]});
+deko('Hundebetten',{
+  wa_karobett:    ['wald','Karo-Hundebett','Innen kuschelig wie ein Lamm',130],
+  bo_rattanbett:  ['botanisch','Rattankörbchen','Mit zwei Blätterkissen',150],
+  sk_bambusbett:  ['skandi','Bambus-Hundebett','Ein richtiges kleines Bett',160],
+  re_samtkissen:  ['retro','Samt-Hundekissen','Dick, rund und senfgelb',150],
+  ku_flickenbett: ['kuenstler','Patchwork-Hundebett','Lauter bunte Flicken',150]});
+deko('Näpfe und Spielzeugkisten',{
+  naepfe_einfach: ['alle','Knochen-Näpfe','Die vom Anfang',0,'naepfe'],
+  wa_naepfe:      ['wald','Keramik-Näpfe','Mit Pfoten und Blumen',60,'naepfe'],
+  bo_naepfe:      ['botanisch','Napfständer','Schwarzes Metall mit Holz',75,'naepfe'],
+  sk_naepfe:      ['skandi','Napfblock','Aus einem Stück Eiche',65,'naepfe'],
+  re_naepfe:      ['retro','Näpfe mit Matte','Salbei und Creme auf Jute',70,'naepfe'],
+  ku_naepfe:      ['kuenstler','Napfbank','Bunt angemalt',80,'naepfe'],
+  kiste_einfach:  ['alle','Holzkiste','Die vom Anfang',0,'kiste'],
+  bo_kiste:       ['botanisch','Spielzeugkorb','Rattan, oben offen',110,'kiste'],
+  ku_kiste:       ['kuenstler','Bemalte Kiste','Jedes Brett eine andere Farbe',120,'kiste']});
+deko('Pflanzen',{
+  bo_strelitzie:  ['botanisch retro','Strelitzie','Riesige Paddelblätter',90],
+  bo_monstera:    ['botanisch retro','Monstera','Die mit den Schlitzen',85],
+  bo_drachenbaum: ['botanisch retro','Drachenbaum','Drei wilde Schöpfe',90],
+  bo_feige:       ['botanisch wald','Geigenfeige','Hoch und dicht belaubt',95],
+  bo_farn:        ['botanisch wald','Großer Farn','Hängt weit über den Topf',70],
+  bo_ampel:       ['botanisch','Makramee-Ampel','Geknüpft und voller Ranken',65],
+  bo_efeu:        ['botanisch','Efeuranke','Wächst über die ganze Wand',75],
+  bo_kleinfarn:   ['botanisch wald','Farn im Tontopf','Für Tisch und Regal',35],
+  bo_aloe:        ['botanisch kuenstler','Aloe','Braucht fast kein Wasser',25],
+  bo_sukkulente:  ['botanisch','Sukkulente','Klein und dick',20],
+  sk_bonsai:      ['skandi','Bonsai','Ein ganzer Baum im Kleinen',110]});
+deko('Für die Wand',{
+  wa_geschirr:    ['wald','Geschirrregal','Voll mit altem Porzellan',160],
+  wa_bord:        ['wald','Wandbord mit Konsolen','Oben ist Platz zum Dekorieren',60],
+  sk_bord:        ['skandi','Schlichtes Wandbord','Oben ist Platz zum Dekorieren',55],
+  wa_blumenbild:  ['wald','Blumenbild','Ein Strauß, der nie verwelkt',50],
+  wa_ovalbild:    ['wald','Ovales Bild','Wie bei Oma',40],
+  wa_trockenblumen:['wald','Trockenblumen','Zwei Sträuße am Haken',35],
+  sk_rollbild:    ['skandi','Rollbild','Ein Vogel aus Tusche',60],
+  re_wandbehang:  ['retro','Kreise-Wandbehang','Orange, Senf und Olive',90],
+  ku_klecks:      ['kuenstler','Farbkleckse','Ups. Bleibt so!',45],
+  ku_bild:        ['kuenstler','Abstraktes Bild','Kann alles bedeuten',70]});
+deko('Zum Hinstellen',{
+  wa_holzkorb:    ['wald','Korb mit Brennholz','Gehört neben den Kamin',50],
+  wa_holzstapel:  ['wald','Holzstapel','Vorrat für den Winter',35],
+  wa_deckenkorb:  ['wald','Korb mit Decke','Für kalte Abende',55],
+  ku_staffelei:   ['kuenstler','Staffelei','Das Bild ist fast fertig',130],
+  ku_leinwaende:  ['kuenstler','Leinwände','Warten auf eine Idee',60],
+  ku_leiter:      ['kuenstler','Holzleiter','Lehnt an der Wand',70],
+  ku_pinseleimer: ['kuenstler','Pinseleimer','Die großen Pinsel',40]});
+deko('Kleinigkeiten',{
+  wa_teeservice:  ['wald','Teeservice','Kanne und zwei Tassen',50],
+  wa_kessel:      ['wald','Teekessel mit Bechern','Pfeift gleich',45],
+  wa_kekse:       ['wald','Keksteller','Nur für dich, nicht für ihn',20],
+  wa_blumenkrug:  ['wald','Wiesenblumen','Frisch gepflückt',30],
+  wa_holztiere:   ['wald','Holztiere','Eine kleine Hirschfamilie',55],
+  wa_pilze:       ['wald','Fliegenpilze','Zwei Dosen mit Punkten',40],
+  sk_zweige:      ['skandi','Vase mit Zweigen','Die ersten Knospen',35],
+  sk_vasen:       ['skandi','Tonvasen','Schlicht und handgemacht',40],
+  sk_teetablett:  ['skandi','Teetablett','Grüner Tee für zwei',45],
+  re_vasen:       ['retro','Retro-Vasen','Senfgelb und Rost',40],
+  re_buchschale:  ['retro','Bücher mit Schale','Drei Kugeln, kein Eis',30],
+  ku_pinselglas:  ['kuenstler','Pinselglas','Das Wasser ist schon blau',25],
+  ku_farben:      ['kuenstler','Farbgläser','Eins ist umgekippt',25],
+  ku_skizzenbuch: ['kuenstler','Skizzenbuch','Aufgeschlagen beim Anfang',25]});
 export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', waren:DEKO}};
 
 /* Vorrat: was nichts kostet, ist immer da */

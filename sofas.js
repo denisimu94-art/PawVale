@@ -7,7 +7,7 @@ import {fleck} from './werk.js';
 
 const PI=Math.PI, Q=PI/2, EICHE=0xc99a5f, EICHE_D=0xb5834a, NUSS=0x7a4a2c;
 /* eigener Zufall: der gemeinsame in bau.js darf sich nicht verschieben, nur weil ein Sofa dazukommt */
-const wurf=(s=7)=>()=>(s=s*16807%2147483647)/2147483647;
+export const wurf=(s=7)=>()=>(s=s*16807%2147483647)/2147483647;
 
 /* ---------- Stoffe malen ---------- */
 const kreis=(c,x,y,r)=>{ c.beginPath(); c.arc(x,y,r,0,7); c.fill(); }, oval=(c,x,y,a,b,w=0)=>{ c.beginPath(); c.ellipse(x,y,a,b,w,0,7); c.fill(); };
@@ -24,20 +24,22 @@ const FLICKEN={
   zweige:(c,q,z,f)=>{ c.fillStyle=f; c.fillRect(0,0,q,q); c.fillStyle='#fbf6e6'; for(let i=0;i<9;i++){ const x=(0.12+z()*0.78)*q, y=(0.15+z()*0.78)*q, w=z()*6; for(let k=0;k<3;k++) blatt(c,x,y,q*0.075,q*0.028,w+k*0.9); } },
 };
 /* Zahl mal Zahl Flicken auf ein Bild, mit sichtbaren Stichen an den Nähten */
-function flickwerk(c,W,n,liste,saat,stich){ const z=wurf(saat), q=W/n; let letzt=-1; for(let j=0;j<n;j++) for(let i=0;i<n;i++){ let k; do k=z()*liste.length|0; while(k===letzt); letzt=k; const [art,f]=liste[k]; c.save(); c.translate(i*q,j*q); c.beginPath(); c.rect(0,0,q,q); c.clip(); FLICKEN[art](c,q,z,f); c.restore(); }
+export function flickwerk(c,W,n,liste,saat,stich){ const z=wurf(saat), q=W/n; let letzt=-1; for(let j=0;j<n;j++) for(let i=0;i<n;i++){ let k; do k=z()*liste.length|0; while(k===letzt); letzt=k; const [art,f]=liste[k]; c.save(); c.translate(i*q,j*q); c.beginPath(); c.rect(0,0,q,q); c.clip(); FLICKEN[art](c,q,z,f); c.restore(); }
   c.globalAlpha=0.24; c.fillStyle='#fffaf2'; c.fillRect(0,0,W,W); c.globalAlpha=1;      // wie oft gewaschen
   if(stich){ c.strokeStyle='rgba(120,92,74,.30)'; c.lineWidth=2.5; for(let i=0;i<=n;i++){ c.beginPath(); c.moveTo(i*q,0); c.lineTo(i*q,W); c.moveTo(0,i*q); c.lineTo(W,i*q); c.stroke(); } c.strokeStyle=stich; c.lineWidth=2.2; for(let i=0;i<=n;i++) for(let s=q*0.05;s<W;s+=q*0.10){ c.beginPath(); c.moveTo(i*q-q*0.032,s); c.lineTo(i*q+q*0.032,s); c.moveTo(s,i*q-q*0.032); c.lineTo(s,i*q+q*0.032); c.stroke(); } } }
-const PASTELL=[['karo','#86a578'],['karo','#df9a98'],['karo','#86a5cf'],['karo','#e3bf6c'],['karo','#a896c4'],['margeriten','#e2a3a0'],['margeriten','#e2c079'],['margeriten','#a3b8d6'],['ranken'],['erdbeeren'],['punkte','#dfbf74'],['punkte','#b9a8d2'],['punkte','#e0a8a5'],['uni','#e6ddcf'],['uni','#9db18f'],['zweige','#93aa86']];
+export const PASTELL=[['karo','#86a578'],['karo','#df9a98'],['karo','#86a5cf'],['karo','#e3bf6c'],['karo','#a896c4'],['margeriten','#e2a3a0'],['margeriten','#e2c079'],['margeriten','#a3b8d6'],['ranken'],['erdbeeren'],['punkte','#dfbf74'],['punkte','#b9a8d2'],['punkte','#e0a8a5'],['uni','#e6ddcf'],['uni','#9db18f'],['zweige','#93aa86']];
 /* Künstler: übermalte Flicken. Jeder hat eine Grundfarbe, darauf abgeriebene Flecken und trockene Pinselstriche in anderen Farben. PLAN: wo welche liegt, links oben ist viel Petrol für die Lehnen */
 const FARBEN={p:'#2b6375',P:'#234f66',s:'#c39a45',r:'#a03d52',l:'#5f4570',o:'#b8683a',c:'#bdb3a0',g:'#9da23e',b:'#4a6f96'}, PLAN=['psPlrp','PpsrpP','srplsc','lpscPr','bslPos','rPcsrl'], MISCH='pPsrlocgbps';
-function farbflicken(c,W,n,saat){ const z=wurf(saat), q=W/n, F=()=>FARBEN[MISCH[z()*MISCH.length|0]]; for(let j=0;j<n;j++) for(let i=0;i<n;i++){ c.save(); c.translate(i*q,(n-1-j)*q); c.beginPath(); c.rect(0,0,q,q); c.clip(); c.fillStyle=FARBEN[PLAN[j][i]]; c.fillRect(0,0,q,q);
+export function farbflicken(c,W,n,saat){ const z=wurf(saat), q=W/n, F=()=>FARBEN[MISCH[z()*MISCH.length|0]]; for(let j=0;j<n;j++) for(let i=0;i<n;i++){ c.save(); c.translate(i*q,(n-1-j)*q); c.beginPath(); c.rect(0,0,q,q); c.clip(); c.fillStyle=FARBEN[PLAN[j][i]]; c.fillRect(0,0,q,q);
     for(let s=0;s<3;s++){ c.fillStyle=F(); const x=z()*q, y=z()*q, a=q*(0.10+z()*0.20); for(let k=0;k<150;k++){ const w=z()*6.283, r=Math.pow(z(),0.7)*a; c.globalAlpha=0.10+z()*0.30; c.fillRect(x+Math.cos(w)*r*1.5,y+Math.sin(w)*r,q*(0.02+z()*0.07),q*(0.012+z()*0.04)); } }
     for(let s=0;s<3;s++){ c.fillStyle=F(); const hoch=z()<0.55, a=z()*q, b=q*(0.10+z()*0.28), d=z()*q*0.6; for(let k=0;k<40;k++){ c.globalAlpha=0.12+z()*0.30; const u=a+(k/40-0.5)*b, l=q*(0.10+z()*0.50), v=d+z()*q*0.18; if(hoch) c.fillRect(u,v,q*0.011,l); else c.fillRect(v,u,l,q*0.011); } }
     c.globalAlpha=1; c.restore(); } c.globalAlpha=0.10; c.fillStyle='#f4e6cc'; c.fillRect(0,0,W,W); c.globalAlpha=1; c.strokeStyle='rgba(30,22,34,.30)'; c.lineWidth=2.5; for(let i=0;i<=n;i++){ c.beginPath(); c.moveTo(i*q,0); c.lineTo(i*q,W); c.moveTo(0,i*q); c.lineTo(W,i*q); c.stroke(); } }
 
-const einmal=f=>{ let v; return ()=>v??=f(); }, gewebt=(gr,art,mal)=>einmal(()=>bild(512,512,(c,w)=>{ mal(c,w); weben(c,w,w,art,gr); }));
-const uni=(f,gr=0.55)=>gewebt(gr,'leinen',(c,w)=>{ c.fillStyle=f; c.fillRect(0,0,w,w); });
-const TUCH={      // Kissen
+/* gemaltes Tuch und Bilder nur einmal machen. vergiss() lässt sie los, wenn der Katalog zugeht: Was in der Wohnung steht, behält sein Bild trotzdem */
+const gemerkt=[]; export const vergiss=()=>gemerkt.forEach(f=>f());
+export const einmal=f=>{ let v; gemerkt.push(()=>{ v=undefined; }); return ()=>v??=f(); }, gewebt=(gr,art,mal)=>einmal(()=>bild(512,512,(c,w)=>{ mal(c,w); weben(c,w,w,art,gr); }));
+export const uni=(f,gr=0.55)=>gewebt(gr,'leinen',(c,w)=>{ c.fillStyle=f; c.fillRect(0,0,w,w); });
+export const TUCH={      // Kissen
   karo:gewebt(0.5,'leinen',(c,w)=>{ c.fillStyle='#f3e8d6'; c.fillRect(0,0,w,w); const s=w/3.5; for(const h of [0,1]) for(let i=-1;i<4;i++){ const u=(i+0.38)*s; const r=(x,b,f)=>{ c.fillStyle=f; h?c.fillRect(0,x,w,b):c.fillRect(x,0,b,w); }; r(u,s*0.50,'rgba(158,36,42,.62)'); r(u+s*0.72,s*0.045,'rgba(158,36,42,.78)'); r(u+s*0.235,s*0.035,'rgba(255,246,232,.75)'); } }),
   pilze:gewebt(0.5,'leinen',(c,w)=>{ c.fillStyle='#f5eedf'; c.fillRect(0,0,w,w); const pilz=(x,y,g)=>{ c.fillStyle='#dfcfae'; c.beginPath(); c.moveTo(x-g*0.15,y-g*0.05); c.quadraticCurveTo(x-g*0.12,y+g*0.45,x-g*0.24,y+g*0.80); c.lineTo(x+g*0.24,y+g*0.80); c.quadraticCurveTo(x+g*0.12,y+g*0.45,x+g*0.15,y-g*0.05); c.fill(); c.fillStyle='#ead9ba'; oval(c,x,y,g*0.50,g*0.11); c.fillStyle='#c23a34'; c.beginPath(); c.moveTo(x-g*0.60,y+g*0.02); c.bezierCurveTo(x-g*0.55,y-g*0.62,x+g*0.55,y-g*0.62,x+g*0.60,y+g*0.02); c.quadraticCurveTo(x,y-g*0.20,x-g*0.60,y+g*0.02); c.fill(); c.fillStyle='#fbf3e4'; for(const [a,b,r] of [[-0.32,-0.18,0.075],[0,-0.34,0.09],[0.30,-0.20,0.08],[-0.12,-0.20,0.05],[0.14,-0.17,0.045],[-0.47,-0.07,0.04],[0.46,-0.07,0.04]]) oval(c,x+a*g,y+b*g,r*g,r*g*0.75); };
     c.strokeStyle='#7f9150'; c.lineWidth=5; for(let i=0;i<34;i++){ const x=110+i*8.8, h=26+(i*37%31); c.beginPath(); c.moveTo(x,408); c.quadraticCurveTo(x+(i%5-2)*3,408-h*0.6,x+(i%7-3)*5,408-h); c.stroke(); } pilz(w*0.5,w*0.38,w*0.47); pilz(w*0.25,w*0.60,w*0.26); pilz(w*0.76,w*0.61,w*0.25); c.lineWidth=5; c.strokeStyle='#8ea05c'; for(let i=0;i<22;i++){ const x=122+i*12.6, h=18+(i*29%25); c.beginPath(); c.moveTo(x,412); c.lineTo(x+(i%5-2)*5,412-h); c.stroke(); } }),
@@ -56,48 +58,52 @@ const TUCH={      // Kissen
 };
 
 /* Feines Leinen: wie MAT.stoff, nur dichter gewebt und ruhiger */
-function leinen(){ if(MAT.fein) return; DICHTE.fein=[3.4,3.4]; const map=bild(512,512,(c,w)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,w); c.globalAlpha=0.62; weben(c,w,w,'leinen',0.5); },{wdh:[1,1]}); MAT.fein=relief(new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:0,roughness:0.97,color:new THREE.Color(1.20,1.22,1.23)}),0.0035,0.30); }
+export function leinen(){ if(MAT.fein) return; DICHTE.fein=[3.4,3.4]; const map=bild(512,512,(c,w)=>{ c.fillStyle='#fff'; c.fillRect(0,0,w,w); c.globalAlpha=0.62; weben(c,w,w,'leinen',0.5); },{wdh:[1,1]}); MAT.fein=relief(new THREE.MeshStandardMaterial({map,vertexColors:true,metalness:0,roughness:0.97,color:new THREE.Color(1.20,1.22,1.23)}),0.0035,0.30); }
 
 /* ---------- Bezüge: das Muster liegt gerade auf jeder Seite, die Flicken hören an den Kanten auf ---------- */
 const BEZUG={landhaus:[8,(c,w)=>flickwerk(c,w,8,PASTELL,12,'#8d7462'),0.26], kuenstler:[6,(c,w)=>farbflicken(c,w,6,8),0.33]};
 function bezug(m){ if(!MAT[m]){ const t=bild(1024,1024,(c,w)=>{ BEZUG[m][1](c,w); weben(c,w,w,'leinen',0.5); },{wdh:[1,1]}); MAT[m]=relief(new THREE.MeshStandardMaterial({map:t,vertexColors:true,metalness:0,roughness:0.97,color:new THREE.Color(...HELL.leinen)}),0.006,0.30); } return m; }
 const _M=new THREE.Matrix4(), _q=new THREE.Quaternion(), _e=new THREE.Euler();
-function tuch(G,m,z,geo,{p=[0,0,0],r=[0,0,0]}={},ab={}){ const [n,,fl]=BEZUG[m], g=geo.index?geo.toNonIndexed():geo.clone(); bezug(m); for(const k in g.attributes) if(!['position','normal'].includes(k)) g.deleteAttribute(k); const a=g.attributes.position.array, N=a.length/3, uv=new Float32Array(N*2), weiss=new Float32Array(N*3).fill(1); g.computeBoundingBox(); const b=g.boundingBox, mi=b.min.toArray(), l=b.getSize(new THREE.Vector3()).toArray(), anz=l.map(v=>Math.max(1,Math.round(v/fl))), i0=[0,1,2].map(k=>ab[k]?.[0]??(z()*n|0)), j0=[0,1,2].map(k=>ab[k]?.[1]??(z()*n|0));
+export function tuch(G,m,z,geo,{p=[0,0,0],r=[0,0,0]}={},ab={}){ const [n,,fl]=BEZUG[m], g=geo.index?geo.toNonIndexed():geo.clone(); bezug(m); for(const k in g.attributes) if(!['position','normal'].includes(k)) g.deleteAttribute(k); const a=g.attributes.position.array, N=a.length/3, uv=new Float32Array(N*2), weiss=new Float32Array(N*3).fill(1); g.computeBoundingBox(); const b=g.boundingBox, mi=b.min.toArray(), l=b.getSize(new THREE.Vector3()).toArray(), anz=l.map(v=>Math.max(1,Math.round(v/fl))), i0=[0,1,2].map(k=>ab[k]?.[0]??(z()*n|0)), j0=[0,1,2].map(k=>ab[k]?.[1]??(z()*n|0));
   for(let i=0;i<N;i+=3){ const o=i*3, u=[0,1,2].map(k=>a[o+3+k]-a[o+k]), v=[0,1,2].map(k=>a[o+6+k]-a[o+k]), f=[Math.abs(u[1]*v[2]-u[2]*v[1]),Math.abs(u[2]*v[0]-u[0]*v[2]),Math.abs(u[0]*v[1]-u[1]*v[0])], k=f[1]>=f[0]&&f[1]>=f[2]?1:f[0]>=f[2]?0:2, [A,B]=[[2,1],[0,2],[0,1]][k]; for(let j=0;j<3;j++){ const s=o+j*3; uv[(i+j)*2]=((a[s+A]-mi[A])/(l[A]||1)*anz[A]+i0[k])/n; uv[(i+j)*2+1]=((a[s+B]-mi[B])/(l[B]||1)*anz[B]+j0[k])/n; } }
   g.setAttribute('color',new THREE.BufferAttribute(weiss,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.applyMatrix4(_M.compose(new THREE.Vector3(...p),_q.setFromEuler(_e.set(...r)),new THREE.Vector3(1,1,1))); roh(G,g,m); }
 
 /* ---------- Bausteine ---------- */
 /* Umriss (x,y) nach vorn gezogen, mit weicher Kante, um die Mitte */
-const strang=(form,d,b=0.02,n=12)=>{ const g=toCreasedNormals(new THREE.ExtrudeGeometry(form,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:3,curveSegments:n}),0.9); g.translate(0,0,-(d-2*b)/2); return g; };
+export const strang=(form,d,b=0.02,n=12)=>{ const g=toCreasedNormals(new THREE.ExtrudeGeometry(form,{depth:d-2*b,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:3,curveSegments:n}),0.9); g.translate(0,0,-(d-2*b)/2); return g; };
 /* Armlehne von vorn: unten ein Brett (b breit), oben eine Rolle (r), die nach außen s übersteht. y0: Unterkante, y: Mitte der Rolle. a: Seite */
-function lehne(b,r,s,y0,y,a){ const f=new THREE.Shape(), cx=s*a, w=x=>Math.asin(Math.max(-1,Math.min(1,(x-cx)/r))); f.moveTo(-b/2,y0); f.lineTo(b/2,y0); const w1=-Q+w(b/2), w0=-Q+w(-b/2); f.lineTo(cx+Math.cos(w1)*r,y+Math.sin(w1)*r); f.absarc(cx,y,r,w1,w0+2*PI,false); f.lineTo(-b/2,y0); return f; }
-const saum=(form,z,dick,rein=0.010)=>{ const P=form.getSpacedPoints(70).slice(0,-1), m=P.reduce((s,p)=>[s[0]+p.x/P.length,s[1]+p.y/P.length],[0,0]); return schlauch(P.map(p=>{ const dx=p.x-m[0], dy=p.y-m[1], l=Math.hypot(dx,dy)||1; return [p.x-dx/l*rein,p.y-dy/l*rein,z]; }),dick,90,5,true); };
-const FUSS=dreh([[0,0],[0.021,0],[0.027,0.012],[0.023,0.030],[0.034,0.052],[0.042,0.074],[0.036,0.094],[0.028,0.102],[0.040,0.116],[0.040,0.150],[0,0.150]],16);
-const KUGELFUSS=dreh([[0,0],[0.030,0],[0.032,0.018],[0.046,0.040],[0.054,0.066],[0.046,0.092],[0.034,0.102],[0.050,0.114],[0.054,0.128],[0.046,0.150],[0,0.150]],16);
-const keil=(oben,unten,h)=>{ const g=new THREE.CylinderGeometry(oben*0.7071,unten*0.7071,h,4,1); g.rotateY(PI/4); return toCreasedNormals(g,0.3); };
+export function lehne(b,r,s,y0,y,a){ const f=new THREE.Shape(), cx=s*a, w=x=>Math.asin(Math.max(-1,Math.min(1,(x-cx)/r))); f.moveTo(-b/2,y0); f.lineTo(b/2,y0); const w1=-Q+w(b/2), w0=-Q+w(-b/2); f.lineTo(cx+Math.cos(w1)*r,y+Math.sin(w1)*r); f.absarc(cx,y,r,w1,w0+2*PI,false); f.lineTo(-b/2,y0); return f; }
+export const saum=(form,z,dick,rein=0.010)=>{ const P=form.getSpacedPoints(70).slice(0,-1), m=P.reduce((s,p)=>[s[0]+p.x/P.length,s[1]+p.y/P.length],[0,0]); return schlauch(P.map(p=>{ const dx=p.x-m[0], dy=p.y-m[1], l=Math.hypot(dx,dy)||1; return [p.x-dx/l*rein,p.y-dy/l*rein,z]; }),dick,90,5,true); };
+export const FUSS=dreh([[0,0],[0.021,0],[0.027,0.012],[0.023,0.030],[0.034,0.052],[0.042,0.074],[0.036,0.094],[0.028,0.102],[0.040,0.116],[0.040,0.150],[0,0.150]],16);
+export const KUGELFUSS=dreh([[0,0],[0.030,0],[0.032,0.018],[0.046,0.040],[0.054,0.066],[0.046,0.092],[0.034,0.102],[0.050,0.114],[0.054,0.128],[0.046,0.150],[0,0.150]],16);
+export const keil=(oben,unten,h)=>{ const g=new THREE.CylinderGeometry(oben*0.7071,unten*0.7071,h,4,1); g.rotateY(PI/4); return toCreasedNormals(g,0.3); };
 /* Sitzkissen und Rückenkissen nebeneinander, mit Keder. leg(geo,o) legt ein Stück hin, naht(geo,o) den Keder */
-function polster(leg,naht,innen,n,{hoch=0.17,tief=0.78,rh=0.50,ry=0.745,rz=-0.215,rd=0.21,kipp=-0.17,rund=0.07,oben=0.510,luft=0.012,dick=0.0065}={}){ const b=innen/n, rb=(innen+0.10)/n; for(let i=0;i<n;i++){ const u=b*(i+0.5)-innen/2, v=u*rb/b; leg(rbox(b-luft,hoch,tief,rund,3),{p:[u,oben-hoch/2,0.475-tief/2]}); leg(rbox(rb-luft,rh,rd,0.060,3),{p:[v,ry,rz],r:[kipp,0,0]});
+export function polster(leg,naht,innen,n,{hoch=0.17,tief=0.78,rh=0.50,ry=0.745,rz=-0.215,rd=0.21,kipp=-0.17,rund=0.07,oben=0.510,luft=0.012,dick=0.0065}={}){ const b=innen/n, rb=(innen+0.10)/n; for(let i=0;i<n;i++){ const u=b*(i+0.5)-innen/2, v=u*rb/b; leg(rbox(b-luft,hoch,tief,rund,3),{p:[u,oben-hoch/2,0.475-tief/2]}); leg(rbox(rb-luft,rh,rd,0.060,3),{p:[v,ry,rz],r:[kipp,0,0]});
     for(const y of [oben-0.036,oben-hoch+0.036]) naht(keder(b-luft-0.012,tief-0.012,rund,dick),{p:[u,y,0.475-tief/2]}); naht(keder(rb-luft-0.032,rh-0.032,0.048,dick),{p:[v,ry+Math.sin(-kipp)*-rd*0.42,rz+rd*0.42],r:[kipp+Q,0,0]}); } }
 /* Kissen mit Zipfeln: zwei gewölbte Seiten, die am Rand flach aufeinander liegen, die Kanten leicht nach innen gezogen. ort: [x,y,z,Drehung,Kippung,Rolle], g: halbe Kantenlänge */
-const zipfel_={}; function kissenform(g){ if(zipfel_[g]) return zipfel_[g]; const n=12, p=[], uv=[], ix=[]; for(const s of [1,-1]){ const o=p.length/3; for(let j=0;j<=n;j++) for(let i=0;i<=n;i++){ const u=Math.sin((i/n-0.5)*PI), v=Math.sin((j/n-0.5)*PI), a=1-u*u, b=1-v*v; p.push(u*g*(1-0.115*b),v*g*(1-0.115*a),s*g*0.50*Math.pow(a*b,0.42)*(1-0.05*Math.sin(u*7+v*3))); uv.push(0.5+u*0.49*s,0.5+v*0.49); }
+const zipfel_={}; export function kissenform(g){ if(zipfel_[g]) return zipfel_[g]; const n=12, p=[], uv=[], ix=[]; for(const s of [1,-1]){ const o=p.length/3; for(let j=0;j<=n;j++) for(let i=0;i<=n;i++){ const u=Math.sin((i/n-0.5)*PI), v=Math.sin((j/n-0.5)*PI), a=1-u*u, b=1-v*v; p.push(u*g*(1-0.115*b),v*g*(1-0.115*a),s*g*0.50*Math.pow(a*b,0.42)*(1-0.05*Math.sin(u*7+v*3))); uv.push(0.5+u*0.49*s,0.5+v*0.49); }
     for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const k=o+j*(n+1)+i, q=[k,k+1,k+n+2,k,k+n+2,k+n+1]; ix.push(...(s>0?q:q.reverse())); } } const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setIndex(ix); G.computeVertexNormals(); return zipfel_[g]=G; }
-const stellt=(m,v)=>{ m.position.set(v[0],v[1],v[2]); m.rotation.order='YXZ'; m.rotation.set(v[4],v[3],v[5]??0); return m; };
-const kissen=(G,tex,g,ort)=>stellt(netz(G,kissenform(g),stoffMat(tex())),ort);
+export const stellt=(m,v)=>{ m.position.set(v[0],v[1],v[2]); m.rotation.order='YXZ'; m.rotation.set(v[4],v[3],v[5]??0); return m; };
+export const kissen=(G,tex,g,ort)=>stellt(netz(G,kissenform(g),stoffMat(tex())),ort);
 /* Loses Kissen: rutscht weg, wenn dort ein Hund liegt, und danach zurück. da, weg: [x,y,z,Drehung,Kippung] · wann(l): l sind die Stellen, an denen gerade Hunde liegen */
 function lose(G,liste){ const K=liste.map(q=>({...q,m:kissen(G,q.tex,q.g,q.da),u:0})); G.userData.kissen=(dt,l)=>{ for(const k of K){ const z=k.wann(l)?1:0; if(Math.abs(k.u-z)<0.001) continue; k.u+=(z-k.u)*Math.min(1,dt*7); stellt(k.m,k.da.map((a,i)=>a+((k.weg[i]??0)-a)*k.u)); } }; }
 const links=l=>l.some(x=>x<-0.2), rechts=l=>l.some(x=>x>0.2);
 
 /* ---------- Waldhütte: Leinen, Eiche, Karokissen, Pilzkissen und eine Strickdecke über der Lehne ---------- */
-function waldhuette(t,G){ const W=2.10, f=0xd9d0c3, h=0xddd5c9, n=0xc9bdab, S={m:'fein'}, ih=W/2-0.265;
+function waldhuette(t,G){ const W=2.10; gestell(t,W,2); kissen(G,TUCH.karo,0.232,[0.56,0.735,0.030,-0.28,-0.24,-0.10]); kissen(G,TUCH.karo,0.232,[-0.585,0.735,0.020,0.26,-0.22,0.09]);
+  decke(G,W); lose(G,[{tex:TUCH.pilze,g:0.208,da:[-0.265,0.705,0.150,0.08,-0.30,-0.03],weg:[-0.03,0.715,0.000,0,-0.16],wann:l=>l.length>0}]); fleck(0,0.1,2.7,1.6); }
+/* W breit mit n Sitzen, der Sessel (wald.js) ist dasselbe mit einem */
+export function gestell(t,W,n_){ const f=0xd9d0c3, h=0xddd5c9, n=0xc9bdab, S={m:'fein'}, ih=W/2-0.265;
   for(const a of [-1,1]) for(const b of [-1,1]) t(keil(0.092,0.062,0.17),EICHE,{p:[a*(W/2-0.12),0.085,b*0.38],m:'holz'}); for(const b of [-1,1]) t(rbox(W-0.16,0.055,0.035,0.008),EICHE,{p:[0,0.190,b*0.415],m:'holz'}); for(const a of [-1,1]) t(rbox(0.035,0.055,0.80,0.008),EICHE,{p:[a*(W/2-0.095),0.190,0],m:'holz'});
   t(rbox(W-0.12,0.20,0.90,0.035,2),f,{p:[0,0.315,0],...S}); t(rbox(W-0.16,0.64,0.16,0.045,2),f,{p:[0,0.55,-0.41],...S});
   for(const a of [-1,1]){ const L=lehne(0.18,0.132,0.030,0.215,0.600,a), u=a*(W/2-0.155); t(strang(L,0.90,0.018),f,{p:[u,0,0],...S}); t(saum(L,0.446,0.0055),n,{p:[u,0,0],...S}); }
-  polster((g,o)=>t(g,h,{...o,...S}),(g,o)=>t(g,n,{...o,...S}),2*ih,2,{ry:0.770,rh:0.54}); kissen(G,TUCH.karo,0.232,[0.56,0.735,0.030,-0.28,-0.24,-0.10]); kissen(G,TUCH.karo,0.232,[-0.585,0.735,0.020,0.26,-0.22,0.09]);
-  decke(G,W); lose(G,[{tex:TUCH.pilze,g:0.208,da:[-0.265,0.705,0.150,0.08,-0.30,-0.03],weg:[-0.03,0.715,0.000,0,-0.16],wann:l=>l.length>0}]); fleck(0,0.1,2.7,1.6); }
-/* Strickdecke: liegt über der linken Lehne, läuft schräg über den Sitz und hängt vorn herunter. Ein Gitter, dazu Fransen an beiden Enden */
-function decke(G,W){ const x=-W/2, f=0xddd0bb, B=[[x-0.030,0.25,0.12],[x-0.022,0.42,0.12],[x-0.034,0.62,0.12],[x+0.045,0.738,0.12],[x+0.155,0.758,0.12],[x+0.262,0.690,0.13],[x+0.310,0.565,0.15],[x+0.390,0.530,0.21],[x+0.49,0.528,0.29],[x+0.58,0.525,0.38],[x+0.63,0.515,0.460],[x+0.65,0.470,0.499],[x+0.665,0.36,0.506],[x+0.68,0.26,0.500],[x+0.69,0.17,0.496]], w0=[0,0,1], w1=[-0.97,-0.20,0.10], c=new THREE.CatmullRomCurve3(B.map(p=>new THREE.Vector3(...p))), nu=48, nv=16;
-  const P=(i,j)=>{ const u=i/nu, v=j/nv-0.5, p=c.getPoint(u), q=c.getTangent(u), k=Math.max(0,Math.min(1,(u-0.34)/0.40)), s=k*k*(3-2*k), d=new THREE.Vector3(...w0).lerp(new THREE.Vector3(w1[0],w1[1]*Math.max(0,Math.min(1,(u-0.74)/0.14)),w1[2]),s).normalize(), br=0.50+0.10*s+0.04*Math.sin(u*9), nn=new THREE.Vector3().crossVectors(d,q).normalize(); if(nn.y<0&&u>0.1&&u<0.75||u>=0.75&&nn.z<0||u<=0.1&&nn.x>0) nn.negate(); const falte=0.011*Math.sin(v*21+u*5)+0.008*Math.sin(v*37-u*9)+0.013; return [p.x+d.x*v*br+nn.x*falte,p.y+d.y*v*br+nn.y*falte,p.z+d.z*v*br+nn.z*falte]; };
-  teil(G,gitter(nu,nv,P,()=>f,{innen:true}),f,{m:'stoffD'}); for(const i of [0,nu]) for(let j=0;j<=nv*2;j++){ const a=P(i,Math.min(nv,j/2)), z=(j*7%5-2)*0.004; teil(G,schlauch([a,[a[0]+z,a[1]-0.028,a[2]+z],[a[0]+z*1.6,a[1]-0.078,a[2]+z*0.5]],0.0062,4,4),0xe3d7c3,{m:'stoffD'}); } }
+  polster((g,o)=>t(g,h,{...o,...S}),(g,o)=>t(g,n,{...o,...S}),2*ih,n_,{ry:0.770,rh:0.54}); }
+/* Strickdecke: ein Gitter entlang der Linie B, quer dazu erst w0, dann w1, dazu Fransen an beiden Enden */
+export function ueberwurf(G,B,w0,w1,{breit=0.50,f=0xddd0bb,fr=0xe3d7c3,ab=0.34,um=0.40,sinkt=0.74}={}){ const c=new THREE.CatmullRomCurve3(B.map(p=>new THREE.Vector3(...p))), nu=48, nv=16;
+  const P=(i,j)=>{ const u=i/nu, v=j/nv-0.5, p=c.getPoint(u), q=c.getTangent(u), k=Math.max(0,Math.min(1,(u-ab)/um)), s=k*k*(3-2*k), d=new THREE.Vector3(...w0).lerp(new THREE.Vector3(w1[0],w1[1]*Math.max(0,Math.min(1,(u-sinkt)/0.14)),w1[2]),s).normalize(), br=breit+0.10*s+0.04*Math.sin(u*9), nn=new THREE.Vector3().crossVectors(d,q).normalize(); const falte=0.011*Math.sin(v*21+u*5)+0.008*Math.sin(v*37-u*9)+0.013; return [p.x+d.x*v*br+nn.x*falte,p.y+d.y*v*br+nn.y*falte,p.z+d.z*v*br+nn.z*falte]; };
+  teil(G,gitter(nu,nv,P,()=>f,{innen:true}),f,{m:'stoffD'}); for(const i of [0,nu]) for(let j=0;j<=nv*2;j++){ const a=P(i,Math.min(nv,j/2)), z=(j*7%5-2)*0.004; teil(G,schlauch([a,[a[0]+z,a[1]-0.028,a[2]+z],[a[0]+z*1.6,a[1]-0.078,a[2]+z*0.5]],0.0062,4,4),fr,{m:'stoffD'}); } }
+/* über die linke Lehne, schräg über den Sitz und vorn herunter */
+function decke(G,W){ const x=-W/2; ueberwurf(G,[[x-0.030,0.25,0.12],[x-0.022,0.42,0.12],[x-0.034,0.62,0.12],[x+0.045,0.738,0.12],[x+0.155,0.758,0.12],[x+0.262,0.690,0.13],[x+0.310,0.565,0.15],[x+0.390,0.530,0.21],[x+0.49,0.528,0.29],[x+0.58,0.525,0.38],[x+0.63,0.515,0.460],[x+0.65,0.470,0.499],[x+0.665,0.36,0.506],[x+0.68,0.26,0.500],[x+0.69,0.17,0.496]],[0,0,1],[-0.97,-0.20,0.10]); }
 
 /* ---------- Landhaus: Flicken in Pastell mit sichtbaren Stichen ---------- */
 function landhaus(t,G){ const W=2.10, n=0xe3c3b4, z=wurf(19), leg=(g,o)=>tuch(G,'landhaus',z,g,o), S={m:'fein'}, ih=W/2-0.265;
@@ -158,7 +164,7 @@ function kuenstler(t,G){ const W=2.60, n=0x264a58, z=wurf(29), leg=(g,o,ab)=>tuc
 
 /* ---------- als Möbel (moebel.js). liegt, vor: wo der Hund allein liegt und von wo er hochspringt, beim Retro auf der Insel. breit: ganze Breite. Auf einem Zweisitzer passt ein Hund neben sie, auf den anderen liegt auch auf jeder Seite einer, wenn sie in der Mitte sitzt ---------- */
 const sitzt=(x,z=0.85)=>({steh:[x,z], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}});
-const moebel=(name,bau,breit,{sitze,kuschel=0.62,liegt=[0.16,0.505,0.12],vor=[0.73,0.90],koerper=[[0,0,breit,1.0]],hoch=1.0})=>({name:'Sofa '+name, ware:true, start:{lager:true}, koerper, hoch, plaetze:[{art:'sofa', vor, auf:liegt, w:0.10-Q, seite:-1}],
+const moebel=(name,bau,breit,{sitze,kuschel=0.62,liegt=[0.16,0.505,0.12],vor=[0.73,0.90],koerper=[[0,0,breit,1.0]],hoch=1.0})=>({name:'Sofa '+name, ware:true, deko:true, statt:'sofa', start:{lager:true}, koerper, hoch, plaetze:[{art:'sofa', vor, auf:liegt, w:0.10-Q, seite:-1}],
   tipp:[{art:'sofa', box:[-breit/2,0,-0.52,breit/2,hoch,0.52], kuschel:{weit:0.51,breit:kuschel,tief:0.25,dreh:0.66,hoch:0.505,vor:0.90}, sitze}], bau(t,G){ leinen(); bau(t,G); }});
 const ZWEI={sitze:[0.38,-0.38].map(x=>sitzt(x)), kuschel:0.32, liegt:[0.02,0.505,0.25], vor:[0.60,0.90]}, DREI=x=>({liegt:[0.12,0.505,0.17], sitze:[0,-x,x].map(x=>sitzt(x))});
 export const SOFAS={
