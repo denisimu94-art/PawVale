@@ -176,13 +176,14 @@ export const muster=(grund,f,art,wdh)=>bild(512,512,(c,w)=>{ c.fillStyle=grund; 
   else if(art==='plus') for(let x=k/2;x<w;x+=k) for(let y=k/2;y<w;y+=k){ c.fillRect(x-18,y-5,36,10); c.fillRect(x-5,y-18,10,36); }
   else for(let x=64;x<w;x+=128) for(let y=64;y<w;y+=128) for(let q=0;q<4;q++){ const a=q*1.571; c.beginPath(); c.ellipse(x+Math.cos(a)*18,y+Math.sin(a)*18,18,10,a,0,7); c.fill(); }
   weben(c,w,w,'leinen',0.86); },{wdh});
-export function kissen(x,y,z,w,kipp,tex,gr=1,sx=1,sy=1){ const g=new THREE.SphereGeometry(0.33,24,18), p=g.attributes.position;
+/* in_: eigene Gruppe, wenn sich das Kissen bewegen soll (Naht und Kissen kommen dann beide hinein) */
+export function kissen(x,y,z,w,kipp,tex,gr=1,sx=1,sy=1,in_=G){ const g=new THREE.SphereGeometry(0.33,24,18), p=g.attributes.position;
   for(let i=0;i<p.count;i++){ const a=p.getX(i)/0.33,b=p.getY(i)/0.33,c=p.getZ(i)/0.33, q=(v)=>Math.sign(v)*Math.pow(Math.abs(v),0.42); p.setXYZ(i,q(a)*0.27*gr*(1-0.07*(1-b*b)),q(b)*0.27*gr*(1-0.07*(1-a*a)),c*0.125*gr*(1-0.6*Math.max(a*a,b*b))); }
   g.computeVertexNormals(); const uv=g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setXY(i,p.getX(i)*1.7+0.5,p.getY(i)*1.7+0.5);
-  const m=netz(G,g,stoffMat(tex),x,y,z); m.rotation.order='YXZ'; m.rotation.set(kipp,w,0); m.scale.set(sx,sy,1);
+  const m=netz(in_,g,stoffMat(tex),x,y,z); m.rotation.order='YXZ'; m.rotation.set(kipp,w,0); m.scale.set(sx,sy,1);
   // Naht rundum und eine Falte in der Mitte: Kissen sind weich
   const P=[]; for(let i=0;i<40;i++){ const a=i/40*Math.PI*2, q=v=>Math.sign(v)*Math.pow(Math.abs(v),0.42), X=q(Math.cos(a)),Y=q(Math.sin(a)); P.push([X*0.27*gr*(1-0.07*(1-Y*Y)),Y*0.27*gr*(1-0.07*(1-X*X)),0]); }
-  const n=new THREE.Euler(kipp,w,0,'YXZ'), e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(n)); teil(G, schlauch(P,0.0075*gr,72,5,true), 0xf0dfc4, {p:[x,y,z], r:[e.x,e.y,e.z], s:[sx,sy,1], m:'stoff'}); return m; }
+  const n=new THREE.Euler(kipp,w,0,'YXZ'), e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(n)); teil(in_, schlauch(P,0.0075*gr,72,5,true), 0xf0dfc4, {p:[x,y,z], r:[e.x,e.y,e.z], s:[sx,sy,1], m:'stoff'}); return m; }
 // Sofa oder Sessel mit runden Armlehnen; Sitzhöhe 0.50
 export function sofa(breite,sitze,f=0xeee4d3){ const t=stelle(G,0,0,0), fh=0xf4ecdf, naht=0xd8c9b2;
   for(const a of [-1,1]) for(const b of [-1,1]) t(zyl(0.045,0.03,0.13,12), HOLZ_D, {p:[a*(breite/2-0.13),0.065,b*0.35]});

@@ -373,7 +373,9 @@ function wechseln(dt){ wechsel.t += dt;
   if(wechsel.t>=0.65){ wechsel=null; dunkel.style.opacity=0; } }
 
 /* ---------- Badewanne: gibt es erst, wenn das Bad geladen ist ---------- */
-const WANNE = moebel.alle.badewanne;
+const WANNE = moebel.alle.badewanne, SOFA = moebel.alle.sofa;
+/* wo auf dem Sofa (nach links minus) ein Hund neben ihr liegt oder gerade hinspringt, sonst null: Danach richtet sich das lose Kissen (raum.js). Liegen zwei da, zählt der linke */
+const kissenPlatz = () => { let x=null; if(!pinsel.an) for(const {HUND:{platz:P},hunde} of rudel) if(P?.id==='sofa'&&P.auf&&hunde?.name==='kuscheln'){ const l=SOFA.lage, a=(P.auf.x-l.x)*Math.cos(l.w)-(P.auf.z-l.z)*Math.sin(l.w); if(x===null||a<x) x=a; } return x; };
 function wanne(dt){ const w=WANNE.g?.userData.wanne; if(!w) return null; const z=stand.haus.wanne; if(w.z!==z) w.z=z; const o=moebel.ortVon(WANNE); if(!o) z.wasser=z.schaum=z.laeuft=z.benutzt=0; if(dt!==undefined) w.schritt(dt, zimmerAlle[o]?.fensterLicht); return w; }
 
 /* ---------- Ein Schritt. Der Hund ist fest: sie bleibt vor ihm stehen und läuft dann um ihn herum. Kommt sie nicht vorbei, macht er selbst Platz ---------- */
@@ -396,7 +398,7 @@ let woT=0, flott=1;
 /* wen sie anschaut: den, mit dem sie gerade etwas macht, sonst den nächsten. Den, den sie schon anschaut, behält sie, bis ein anderer deutlich näher ist */
 let schautWen=null; function schautAn(x,z){ if(rudel.length<2||ego()||gebe.an) return schautWen=gebe.an&&gebe.wem||dran; const weit=q=>q.HUND.ort===ort?Math.hypot(q.HUND.x-x,q.HUND.z-z)-(q===schautWen?0.4:0):99; return schautWen=rudel.reduce((a,b)=>weit(b)<weit(a)?b:a); }
 function bildschritt(dt){
-  zeit.value += dt; if(wett?.schritt(dt)) return; if(tuerWar&&!anDerTuer()&&!tuerMenue.offen) tuerWar=false; wanne(dt); NAEPFE.g?.userData.napf?.zeige(stand.haus.napf,dt); REGAL.g?.userData.pokale.zeige(stand.haus.pokale); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
+  zeit.value += dt; if(wett?.schritt(dt)) return; if(tuerWar&&!anDerTuer()&&!tuerMenue.offen) tuerWar=false; wanne(dt); NAEPFE.g?.userData.napf?.zeige(stand.haus.napf,dt); REGAL.g?.userData.pokale.zeige(stand.haus.pokale); SOFA.g?.userData.kissen(pinsel.an?9:dt,kissenPlatz()); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
   let x = joy.x + (tasten.KeyD||tasten.ArrowRight?1:0) - (tasten.KeyA||tasten.ArrowLeft?1:0), y = joy.y + (tasten.KeyS||tasten.ArrowDown?1:0) - (tasten.KeyW||tasten.ArrowUp?1:0), l = Math.hypot(x,y), tempo = 0; if(schaut()) x=y=l=0; if(l<=0.12) flott=1;
   if(warte && l<=0.12) warte=false;
   if(l>0.12 && !warte){ gang=null; lage=null; nahAn(false); schenk.ab(); gebe.ab(); wisch.ab(); }
