@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {fertig,teil,rbox,zyl,kugel,ring,dreh,schlauch,bild,netz,weben,stoffMat,HELL} from './bau.js';
 import {werk,dielen,fleck,teppich,sofa,kissen,muster,stehlampe,palme,haengepflanze,topfpflanze,buecher,korb,HOLZ,HOLZ_H,HOLZ_D,HOLZ_T,CREME,PFIRSICH,SALBEI,TON,GOLD} from './werk.js';
 import {MATTE,ROEHRE,baueMatte,baueRoehre} from './spielbau.js';
+import {SOFAS} from './sofas.js';
 
 const B=4.6, T=3.9;          // halbe Breite, halbe Tiefe
 
@@ -63,8 +64,8 @@ export const STUECKE = {
     plaetze:[{art:'sofa', vor:[0.73,0.90], auf:[0.16,0.505,0.12], w:0.10-Q, seite:-1}],
     tipp:[{art:'sofa', box:[-1.31,0,-0.52,1.31,1.0,0.52], kuschel:{weit:0.51,breit:0.62,tief:0.25,dreh:0.66,hoch:0.505,vor:0.90}, sitze:[0,-0.69,0.69].map(x=>({steh:[x,0.85], pose:{x,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}], bau(t,G){
     sofa(2.62,3); fleck(0,0.1,3.2,1.6); const r=kR(); kissen(-0.96,0.76,0.06,0.28,-0.24,r); const K=new THREE.Group(); K.position.set(...LOSE.da); G.add(K); kissen(0,0,0,-0.12,-0.30,kP(),0.94,1,1,K); kissen(0.98,0.76,0.06,-0.28,-0.24,r);
-    /* Das Kissen mit den Kreuzen liegt lose. x: wo auf dem Sofa ein Hund neben ihr liegt (null: keiner). Würde er im Kissen stecken, rutscht es beiseite und danach zurück */
-    let u=[0,0]; G.userData.kissen=(dt,x)=>{ const z=x===null?[0,0]:x<-0.35?[1,0]:x<0?[0,1]:[0,0]; u=u.map((v,i)=>v+(z[i]-v)*Math.min(1,dt*7)); const m=i=>LOSE.da[i]+(LOSE.innen[i]-LOSE.da[i])*u[0]+(LOSE.aussen[i]-LOSE.da[i])*u[1]; K.position.set(m(0),m(1),m(2)); K.rotation.y=LOSE.innen[3]*u[0]+LOSE.aussen[3]*u[1]; }; }},
+    /* Das Kissen mit den Kreuzen liegt lose. l: wo auf dem Sofa Hunde neben ihr liegen, von links nach rechts. Würde er im Kissen stecken, rutscht es beiseite und danach zurück */
+    let u=[0,0]; G.userData.kissen=(dt,l)=>{ const x=l[0], z=x===undefined?[0,0]:x<-0.35?[1,0]:x<0?[0,1]:[0,0]; u=u.map((v,i)=>v+(z[i]-v)*Math.min(1,dt*7)); const m=i=>LOSE.da[i]+(LOSE.innen[i]-LOSE.da[i])*u[0]+(LOSE.aussen[i]-LOSE.da[i])*u[1]; K.position.set(m(0),m(1),m(2)); K.rotation.y=LOSE.innen[3]*u[0]+LOSE.aussen[3]*u[1]; }; }},
   sessel:{name:'Sessel', start:{x:-1.56,z:3.10,w:Math.PI+0.42}, koerper:[[0,0,1.18,0.98]], hoch:0.95, tipp:[{art:'sessel', box:[-0.59,0,-0.5,0.59,0.95,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(steh=>({steh, pose:{x:0,z:0.33,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}],
     bau(){ sofa(1.18,1); fleck(0,0,1.7,1.6); kissen(0.039,0.76,-0.037,0,-0.24,kG()); }},
   couchtisch:{name:'Couchtisch', start:{x:-2.34,z:1.72,w:Q}, koerper:[[0,0,1.35,0.66]], hoch:0.45, ablage:[[0,0,1.30,0.60,0.443]], bau(t){
@@ -117,6 +118,7 @@ export const STUECKE = {
     fleck(0,0,2.2,2.2); }},
 
   /* ---------- aus dem Katalog: Aussehen in spielbau.js ---------- */
+  ...SOFAS,
   schnueffelmatte:{name:'Schnüffelmatte', ware:true, start:{lager:true}, teppich:{w:2*MATTE.r,d:2*MATTE.r,y:MATTE.hoch,rundF:true}, tipp:[{art:'matte', box:[-MATTE.r,0,-MATTE.r,MATTE.r,0.12,MATTE.r]}], bau:baueMatte},
   roehre:{name:'Stoffröhre', ware:true, start:{lager:true}, koerper:[[0,0,ROEHRE.lang+0.03,2*ROEHRE.r+0.02]], hoch:0.71, tipp:[{art:'roehre', box:[-ROEHRE.lang/2,0,-ROEHRE.r,ROEHRE.lang/2,0.71,ROEHRE.r]}], bau(t,G){ baueRoehre(t,G); fleck(0,0,2.0,1.15); }},
 

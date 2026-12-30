@@ -18,6 +18,7 @@ from playwright.async_api import async_playwright
 from browser import starte, png, W
 from hunde import hunde
 from spielsachen import spielsachen
+from sofas import sofas
 
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
  const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND, wach=()=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; };      // ausgeschlafen: sonst legt er sich irgendwann richtig hin und macht nichts anderes mehr
@@ -218,7 +219,7 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
    let i=0; while(!s.lage&&i++<60*25) lauf(1); if(!s.lage){ f('kommt nicht hin: '+n); return; } let lx=F().x, lz=F().z, sprung=0; const schau=k=>{ for(let j=0;j<k;j++){ lauf(1); sprung=Math.max(sprung,Math.hypot(F().x-lx,F().z-lz)); lx=F().x; lz=F().z; } };
    schau(abbruch?abbruch*60|0:60*7); if(!abbruch){ gesessen++; if(q.ziehen) gezogen++; if(Math.hypot(F().x-q.pose.x,F().z-q.pose.z)>0.03) f('sitzt daneben: '+n+' '+Math.hypot(F().x-q.pose.x,F().z-q.pose.z).toFixed(2)); }
    s.joy.y=-0.6; schau(3); s.joy.y=0; schau(60*3); if(s.stuhl||s.lage) f('steht nicht auf: '+n); if(im()) f('steht danach im Möbel: '+n); if(sprung>0.09) f('springt beim Setzen: '+n+' '+sprung.toFixed(2)); const g=q.s.g.position; if(Math.hypot(g.x-q.s.lage.x,g.z-q.s.lage.z)>0.001) f('Stuhl steht woanders: '+n); };
- for(const o of ORTE) for(const q of Z[o].tipp) if(q.sitz){ if(!q.pose){ f('kein Sitzplatz: '+q.id); continue; } setzen(o,q); if(q.ziehen) for(const t of [0.15,0.6,1.1,1.5,2.1,2.8,3.3,3.9,4.6]) setzen(o,q,t); } { const alle=m.liste.filter(s=>s.d.tipp?.some(t=>t.sitze)).length; if(gesessen!==alle) f('sitzt nur auf '+gesessen+' von '+alle+' Sitzmöbeln'); if(!gezogen) f('kein Stuhl wird gezogen'); }
+ for(const o of ORTE) for(const q of Z[o].tipp) if(q.sitz){ if(!q.pose){ f('kein Sitzplatz: '+q.id); continue; } setzen(o,q); if(q.ziehen) for(const t of [0.15,0.6,1.1,1.5,2.1,2.8,3.3,3.9,4.6]) setzen(o,q,t); } { const alle=m.liste.filter(s=>!s.fehlt&&s.d.tipp?.some(t=>t.sitze)).length; if(gesessen!==alle) f('sitzt nur auf '+gesessen+' von '+alle+' Sitzmöbeln'); if(!gezogen) f('kein Stuhl wird gezogen'); }
  // Sofa mitten im Zimmer und schräg: sie setzt sich, der Hund springt drauf
  const start=Object.fromEntries(m.liste.map(q=>[q.id,{...q.lage}]));
  for(const w of [0,0.6,Math.PI,-2.2]){ const l=m.naechste(m.alle.sofa,{ort:'wohnen',x:1.6,z:0.2,w},1.5); if(!l){ f('Sofa passt nicht bei '+w); continue; } setz('sofa',l); s.betrete('wohnen'); s.ich.x=-1; s.ich.z=-1.2; const q=Z.wohnen.tipp.find(t=>t.id==='sofa'); if(!q.pose){ f('Sofa ohne Sitzplatz bei '+w); continue; }
@@ -231,8 +232,8 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
  // Türen und Wege bleiben frei
  for(const [o,x,z] of [['wohnen',4.2,-1.72],['wohnen',0,-3.5],['kueche',-2.8,1.55],['schlaf',2.8,1.35]]) if(!m.passt(m.alle.kleiderschrank,{ort:o,x,z,w:0})) f('Schrank darf vor die Tür in '+o);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>m.ordne(Z[o]));
- // Zufall: alles kreuz und quer, dann lebt der Hund darin. Die gekauften Möbel (Röhre, Matte) sind dabei
- const spielsachen=s.stand.haus.inventar.spielzeug; s.stand.haus.inventar.spielzeug=[...new Set([...spielsachen,'roehre','schnueffelmatte'])];
+ // Zufall: alles kreuz und quer, dann lebt der Hund darin. Die gekauften Möbel (Röhre, Matte, Sofas) sind dabei
+ const spielsachen=s.stand.haus.inventar.spielzeug; s.stand.haus.inventar.spielzeug=[...new Set([...spielsachen,'roehre','schnueffelmatte'])]; const deko=s.stand.haus.deko; s.stand.haus.deko=m.liste.filter(q=>q.id.startsWith('sofa_')).map(q=>q.id);
  let zahl=0, abgelehnt=0, laengste=0; for(let runde=0;runde<3;runde++){ for(let i=0;i<160;i++){ const q=m.liste[zuf()*m.liste.length|0], o=ORTE[zuf()*4|0], z=Z[o]; let l;
      if(q.d.art==='wand') l={ort:o,wand:['hinten','vorne','links','rechts'][zuf()*4|0],u:(zuf()-0.5)*2*z.T,y:1+zuf()*1.5}; else if(q.d.klein&&zuf()<0.6){ const h=m.liste.filter(h=>h.d.ablage&&m.ortVon(h)), a=h[zuf()*h.length|0]; l={auf:a.id,x:(zuf()-0.5),y:0,z:(zuf()-0.5)*0.5,w:zuf()*6}; } else l={ort:o,x:(zuf()-0.5)*2*z.B,z:(zuf()-0.5)*2*z.T,w:zuf()*6.28};
      const t=performance.now(), p=m.naechste(q,l); laengste=Math.max(laengste,performance.now()-t); if(p){ zahl++; setz(q.id,p); } else abgelehnt++; }
@@ -244,7 +245,7 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
    let lx=H.x,lz=H.z,lo=H.ort, still=0; const namen={}; for(let i=0;i<60*240;i++){ if(i%900===0){ const r=ORTE[zuf()*4|0]; s.betrete(r); const sp=Z[r].spawn, q=Z[r].punkt(sp.x,sp.z,2); s.ich.x=q.x; s.ich.z=q.z; } s.bildschritt(1/60); namen[s.hunde.name]=1;
      if(!H.platz&&!H.innen&&H.y<0.03&&Z[H.ort].hindernisse.some(h=>m.abstand(h,H.x,H.z)<-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name); const d=Math.hypot(H.x-lx,H.z-lz); if(H.ort===lo&&d>0.12) f('Hund springt '+d.toFixed(2)+' bei '+s.hunde.name); lx=H.x; lz=H.z; lo=H.ort; }
    aus['Runde '+(runde+1)]=Object.keys(namen).filter(Boolean).length+' Verhalten'; await new Promise(r=>setTimeout(r)); }
- s.hunde.pause(); s.stand.haus.inventar.spielzeug=spielsachen; aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
+ s.hunde.pause(); s.stand.haus.inventar.spielzeug=spielsachen; s.stand.haus.deko=deko; aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>{ m.ordne(Z[o]); s.neuesLicht(Z[o]); s.lichtFertig(Z[o]); }); m.merke(); if(Object.keys(s.stand.haus.zimmer.moebel).length) f('Ausgangslage wird gespeichert: '+Object.keys(s.stand.haus.zimmer.moebel)); s.betrete('wohnen'); s.ich.x=0.2; s.ich.z=0.5;
  return [aus,[...new Set(fehler)]]}'''
 
@@ -544,13 +545,12 @@ async def laden(pg):      # Katalog und Näpfe mit echten Fingern
 
     # Katalog antippen: sie geht hin, der Shop geht auf
     await stell('wohnen', (1.4,0.4), {'w':3.14,'h':0.5,'d':4.5}, 'wohnen', (-1.5,-1.5)); await tipp('katalog',0,0.17); ok(not await pg.is_visible('#laden'), 'Shop geht auf, bevor sie da ist'); ok(await bis('__spiel.laden.offen',12), 'Katalog antippen öffnet den Shop nicht'); ok(await js('()=>{const s=__spiel,p=s.moebel.alle.katalog.g.getWorldPosition(new __THREE.Vector3()); return Math.hypot(p.x-s.ich.x,p.z-s.ich.z)<1.3}'), 'sie steht nicht beim Katalog')
-    await pg.wait_for_timeout(400); ok(await js('[...document.querySelectorAll("#faecher button")].map(b=>b.textContent+(b.classList.contains("bald")?"-":"+")).join()')=='Futter+,Leckerli+,Spielzeug+,Pflege+,Deko-', 'Fächer falsch oder nicht blass')
+    await pg.wait_for_timeout(400); ok(await js('[...document.querySelectorAll("#faecher button")].map(b=>b.textContent+(b.classList.contains("bald")?"-":"+")).join()')=='Futter+,Leckerli+,Spielzeug+,Pflege+,Deko+', 'Fächer falsch oder nicht blass')
     ok(await js('[...document.querySelectorAll("#laden .liste button")].map(b=>b.dataset.ware+":"+b.querySelector("em").textContent).join()')=='basis:gratis,dose:4,festmahl:10', 'Futter oder Preise falsch'); ok(await pg.is_disabled('[data-ware=basis]'), 'Trockenfutter lässt sich kaufen')
     # zwei Dosen; ein nervöser zweiter Tipp kauft nicht noch einmal
     await pg.tap('#kasse [data-mal="1"]'); await pg.tap('#kaufen'); await js('()=>document.getElementById("kaufen").click()'); ok(await geld()==92 and await hat('dose')==2, f'Kaufen rechnet falsch: {await geld()} {await hat("dose")}'); ok(await pg.inner_text('#muenzen span')=='92' and await pg.inner_text('#ladengeld b')=='92' and 'Vorrat: 2' in await pg.inner_text('[data-ware=dose]'), 'Anzeige nach dem Kaufen falsch'); await pg.wait_for_timeout(1000)
     await pg.tap('[data-ware=festmahl]'); await pg.tap('#kaufen'); ok(await geld()==82 and await hat('festmahl')==1, 'Festmahl kaufen geht nicht'); await pg.wait_for_timeout(1000)
     await pg.tap('[data-fach=leckerli]'); ok(await js('[...document.querySelectorAll("#laden .liste button")].map(b=>b.dataset.ware+":"+b.querySelector("em").textContent).join()')=='keks:2,kaese:4,lachs:6', 'Leckerli oder Preise falsch'); await pg.tap('#kaufen'); ok(await geld()==80 and await js('__spiel.stand.haus.tasche.keks')==1, 'Leckerli kaufen geht nicht'); await pg.wait_for_timeout(1000)
-    for f in ('deko',): await pg.tap(f'[data-fach={f}]'); ok('kommt später' in await pg.inner_text('#laden .liste') and not await pg.is_visible('#kasse'), f+' tut so, als gäbe es schon etwas')
     # nie ins Minus
     await js('()=>{__spiel.stand.haus.muenzen=9}'); await pg.tap('[data-fach=futter]'); [await js('()=>document.querySelector(\'#kasse [data-mal="1"]\').click()') for _ in range(5)]; ok(await pg.inner_text('#kasse output')=='2', 'mehr auswählbar, als die Münzen reichen'); await pg.tap('[data-ware=festmahl]'); ok(await pg.is_disabled('#kaufen') and 'Zu wenig' in await pg.inner_text('#kaufen'), 'kaufen ohne Geld')
     ok(await js('async()=>{const w=await import("./waren.js"), h=JSON.parse(JSON.stringify(__spiel.stand.haus)); return [["futter","dose",3],["futter","dose",-1],["futter","dose",0.5],["futter","basis",1],["deko","x",1],["futter","weg",1]].every(a=>!w.kaufe(h,...a))&&h.muenzen===9}'), 'der Shop verkauft Unsinn')
@@ -1405,7 +1405,7 @@ async def passt(pg):      # alle Menüs auf fünf Bildschirmgrößen, mit langem
     # oben im Bild: die längsten Meldungen
     for t in ['Hier ist kein Platz dafür. Räum erst etwas weg 🐾','Dein Welpe ist gerade im Schlafzimmer 🐾','Prinzessin Wilma ist zu müde zum Trainieren']: await js('t=>{const w=document.getElementById("wo"), m=document.getElementById("meldung"); w.hidden=false; w.textContent="🐾 wartet am Futternapf im Schlafzimmer"; window.__mt??=setInterval(()=>{ if(window.__mtext){ m.textContent=__mtext; m.style.opacity=1; } },40); window.__mtext=t}',t); await schau('Meldung')
     await js('()=>{window.__mtext=""; clearInterval(__mt); delete window.__mt; document.getElementById("meldung").style.opacity=0}')
-    for f in ('futter','leckerli','spielzeug','pflege'): await js(ZU); await js('f=>__spiel.laden.oeffne(f)',f); await schau('Katalog')
+    for f in ('futter','leckerli','spielzeug','pflege','deko'): await js(ZU); await js('f=>__spiel.laden.oeffne(f)',f); await schau('Katalog')
     await js(ZU); await js('()=>__spiel.spielzeug.oeffne()'); await schau('Kiste'); await js("()=>{const s=__spiel.spielzeug; s.schliesse(); for(const [id,w] of [['ball','raum'],['tau','maul']]) Object.assign(s.D[id],{wo:w,ort:'schlaf'}); s.oeffne()}"); await schau('Kiste'); await js("()=>{const s=__spiel.spielzeug; s.schliesse(); for(const id of ['ball','tau']) s.D[id].wo='kiste'}")
     await js(ZU); await js("()=>{__spiel.radioWahl.oeffne()}"); await schau('Radio','()=>{window.__ohneBild=1; __spiel.bildschritt(1/60)}')
     await js(ZU); await js("()=>document.getElementById('pfotenknopf').click()"); await schau('Pfoten'); await js("()=>{document.getElementById('spielstand').open=true; const f=document.getElementById('frage'); f.hidden=false; f.querySelector('p').textContent='Stand von Prinzessin Wilma vom 28. September 2026, 22:45 Uhr, einspielen? Dein jetziger Stand ist dann weg.'}"); await schau('Pfoten, Spielstand'); await js("()=>{document.getElementById('frage').hidden=true; document.getElementById('stift').click()}"); await schau('Pfoten, Name'); await js("()=>{const f=document.getElementById('namefeld'); f.blur()}")
@@ -1449,6 +1449,7 @@ async def main():
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
         elif 'hunde' in sys.argv: info, f2 = await hunde(p, TEXTPASST, GROESSEN); aus = {'hunde':info, 'fehler':f2+fehler}
         elif 'spielzeug' in sys.argv: info, f2 = await spielsachen(p); aus = {'spielzeug':info, 'fehler':f2+fehler}
+        elif 'sofas' in sys.argv: info, f2 = await sofas(p); aus = {'sofas':info, 'fehler':f2+fehler}
         elif 'pokale' in sys.argv: info, f2 = await pokale(pg); aus = {'pokale':info, 'fehler':f2+fehler}
         elif 'passt' in sys.argv: info, f2 = await passt(pg); aus = {'passt':info, 'fehler':f2+fehler}
         elif 'warten' in sys.argv: info, f2 = await warten(p); aus = {'warten':info, 'fehler':f2+fehler}

@@ -37,7 +37,8 @@ export const MAT = {
   matt: std({roughness:0.86}), glanz: std({roughness:0.32, metalness:0.04}), doppelt: std({roughness:0.86, side:THREE.DoubleSide}),
   holz: mal('holz',{roughness:0.56},0.0035), stoff: mal('leinen',{roughness:0.97},0.006,0.30), stoffD: mal('leinen',{roughness:0.97, side:THREE.DoubleSide},0.006,0.30), korb: mal('korb',{roughness:0.80},0.012),
   putz: mal('putz',{roughness:0.96},0.030), paneel: mal('paneel',{roughness:0.66},0.006), blatt: std({roughness:0.62, side:THREE.DoubleSide}),
-  gummi: std({roughness:0.46}), pluesch: mal('flor',{roughness:0.98},0.006,0.30),      // fürs Spielzeug (spielbau.js)
+  gummi: std({roughness:0.46}), pluesch: mal('flor',{roughness:0.98},0.006,0.30),       // fürs Spielzeug (spielbau.js)
+  samt: mal('putz',{roughness:0.92},0.004,0.85),      // Retro-Sofa (sofas.js)
 };
 // Blätter und Vorhänge bewegen sich ganz leicht im Luftzug
 const wind = (s, wo) => { s.uniforms.uZeit=zeit; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uZeit;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+wo); };
@@ -49,7 +50,7 @@ MAT.vorhang = MAT_VORHANG;
 const topf = new Map();   // Gruppe -> Material -> Formen
 const F = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 const HOLZFARBEN = new Set(); export const istHolz = (...f) => { for(const x of f) HOLZFARBEN.add(x); };
-export const DICHTE = {holz:[0.9,1.9], stoff:[2.0,2.0], stoffD:[2.0,2.0], korb:[2.0,2.0], pluesch:[4.6,4.6]};
+export const DICHTE = {holz:[0.9,1.9], stoff:[2.0,2.0], stoffD:[2.0,2.0], korb:[2.0,2.0], pluesch:[4.6,4.6], fein:[3.6,3.6], samt:[1.6,1.6]};
 
 export function teil(gruppe, geo, farbe, {p=[0,0,0], r=[0,0,0], s=[1,1,1], m}={}){
   m ??= HOLZFARBEN.has(farbe) ? 'holz' : 'matt';
@@ -77,9 +78,9 @@ export function fertig(){
 }
 
 /* Fläche aus einem Gitter: P(i,j) gibt den Punkt, farbe(i,j) die Farbe des Felds. zuU, zuV: läuft dort im Kreis. Die Normalen kommen aus den Nachbarn, darum sieht man keine Naht */
-export function gitter(nu,nv,P,farbe,{zuU=false,zuV=false,innen=false}={}){ const L=[], N=[], W=nv+1, a=new THREE.Vector3(), b=new THREE.Vector3(), id=(i,j)=>i*W+j; for(let i=0;i<=nu;i++) for(let j=0;j<=nv;j++) L.push(new THREE.Vector3(...P(i,j)));
+export function gitter(nu,nv,P,farbe,{zuU=false,zuV=false,innen=false,ton=null}={}){ const L=[], N=[], W=nv+1, a=new THREE.Vector3(), b=new THREE.Vector3(), id=(i,j)=>i*W+j; for(let i=0;i<=nu;i++) for(let j=0;j<=nv;j++) L.push(new THREE.Vector3(...P(i,j)));
   const nb=(k,n,zu)=>zu?[(k-1+n)%n,(k+1)%n]:[Math.max(0,k-1),Math.min(n,k+1)]; for(let i=0;i<=nu;i++) for(let j=0;j<=nv;j++){ const [i0,i1]=nb(zuU?i%nu:i,nu,zuU), [j0,j1]=nb(zuV?j%nv:j,nv,zuV), jj=zuV?j%nv:j, ii=zuU?i%nu:i; a.subVectors(L[id(i1,jj)],L[id(i0,jj)]); b.subVectors(L[id(ii,j1)],L[id(ii,j0)]); a.cross(b).normalize(); if(innen) a.negate(); N.push(a.clone()); }
-  const p=[], n=[], c=[], C=new THREE.Color(); for(let i=0;i<nu;i++) for(let j=0;j<nv;j++){ C.set(farbe(i,j)); const q=[id(i,j),id(i+1,j),id(i+1,j+1),id(i,j),id(i+1,j+1),id(i,j+1)]; if(innen) q.reverse(); for(const k of q){ p.push(L[k].x,L[k].y,L[k].z); n.push(N[k].x,N[k].y,N[k].z); c.push(C.r,C.g,C.b); } }
+  const p=[], n=[], c=[], C=new THREE.Color(); for(let i=0;i<nu;i++) for(let j=0;j<nv;j++){ C.set(farbe(i,j)); const q=[id(i,j),id(i+1,j),id(i+1,j+1),id(i,j),id(i+1,j+1),id(i,j+1)]; if(innen) q.reverse(); for(const k of q){ p.push(L[k].x,L[k].y,L[k].z); n.push(N[k].x,N[k].y,N[k].z); const h=ton?ton(k/W|0,k%W):1; c.push(C.r*h,C.g*h,C.b*h); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); return g; }
 /* Umriss mit weicher Kante, liegt flach (Oberseite +y). d: Dicke, b: Rundung */
 export function platte(form,d,b,n=10,k=3){ const g=toCreasedNormals(new THREE.ExtrudeGeometry(form,{depth:Math.max(0.0005,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:k,curveSegments:n}),0.9); g.translate(0,0,-(d-2*b)/2); g.rotateX(-Math.PI/2); return g; }

@@ -118,6 +118,15 @@ Dateien: `waren.js` (`SPIELZEUG`), `spielbau.js`, `spielzeug.js`, `hindernis.js`
 - **Kong:** `D.kong.voll` ist die Sorte, gespeichert in `haus.wo.spielzeug.kong.voll`.
 - **Fotos im Katalog** entstehen eins je Bild (`fotos()` in `laden.js`), sonst stockt das Handy beim Öffnen.
 
+### Sofas und Deko
+Dateien: `waren.js` (`DEKO`), `sofas.js`, `spiel.js` (`sofaTausch`, `kissen`), `tools/sofas.py`
+- **Besitz:** `haus.deko` ist eine Liste von ids (`besitz()` in `waren.js`). Ältere Fassungen der Seite lassen sie in Ruhe.
+- **Neues Sofa:** Funktion in `sofas.js`, Eintrag in `SOFAS` (Maße, Sitze, wo der Hund liegt) und in `DEKO`, gleiche id mit `sofa_`. Sitzhöhe 0,505 und Vorderkante z 0,47 müssen bleiben, sonst passen ihre Haltung und die vom Hund nicht. Kein eigener Code für Sitzen, Kuscheln und Schlafen: Das hängt an `art:'sofa'`.
+- **Schlank:** höchstens acht Netze und 20.000 Dreiecke, gemessen nicht mehr als das erste Sofa. `polster()`, `lehne()`, `saum()`, `kissen()` sind die Bausteine. Muster sind gemalte Leinwände, Flicken legt `tuch()` gerade auf jede Seite.
+- **Kissen** haben Zipfel (`kissenform()`), nicht die Form von `kissen()` in `werk.js`. `lose()`: Sie rutschen hinter den Hund, wenn er dort liegt.
+- **Tauschen** (`sofaTausch`): Das neue kommt an den Platz vom alten. Wer darauf sitzt oder liegt, steht auf, und `platzMachen()` räumt alles aus dem Weg, wie nach dem Pinsel. Kommt sie nicht hin, rückt der Couchtisch.
+- **Eigener Zufall** (`wurf()`) beim Malen, damit jedes Sofa immer gleich aussieht.
+
 ## Fell, Baden, Bürsten
 Dateien: `stand.js`, `fell.js`, `baden.js`, `buersten.js`, `wanne.js`
 

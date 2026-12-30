@@ -53,11 +53,21 @@ export const SPIELZEUG = {
   kong:        {gruppe:'Beschäftigung',      name:'Leckerli-Kong',  mit:'dem Kong', nagt:'am Kong', text:'Füll ein Leckerli hinein',  preis:80, einmal:true, spass:0.3},
   roehre:      {gruppe:'Beschäftigung',      name:'Stoffröhre',     mit:'der Stoffröhre',     text:'Durchlaufen und Agility üben', preis:140, einmal:true, spass:0, moebel:true},
 };
-export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', bald:true}};
+/* Deko (Nisis Bilder vom 30.12.): kauft man einmal, Aussehen: sofas.js. Keins kann mehr als das andere, man kauft es, weil es schön ist. Alle sechs kosten zusammen 2.350 Münzen */
+export const DEKO = {
+  sofa_skandi:    {gruppe:'Sofas', name:'Skandi',    text:'Schlichtes Leinen auf heller Eiche',    preis:220, einmal:true, moebel:true},
+  sofa_waldhuette:{gruppe:'Sofas', name:'Waldhütte', text:'Mit Strickdecke und Pilzkissen',        preis:320, einmal:true, moebel:true},
+  sofa_landhaus:  {gruppe:'Sofas', name:'Landhaus',  text:'Bunte Flicken, von Hand genäht',        preis:380, einmal:true, moebel:true},
+  sofa_botanisch: {gruppe:'Sofas', name:'Botanisch', text:'Geflochtenes Rattan und viel Grün',     preis:420, einmal:true, moebel:true},
+  sofa_kuenstler: {gruppe:'Sofas', name:'Künstler',  text:'Wie mit dem Pinsel gemalt',             preis:460, einmal:true, moebel:true},
+  sofa_retro:     {gruppe:'Sofas', name:'Retro',     text:'Runder Samt, mit Insel zum Lümmeln',    preis:550, einmal:true, moebel:true},
+};
+export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', waren:DEKO}};
 
 /* Vorrat: was nichts kostet, ist immer da */
-/* Spielzeug steht als Liste im Spielstand (['ball','tau',…]), alles andere mit Anzahl */
-export const vorrat = (haus,fach,id) => { const l=haus.inventar[fach]; return FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : Array.isArray(l) ? (l.includes(id)?1:0) : l?.[id]||0; };
+/* Spielzeug und Deko stehen als Liste im Spielstand (['ball','tau',…]), alles andere mit Anzahl */
+const besitz = (haus,fach) => fach==='deko' ? haus.deko : haus.inventar[fach];
+export const vorrat = (haus,fach,id) => { const l=besitz(haus,fach); return FAECHER[fach]?.waren?.[id]?.preis===0 ? Infinity : Array.isArray(l) ? (l.includes(id)?1:0) : l?.[id]||0; };
 /* hat sie außer dem einfachen noch etwas zur Auswahl? art: shampoo oder buerste */
 export const auswahl = (haus,art) => Object.keys(PFLEGE).some(id=>PFLEGE[id].art===art&&PFLEGE[id].preis&&vorrat(haus,'pflege',id)>0);
 export function nimm(haus,fach,id){ if(vorrat(haus,fach,id)<1) return false; if(vorrat(haus,fach,id)!==Infinity) haus.inventar[fach][id]--; return true; }
@@ -73,7 +83,7 @@ export function packe(haus,id){ const t=haus.tasche, l=haus.inventar.leckerli, a
   for(const k in LECKERLI) rein(k,TASCHE); return dabei(haus); }
 /* so viele Stück gehen gerade höchstens */
 export const kaufbar = (haus,fach,id) => { const w=FAECHER[fach]?.waren?.[id], p=w?.preis; return p>0 ? Math.max(0, Math.min((w.einmal?1:HOECHSTENS)-vorrat(haus,fach,id)-(fach==='leckerli'?dabei(haus,id):0), Math.floor(haus.muenzen/p))) : 0; };
-export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; if(Array.isArray(haus.inventar[fach])) haus.inventar[fach].push(id); else haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
+export function kaufe(haus,fach,id,zahl=1){ if(!Number.isInteger(zahl)||zahl<1||zahl>kaufbar(haus,fach,id)) return false; haus.muenzen-=FAECHER[fach].waren[id].preis*zahl; if(Array.isArray(besitz(haus,fach))) besitz(haus,fach).push(id); else haus.inventar[fach][id]=vorrat(haus,fach,id)+zahl;
   if(fach==='leckerli'){ const n=Math.min(zahl,TASCHE-dabei(haus)); if(n>0){ haus.inventar[fach][id]-=n; haus.tasche[id]=dabei(haus,id)+n; } }      // Gekauftes geht direkt in die Tasche, nur was nicht passt, ins Glas
   return true; }
 

@@ -94,4 +94,4 @@ async def spielsachen(p):
 
 async def alle_ids(p):
     import re, pathlib
-    t=(pathlib.Path(__file__).parent.parent/'waren.js').read_text(); t=t[t.index('export const SPIELZEUG'):t.index('export const FAECHER')]; return re.findall(r'^  (\w+): *\{gruppe', t, re.M)
+    t=(pathlib.Path(__file__).parent.parent/'waren.js').read_text(); t=t[t.index('export const SPIELZEUG'):t.index('export const DEKO')]; return re.findall(r'^  (\w+): *\{gruppe', t, re.M)

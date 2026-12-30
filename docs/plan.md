@@ -20,7 +20,7 @@ Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Z
 Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 
 ## Pakete
-**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug ist fertig, Deko fehlt noch, siehe unten), dann weiter mit 8.**
+**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug und sechs Sofas sind fertig, mehr Deko siehe unten), dann weiter mit 8.**
 
 | # | Inhalt | Abschnitte |
 |---|---|---|
@@ -119,8 +119,12 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 | Nacht-Leucht-Frisbee | hellgrün, leuchtet | glüht im Dunkeln, perfekt für Abend-Spaziergänge |
 | Regenbogen-Prisma | schillernde Frisbee mit Glitzer | lange Schwebezeit, Glitzer-Effekt und Münz-Bonus |
 
-### Deko – offen
-Braucht ein Bild oder Ideen von Nisi. Technik ist vorbereitet: Ein Möbel mit `ware:true` gibt es erst nach dem Kauf (`docs/technik.md`, „Spielzeug, Matte, Röhre“). Dazu gehört auch das zweite Pokalregal.
+### Deko: sechs Sofas (Nisi, 30.12., nach ihren Bildern) – fertig, der Rest ist offen
+- **Skandi 220, Waldhütte 320, Landhaus 380, Botanisch 420, Künstler 460, Retro 550 Münzen**, zusammen 2.350. Mit dem Spielzeug sind das 3.505, also mehr, als bis zum Champion hereinkommt (2.800): Man muss sich entscheiden oder weiter antreten. Eine echte Belohnung ist nur das Aussehen, keins kann mehr als das andere.
+- **Auf allen** kann sie sitzen, der Hund kuschelt und schläft darauf. Auf Waldhütte und Landhaus (Zweisitzer) passt ein Hund neben sie, auf die anderen zwei. Beim Retro schläft er auf der Insel.
+- **Nach dem Kauf** steht es da, wo das alte stand, das alte ist im Lager. Beim Retro rückt der Couchtisch ein Stück weg, sonst käme sie nicht hin.
+- **Entschieden, ohne zu fragen:** Preise, Texte, der Tausch, und dass Deko im Katalog große Bilder hat (zwei nebeneinander). Das Retro ist etwas schmaler als auf dem Bild, sonst passt es nicht zwischen Stehlampe und Körbchen.
+- **Offen:** alles andere (braucht Bilder oder Ideen von Nisi), auch das zweite Pokalregal.
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:

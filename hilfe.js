@@ -19,7 +19,7 @@ const THEMEN = [
     ['Umschauen','Wisch rechts. Mit zwei Fingern kommst du näher heran oder weiter weg.'],
     ['Antippen','Fast alles kannst du antippen: deinen Hund, Möbel, Näpfe. Sie geht dann von selbst hin.']]],
   [()=>bild(HAUS), 'Was ist was in der Wohnung', [
-    ['Buch auf dem Bücherregal','Der Katalog. Hier kaufst du Futter, Leckerli und Pflege.'],
+    ['Buch auf dem Bücherregal','Der Katalog. Hier kaufst du Futter, Leckerli, Spielzeug, Pflege und Sofas.'],
     ['Haustür','Hier geht es zu den Wettkämpfen.'],
     ['Näpfe in der Küche','Futter aussuchen und Wasser auffüllen.'],
     ['Glas auf dem Futterschränkchen','Hier steckst du Leckerli in die Tasche.'],
@@ -96,11 +96,12 @@ const THEMEN = [
     ['Beste Freunde','Bei 100 % Bindung.']]],
   [()=>bild(BUCH), 'Münzen und Katalog', [
     ['Verdienen','Mit Wettkämpfen.'],
-    ['Ausgeben','Tipp das Buch auf dem Bücherregal an, such dir ein Fach und etwas daraus aus. Blasse Fächer kommen später dazu.']]],
+    ['Ausgeben','Tipp das Buch auf dem Bücherregal an, such dir ein Fach und etwas daraus aus.']]],
   [vom('#pinselknopf'), 'Zimmer umstellen', [
     ['Verschieben','Tipp auf den Pinsel, dann auf ein Möbel, und zieh es dahin, wo du es haben willst.'],
     ['Drehen','Einmal tippen dreht ein Stück, gedrückt halten dreht frei.'],
     ['Lager','Was du ins Lager legst, kannst du in jedem Zimmer wieder aufstellen.'],
+    ['Neues Sofa','Gibt es im Katalog unter Deko. Es kommt dahin, wo das alte steht. Das alte liegt dann im Lager, und du kannst jederzeit wieder tauschen.'],
     ['Pfeil zurück','Macht den letzten Schritt rückgängig.']]],
   [()=>bild(DISKETTE), 'Spielstand', [
     ['Speichern','Macht das Spiel von selbst, alle paar Sekunden und wenn du es schließt.'],
