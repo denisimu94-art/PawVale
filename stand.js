@@ -2,10 +2,10 @@
 // DreamVale wohnt auf derselben Adresse: Schlüssel immer mit pawvale_, nie localStorage.clear().
 import {FUTTER, LECKERLI, PFLEGE, HOECHSTENS, TASCHE} from './waren.js';
 import {trainingAus} from './tricks.js';
-import {klassenAus, WETTKAMPF} from './klassen.js';
+import {klassenAus, starts, WETTKAMPF} from './klassen.js';
 import {FELLE} from './felle.js';
 import {pokaleAus} from './pokale.js';
-export const VERSION = 1;
+export const VERSION = 1, RUDEL = 3;      // RUDEL: so viele Hunde leben höchstens gleichzeitig in der Wohnung (Nisi, 30.12.)
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', OFFEN='pawvale_offen', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 export const klemm = v => Math.max(0, Math.min(1, v));
@@ -39,8 +39,13 @@ const hundeAus = roh => {
   const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16); if(!Object.hasOwn(FELLE,h.farbe)) h.farbe='gelb';
     for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]);
     h.training=trainingAus(h.training); h.klassen=klassenAus(h.klassen); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(WETTKAMPF.vorrat,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
+  liste.forEach((h,i)=>{ if(liste.findIndex(q=>q.id===h.id)<i){ let n=2; while(liste.some(q=>q.id==='hund'+n)) n++; h.id='hund'+n; } }); teileStarts(liste);      // jeder braucht seine eigene id
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};
 };
+
+/* Die Wettkampf-Starts gelten vorerst für alle Hunde zusammen (Nisi, 30.12.), sonst gäbe es dreimal so viele Münzen: Alle benutzen dasselbe `wettkampf`, und zwar das mit den wenigsten Starts, sonst brächte ein neuer Hund frische mit.
+   Kommt ein Hund dazu (Tierheim), danach einmal aufrufen. Sollen die Starts je Hund gelten, reicht es, das hier wegzulassen: Gespeichert wird es weiter bei jedem */
+export function teileStarts(liste){ const w=liste.map(h=>h.wettkampf).reduce((a,b)=>starts({wettkampf:b})<starts({wettkampf:a})?b:a); for(const h of liste) h.wettkampf=w; }
 
 /* Bindung wächst langsam (Nisi, 28.12.: nichts zu leicht, das Spiel soll lange Spaß machen). Jede Beschäftigung zählt am Tag nur bis zu ihrer Grenze, alles zusammen nur bis `ganz`,
    und je mehr Bindung schon da ist, desto zäher geht es. Von 10 auf 100 % dauert es so mindestens vier Wochen, auch wenn man jeden Tag alles ausschöpft. */

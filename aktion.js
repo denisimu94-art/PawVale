@@ -69,8 +69,8 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   const kunst=kunststuecke({HUND, warte, dreheZu, steh, raus, d:()=>dt, setz:v=>{ o=v; }});      // die Tricks
 
   /* ---------- Spielzeug im Maul ---------- */
-  const traegt=()=>Object.values(spielzeug.D).find(s=>s.wo==='maul');
-  function schnapp(s){ s.wo='maul'; s.obj.traverse(q=>{ q.renderOrder=2; }); s.liegt=true; K.kopf.add(s.obj); s.obj.scale.setScalar(1/GR); s.obj.position.set(s.maul[0],-0.012+s.maul[1],0.150+s.maul[2]); s.obj.rotation.set(s.id==='ball'?0.4:0,0,0); if(s.id==='ball') s.obj.position.set(0,-0.016,0.163); }
+  const traegt=()=>Object.values(spielzeug.D).find(s=>s.wo==='maul'&&s.wer===HUND);      // wer: der Hund, der es im Maul hat
+  function schnapp(s){ s.wo='maul'; s.wer=HUND; s.obj.traverse(q=>{ q.renderOrder=2; }); s.liegt=true; K.kopf.add(s.obj); s.obj.scale.setScalar(1/GR); s.obj.position.set(s.maul[0],-0.012+s.maul[1],0.150+s.maul[2]); s.obj.rotation.set(s.id==='ball'?0.4:0,0,0); if(s.id==='ball') s.obj.position.set(0,-0.016,0.163); }
   function lassFallen(v=0.25){ const s=traegt(); if(!s) return; const p={x:HUND.x+Math.sin(HUND.w)*0.45,z:HUND.z+Math.cos(HUND.w)*0.45}; raum().frei(p,s.r+0.05); spielzeug.wirf(s,HUND.x+Math.sin(HUND.w)*0.36,HUND.y+0.36,HUND.z+Math.cos(HUND.w)*0.36,p.x,p.z,HUND.ort,v); }
   function* hol(s,v=2.2,mal=0){ const weg_=()=>s.wo!=='raum'||s.ort!==HUND.ort; yield* laufe(()=>weg_()?HUND:{x:s.x,z:s.z},v,0.44,()=>{ o={froh:1}; }); if(weg_()) return false; for(let i=0;i<40&&dreheZu(Math.atan2(s.x-HUND.x,s.z-HUND.z),8)>0.15;i++) yield; yield* warte(0.30,()=>{ o={haltung:'frisst',schnell:1,maul:1,froh:1}; }); if(s.wo!=='raum') return false; if(Math.hypot(s.x-HUND.x,s.z-HUND.z)>0.85) return mal<4?yield* hol(s,v,mal+1):false; schnapp(s); yield* warte(0.22,()=>{ o={froh:1,schnell:1}; }); return true; }
 
@@ -229,8 +229,9 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   /* ---------- Rufen und angetippte Sachen. Körbchen: ist er richtig müde, schläft er dort auch richtig, sonst nur ein Nickerchen. ---------- */
   function druck(n,id){ if(traum.an) return; if(n==='rufen'){ const P=kuschelBei(); if(P){ if(name!=='kuscheln') mach('kuscheln',kuschelBei); return; } if(duDa()&&dAbstand()<1.1&&name==='folgen') return; mach('folgen'); if(!duDa()||Math.random()<0.4) bell(duDa()?1:2); return; }
     if(!duDa()) return; if(n==='koerbchen'){ id??=n; mach(HUND.will===id?'umschauen':Z_.energie<0.45?'tief':'schlafen',id); return; } if(name===n) mach('umschauen'); else mach(n); }
-  spielzeug.beimLeg=()=>{ lust.spiel=1; };          // frisch hingelegt ist es besonders spannend
-  spielzeug.beimWurf=s=>{ if(insBett()||schlecht()){ if(!traum.an&&duDa()) meldung(heisst()+(schlecht()?' ist schlecht':' ist zu müde zum Spielen')); return; } if(s.ort===HUND.ort&&duDa()) mach('bringen',s); else lust.spiel=1; };
+  const beimLeg=()=>{ lust.spiel=1; };          // frisch hingelegt ist es besonders spannend
+  const kannHolen=s=>!insBett()&&!schlecht()&&s.ort===HUND.ort&&duDa();
+  const beimWurf=s=>{ if(insBett()||schlecht()){ if(!traum.an&&duDa()) meldung(heisst()+(schlecht()?' ist schlecht':' ist zu müde zum Spielen')); return; } if(s.ort===HUND.ort&&duDa()) mach('bringen',s); else lust.spiel=1; };
 
   /* Wo man ihn sieht: im selben Zimmer ganz normal, im Nachbarzimmer durch die offene Tür (Tür an Tür gelegt, 0.2 dazwischen) */
   let da_=1; const TIEF=0.16, FLUR=0.2;
@@ -267,5 +268,5 @@ export function hundAktion({hund, bewege, tor, K, HUND, ich, raeume, ichOrt, zu,
   let lobt=0, gezaehlt=-60;
   function lob(){ if(traum.an||o.schlaf||schlecht()) return false; lobt=1.6; if(uhr-gezaehlt>=60){ gezaehlt=uhr; freut(0.01,'lob',0.0005); } return true; }
 
-  return {schritt, druck, mach, kunst, freut, lob, weck, weiche, platz, napfVoll, pause, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get will(){ return kommt||name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};
+  return {schritt, druck, mach, beimLeg, beimWurf, kannHolen, kunst, freut, lob, weck, weiche, platz, napfVoll, pause, T, lust, weg, inZimmer, schnapp, get name(){ return name; }, get will(){ return kommt||name; }, get text(){ return name==='wandern'?'geht auf Wanderschaft':T[name]?.text||'schaut sich um'; }, get da(){ return duDa(); }, set gen(g){ ablauf=g; }};
 }

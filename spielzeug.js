@@ -20,7 +20,7 @@ export const SPIELZEUG=[
 ];
 
 /* stueck: die Kiste aus moebel.js · kistenOrt: in welchem Zimmer sie steht, null = im Lager */
-export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meldung, rd, haelt}){
+export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meldung, rd, haelt, werHat=()=>'dein Welpe'}){
   const D=Object.fromEntries(SPIELZEUG.map((s,i)=>[s.id,{...s, i, obj:BAU[s.id](), wo:'kiste', ort:'wohnen', x:0,y:0,z:0, vx:0,vy:0,vz:0, w:i, liegt:true}]));
   for(const k in D){ D[k].obj.name='spielzeug_'+k; D[k].obj.userData.spielzeug=k; }
 
@@ -59,7 +59,7 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
   const menue=document.getElementById('kiste'), liste=menue.querySelector('.liste'); let bilder=null;
   function fotos(){ if(!bilder){ bilder={}; for(const s of SPIELZEUG){ const o=BAU[s.id](); o.rotation.set(0.25,0.55,0.18); bilder[s.id]=foto(rd,o); } } }
   const ORTNAME={wohnen:'im Wohnzimmer',kueche:'in der Küche',bad:'im Bad',schlaf:'im Schlafzimmer'};
-  function male(){ fotos(); liste.innerHTML=SPIELZEUG.map(q=>{ const s=D[q.id], da=s.wo==='kiste', wo=da?q.text:s.wo==='hand'?'Hast du in der Hand':s.wo==='maul'?'Hat gerade dein Welpe':'Liegt '+ORTNAME[s.ort]; return `<button type="button" data-nimm="${q.id}" ${da||s.wo==='hand'?'':'disabled'}><img src="${bilder[q.id]}" alt=""><b>${q.name}</b><small>${wo}</small></button>`; }).join('')+'<div class="bald"><i>?</i><small>Mehr gibt es später im Laden</small></div>'; }
+  function male(){ fotos(); liste.innerHTML=SPIELZEUG.map(q=>{ const s=D[q.id], da=s.wo==='kiste', wo=da?q.text:s.wo==='hand'?'Hast du in der Hand':s.wo==='maul'?'Hat gerade '+werHat(s):'Liegt '+ORTNAME[s.ort]; return `<button type="button" data-nimm="${q.id}" ${da||s.wo==='hand'?'':'disabled'}><img src="${bilder[q.id]}" alt=""><b>${q.name}</b><small>${wo}</small></button>`; }).join('')+'<div class="bald"><i>?</i><small>Mehr gibt es später im Laden</small></div>'; }
   let seit=0;                                          // derselbe Fingertipp, der die Kiste öffnet, soll sie nicht gleich wieder schließen
   function oeffne(kurz){ sollAuf=1; zuT=kurz?1.1:1e9; if(!kurz){ male(); menue.hidden=false; seit=performance.now(); } }
   function schliesse(){ menue.hidden=true; sollAuf=0; }
