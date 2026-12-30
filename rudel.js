@@ -3,7 +3,7 @@
 //
 // Was ein Hund für sich beansprucht, steht an seinem HUND, damit die anderen es sehen:
 //   platz, will  das Möbel, auf dem er liegt oder das er sich ausgesucht hat · stelle {ort,id}  dasselbe für Napf, Fenster und Schlafplätze in anderen Zimmern
-//   spot  auf welcher Seite er bei ihr kuschelt · spielt  welches Spielzeug er gerade hat · tuer  durch welche Tür er gerade geht · wartet  an welchem Napf er ansteht
+//   spot  auf welcher Seite er bei ihr kuschelt · spielt  welches Spielzeug er gerade hat · tuer  durch welche Tür er gerade geht und wo er herauskommt (durch: er ist schon darin) · wartet  an welchem Napf er ansteht (stoert: da soll er weg)
 export const NAHE=0.36, HALB=0.22;      // so nah dürfen sich zwei kommen, gemessen von Rückgrat zu Rückgrat (ausgemessen: stehend 0,15 breit, liegend 0,24) · halbe Länge vom Rückgrat
 const klemm=(v,a,b)=>Math.max(a,Math.min(b,v)), winkel=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
@@ -19,13 +19,13 @@ export function zwischen(a,b){ let best=null, bd=1e9; const nimm=(x,z)=>{ const 
 /* HUND: wo er selbst ist · andere: die Einträge der anderen im Rudel (spiel.js) · zu: aus spiel.js */
 export function miteinander({HUND, andere, zu}){
   const allein=!andere.length, da=h=>h.hunde&&h.HUND.ort===HUND.ort, unten=h=>!h.platz&&h.y<0.05;
-  const hier=()=>andere.filter(da), nachbarn=()=>hier().map(q=>q.HUND).filter(unten);      // nachbarn: wer hier am Boden ist, auf Möbeln stört keiner
+  const hier=()=>andere.filter(da), nachbarn=()=>{ const l=[]; for(const {HUND:h,hunde} of andere) if(hunde){ if(h.ort===HUND.ort){ if(unten(h)) l.push(h); } else if(h.durch&&h.tuer?.ort===HUND.ort) l.push(h.tuer); } return l; };      // nachbarn: wer hier am Boden ist (auf Möbeln stört keiner) und wer gleich durch die Tür hereinkommt
 
   /* ---------- Plätze: hat ein anderer ihn schon? ---------- */
   const wie=P=>P.nah?P.art:P.id;      // die beiden Näpfe sind ein Möbel, aber zwei Plätze
-  const vergeben=(P,ort=HUND.ort)=>!allein&&andere.some(({HUND:h})=>(h.stelle?.ort===ort&&h.stelle.id===wie(P))||(h.ort===ort&&(h.platz?.id===P.id||h.will===P.id)));
+  const vergeben=(P,ort=HUND.ort)=>!allein&&andere.some(({HUND:h})=>(h.stelle?.ort===ort&&h.stelle.id===wie(P))||(!!P.id&&h.ort===ort&&(h.platz?.id===P.id||h.will===P.id)));
   const nimm=(P,ort=HUND.ort)=>{ if(!allein) HUND.stelle={ort,id:wie(P)}; };
-  const gibHer=()=>{ HUND.stelle=HUND.spot=HUND.spielt=HUND.tuer=HUND.wartet=null; };
+  const gibHer=()=>{ HUND.stelle=HUND.spot=HUND.spielt=HUND.tuer=HUND.wartet=HUND.stoert=null; HUND.durch=false; };
   /* ist hier Platz für ihn, ohne einem anderen auf die Pfoten zu treten? */
   const eng=(x,z,weit=0.62)=>!allein&&nachbarn().some(h=>{ const p=zumPunkt(h,x,z); return Math.hypot(p.x,p.z)<weit; });
 
@@ -41,7 +41,7 @@ export function miteinander({HUND, andere, zu}){
   function haltAbstand(ax,az){ const l=nachbarn(); if(!l.length) return; const vor={x:ax,z:az,w:HUND.w}, dicht=h=>{ const n=zwischen(HUND,h); return n.d<NAHE&&n.d<zwischen(vor,h).d-1e-5?n:null; }; let stoss=false;
     for(const h of l){ const n=dicht(h); if(!n) continue; stoss=true; const m=(HUND.x-ax)*n.nx+(HUND.z-az)*n.nz; if(m<0){ HUND.x-=n.nx*m; HUND.z-=n.nz*m; } } if(stoss&&(l.some(dicht)||zu(HUND.ort,HUND.x,HUND.z,0))){ HUND.x=ax; HUND.z=az; } }
   /* Stehen zwei doch einmal zu dicht (nach einer Tür, nach dem Umstellen, beim Hinlegen), gehen sie sanft auseinander. Wer liegt, bleibt liegen */
-  function trennen(dt, liegt){ if(liegt||HUND.platz||HUND.y>0.05||HUND.tuer) return 0; let x=0, z=0; for(const h of nachbarn()){ if(h.tuer) continue; const n=zwischen(HUND,h); if(n.d<NAHE-0.03){ x+=n.nx*(NAHE-n.d); z+=n.nz*(NAHE-n.d); } } const l=Math.hypot(x,z); if(l<1e-4) return 0; const m=Math.min(l*dt*7,dt*0.9), a=HUND.x+x/l*m, b=HUND.z+z/l*m;
+  function trennen(dt, liegt){ if(liegt||HUND.platz||HUND.y>0.05||HUND.durch) return 0; let x=0, z=0; for(const h of nachbarn()){ if(h.durch) continue; const n=zwischen(HUND,h); if(n.d<NAHE-0.03){ x+=n.nx*(NAHE-n.d); z+=n.nz*(NAHE-n.d); } } const l=Math.hypot(x,z); if(l<1e-4) return 0; const m=Math.min(l*dt*7,dt*0.9), a=HUND.x+x/l*m, b=HUND.z+z/l*m;
     if(!zu(HUND.ort,a,b,0.14)){ HUND.x=a; HUND.z=b; return m; } const s=m*0.8; for(const e of [1,-1]) if(!zu(HUND.ort,HUND.x+z/l*s*e,HUND.z-x/l*s*e,0.14)){ HUND.x+=z/l*s*e; HUND.z-=x/l*s*e; return s; } return 0; }      // hinter ihm ein Möbel: seitlich weg
   return {allein, hier, nachbarn, vergeben, nimm, gibHer, eng, ausweichen, haltAbstand, trennen};
 }
