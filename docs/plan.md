@@ -20,7 +20,7 @@ Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Z
 Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 
 ## Pakete
-**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug und sechs Sofas sind fertig, mehr Deko siehe unten), dann weiter mit 8.**
+**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, sechs Sofas und die Deko aus fünf Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.**
 
 | # | Inhalt | Abschnitte |
 |---|---|---|
@@ -44,7 +44,7 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - **Starts im Wettkampf** (Nisi, 29.12.): je Disziplin drei auf Vorrat, alle 8 Stunden kommen zwei auf einmal dazu. Kein Kalendertag. Bisher gibt es nur Gehorsam.
 - **Aufstieg** (Nisi, 30.12.): bei allen Wettkämpfen erst nach drei ersten Plätzen in der Klasse, nicht mehr nach Punkten. Frisbee und Agility übernehmen das. Champion wird man weiter mit einem Sieg in der Champion-Klasse.
 - **Preisgeld** für Platz 1: 30, 60, 120, 200, 350 je Klasse, für Platz 2 und 3 weniger. Klassen, die man schon geschafft hat, zahlen nur noch wenig. (Nicht 100 bis 1.000 wie in der Spezifikation.)
-- **Gerechnet** (`pruefen.py wettkampf`, zweimal am Tag, 4 Kekse): erster Sieg an Tag 2, Aufstiege an Tag 2,5, 4,5, 7 und 12, Champion an Tag 20, bis dahin etwa 2.800 Münzen aus 71 Starts. Einmal am Tag: Champion an Tag 24. Viermal am Tag bringt beim Titel nichts extra, weil die Bindung Zeit braucht. Danach sind bis zu 6 Starts am Tag möglich (vorher 3), also auch etwa doppelt so viele Münzen. **Preise für die kaufbaren Sachen danach richten:** Im Moment kosten alle einmaligen Sachen im Shop zusammen 1.240 Münzen (30.12., mit dem Spielzeug).
+- **Gerechnet** (`pruefen.py wettkampf`, zweimal am Tag, 4 Kekse): erster Sieg an Tag 2, Aufstiege an Tag 2,5, 4,5, 7 und 12, Champion an Tag 20, bis dahin etwa 2.800 Münzen aus 71 Starts. Einmal am Tag: Champion an Tag 24. Viermal am Tag bringt beim Titel nichts extra, weil die Bindung Zeit braucht. Danach sind bis zu 6 Starts am Tag möglich (vorher 3), also auch etwa doppelt so viele Münzen. **Preise für die kaufbaren Sachen danach richten:** Im Moment kosten alle einmaligen Sachen im Shop zusammen 12.280 Münzen (30.12.: 1.240 Spielzeug und Pflege, 11.040 Deko).
 - **Bühne und Ablauf** (Nisi, 29.12., zwei Bilder): Er läuft hinauf, dann geht die Kamera so nah heran wie beim Training. Am Ende steht das Siegerpodest auf der Bühne, darauf sitzen die drei besten Hunde. Erst sieht man alle drei fröhlich, dann nah den ersten Platz, der Männchen macht und bellt, dann die Zusammenfassung (Namen der drei, Preisgeld, Aufstieg). „A Ribbon in the Grass“ spielt im Wettkampf, „Confetti on the Podium“ bei der Siegerehrung (Nisi, 29.12., ersetzt die ersten beiden: kein langes Intro, kein Gesang).
 - **Gegner** (Nisi, 29.12.: mehr Hunde, nicht immer dieselben) sind 42 erfundene Hunde aus dem Ort (`NACHBARN`) in sieben Fellfarben, bis Paket 9 alles Labradore. Wer da war, kommt frühestens nach vier Wettkämpfen wieder.
 - **Musik** (Nisi, 29.12.): vier Songs im Radio, „Sunlight and Wobbly Paws“ zuerst, von allein an (auch beim Laden), am Radio ausschaltbar. Alle gehen ohne Naht in sich über, „Alle nacheinander“ spielt sie der Reihe nach.
@@ -119,12 +119,20 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 | Nacht-Leucht-Frisbee | hellgrün, leuchtet | glüht im Dunkeln, perfekt für Abend-Spaziergänge |
 | Regenbogen-Prisma | schillernde Frisbee mit Glitzer | lange Schwebezeit, Glitzer-Effekt und Münz-Bonus |
 
-### Deko: sechs Sofas (Nisi, 30.12., nach ihren Bildern) – fertig, der Rest ist offen
+### Deko: sechs Sofas (Nisi, 30.12., nach ihren Bildern) – fertig
 - **Skandi 220, Waldhütte 320, Landhaus 380, Botanisch 420, Künstler 460, Retro 550 Münzen**, zusammen 2.350. Mit dem Spielzeug sind das 3.505, also mehr, als bis zum Champion hereinkommt (2.800): Man muss sich entscheiden oder weiter antreten. Eine echte Belohnung ist nur das Aussehen, keins kann mehr als das andere.
 - **Auf allen** kann sie sitzen, der Hund kuschelt und schläft darauf. Auf Waldhütte und Landhaus (Zweisitzer) passt ein Hund neben sie, auf die anderen zwei. Beim Retro schläft er auf der Insel.
 - **Nach dem Kauf** steht es da, wo das alte stand, das alte ist im Lager. Beim Retro rückt der Couchtisch ein Stück weg, sonst käme sie nicht hin.
 - **Entschieden, ohne zu fragen:** Preise, Texte, der Tausch, und dass Deko im Katalog große Bilder hat (zwei nebeneinander). Das Retro ist etwas schmaler als auf dem Bild, sonst passt es nicht zwischen Stehlampe und Körbchen.
-- **Offen:** alles andere (braucht Bilder oder Ideen von Nisi), auch das zweite Pokalregal.
+
+### Deko: ganze Zimmer (Nisi, 30.12., nach sechs Zimmerbildern) – fertig
+- **84 Möbel und Dekostücke**, dazu fünf Sorten Näpfe und zwei Spielzeugkisten, aus den Bildern Waldhütte (zwei), Botanisch, Skandi, Retro und Künstler. **Vom Landhaus gibt es kein Zimmerbild**, darum bisher nur das Sofa. 20 bis 480 Münzen, mit den Sofas zusammen 11.040.
+- **Was man damit machen kann:** in drei Sesseln sitzen, in fünf Hundebetten schläft er, vor den Kaminen auch, der Plattenspieler spielt die Songs wie das Radio. Auf Tische, Sideboard, Kaminsims und Wandbords kann man Kleines stellen.
+- **Katalog:** Unter „Deko“ sucht man oben einen Stil aus. Pflanzen, die in zwei Bildern vorkommen, stehen bei beiden.
+- **Nach dem Kauf:** Was es schon gibt (Sofa, Sessel, Tisch, Stehlampe, Teppich, Körbchen), kommt an den Platz vom alten, und was auf dem Tisch stand, zieht mit um. Alles andere sucht sich einen freien Platz im Wohnzimmer. Für einen Kamin rückt ein niedriges Möbel zur Seite. Ist nirgends Platz, liegt es im Lager.
+- **Näpfe und Kiste** sind immer dieselben Stücke mit anderem Aussehen, man wechselt im Katalog. So kann nichts verloren gehen, was darin ist.
+- **Entschieden, ohne zu fragen:** Namen, Texte, Preise. Hängelampen und Pflanzenampel hängen an einem Arm an der Wand, weil das Haus im Spiel keine Decke hat.
+- **Offen:** Landhaus (braucht ein Bild), Vorhänge, Wände, Böden, Decken (Nisi, 30.12.: erstmal nicht), zweites Pokalregal, Kaminknistern (braucht einen Ton).
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:

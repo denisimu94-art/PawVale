@@ -30,3 +30,8 @@ async def starte(p, breite=390, hoehe=780, dpr=1, halt=True, vor='', ohne=''):  
     except Exception: print('STARTFEHLER', fehler[:6]); raise
     return br, pg, fehler
 def png(u): return base64.b64decode(u.split(',')[1])
+
+async def alle_fotos(pg):
+    """Katalog: Fotos entstehen erst, wenn man hinscrollt. Scrollt einmal ganz durch."""
+    ok=await pg.evaluate("async()=>{ for(let k=0;k<1500;k++){ const i=document.querySelector('#laden i[data-foto]'); if(!i) break; i.scrollIntoView({block:'center'}); await new Promise(r=>setTimeout(r,40)); } document.querySelector('#laden .liste').scrollTop=0; return !document.querySelector('#laden i[data-foto]'); }")
+    if not ok: raise RuntimeError('Katalog: nicht alle Fotos kommen')

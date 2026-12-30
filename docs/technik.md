@@ -119,12 +119,18 @@ Dateien: `waren.js` (`SPIELZEUG`), `spielbau.js`, `spielzeug.js`, `hindernis.js`
 - **Fotos im Katalog** entstehen eins je Bild (`fotos()` in `laden.js`), sonst stockt das Handy beim Öffnen.
 
 ### Sofas und Deko
-Dateien: `waren.js` (`DEKO`), `sofas.js`, `spiel.js` (`sofaTausch`, `kissen`), `tools/sofas.py`
+Dateien: `waren.js` (`DEKO`, `STILE`), `sofas.js`, `dekobau.js`, `gruen.js`, je Zimmer `wald.js` `botanisch.js` `skandi.js` `retro.js` `kuenstler.js`, `look.js`, `spiel.js` (`stelleHin`, `tausche`), `tools/sofas.py`, `tools/deko.py`
 - **Besitz:** `haus.deko` ist eine Liste von ids (`besitz()` in `waren.js`). Ältere Fassungen der Seite lassen sie in Ruhe.
 - **Neues Sofa:** Funktion in `sofas.js`, Eintrag in `SOFAS` (Maße, Sitze, wo der Hund liegt) und in `DEKO`, gleiche id mit `sofa_`. Sitzhöhe 0,505 und Vorderkante z 0,47 müssen bleiben, sonst passen ihre Haltung und die vom Hund nicht. Kein eigener Code für Sitzen, Kuscheln und Schlafen: Das hängt an `art:'sofa'`.
 - **Schlank:** höchstens acht Netze und 20.000 Dreiecke, gemessen nicht mehr als das erste Sofa. `polster()`, `lehne()`, `saum()`, `kissen()` sind die Bausteine. Muster sind gemalte Leinwände, Flicken legt `tuch()` gerade auf jede Seite.
 - **Kissen** haben Zipfel (`kissenform()`), nicht die Form von `kissen()` in `werk.js`. `lose()`: Sie rutschen hinter den Hund, wenn er dort liegt.
-- **Tauschen** (`sofaTausch`): Das neue kommt an den Platz vom alten. Wer darauf sitzt oder liegt, steht auf, und `platzMachen()` räumt alles aus dem Weg, wie nach dem Pinsel. Kommt sie nicht hin, rückt der Couchtisch.
+- **Neues Dekostück:** bauen in der Datei seines Zimmers mit den Helfern aus `dekobau.js` (`boden`, `klein`, `wand`, `matte`, `nest`, `sessel`), Preis in `waren.js`, gleiche id. Mehr braucht es nicht: Katalog, Foto, Kaufen, Platz suchen, Lager und Test gehen über die Einträge. `hoehe` = wie hoch etwas an der Wand hängt, `ablage` = darauf kann Kleines stehen, `musik` = spielt die Songs.
+- **Schlank:** höchstens neun Netze und 32.000 Dreiecke (`pruefen.py deko` passt auf). Ein volles Wohnzimmer hat etwa 115 Zeichenaufträge und 300.000 Dreiecke. Was nicht gekauft ist, wird nicht gebaut, Fotos im Katalog geben ihren Speicher wieder frei (`vergiss()`). Für ruhiges Holz `MAT.weich` nehmen, `MAT.holz` ist auf großen Flächen zu streifig.
+- **Tauschen** (`statt`: sofa, sessel, tisch, lampe, teppich, koerbchen; `tausche` in `spiel.js`): Das neue kommt an den Platz vom alten, Sachen auf dem Tisch ziehen mit.
+- **Kein Platz:** `freierPlatz()` sucht im Wohnzimmer, für Kamine schiebt `zurSeite()` ein niedriges Möbel weg, sonst Lager.
+- **Näpfe und Spielzeugkiste** sind keine neuen Stücke, sondern Aussehen (`haus.look`, `look.js`). `moebel.umbauen(s)` baut das Stück neu, Teile mit `userData.bleibt` (Deckel, Inhalt) bleiben.
+- **Kamin:** Flammen sind ein eigener Shader (`feuer()`), der Schornstein (`userData.oben`) verschwindet, wenn die Kamera dahinter steht (`KAMINE` in `spiel.js`), sonst verdeckt er das Zimmer. Hundeplatz `kamin`.
+- **Sofas tauschen:** Das neue kommt an den Platz vom alten. Wer darauf sitzt oder liegt, steht auf, und `platzMachen()` räumt alles aus dem Weg, wie nach dem Pinsel. Kommt sie nicht hin, rückt der Couchtisch.
 - **Eigener Zufall** (`wurf()`) beim Malen, damit jedes Sofa immer gleich aussieht.
 
 ## Fell, Baden, Bürsten

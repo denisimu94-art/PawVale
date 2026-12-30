@@ -90,7 +90,9 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `spielbau.js`, `hindernis.js` | Aussehen und Maße vom Spielzeug, Matte, Röhre · Üben an der Röhre |
 | `spielzeug.js`, `radio.js`, `radioton.js`, `nahtlos.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio und Menü · Songs (`SONGS`) und Ton, läuft schon beim Laden · Übergänge ohne Naht · alle Töne, Herkunft in `HERKUNFT.md` |
 | `laute.js`, `klang.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` · gerechnetes Geräusch: Schütteln |
-| `raum.js`, `bad.js`, `kueche.js`, `schlaf.js`, `sofas.js` | je Zimmer die Hülle und `STUECKE` (Möbel) · die sechs Sofas aus dem Katalog |
+| `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer die Hülle und `STUECKE` (Möbel) |
+| `sofas.js`, `wald.js`, `botanisch.js`, `skandi.js`, `retro.js`, `kuenstler.js` | Deko aus dem Katalog, je Stil |
+| `dekobau.js`, `gruen.js`, `look.js` | Helfer dafür, Feuer · Pflanzen · Aussehen von Näpfen und Kiste |
 | `moebel.js`, `werk.js` | alle Stücke, Anstoßen, Wegekarte, Plätze, was wohin passt · `werk()` baut Wände, Fenster, Durchgänge, Boden |
 | `pinsel.js`, `foto.js` | Umstellen und Lager; kleine Bilder fürs Lager |
 | `bau.js`, `stoffe/` | Formen und Oberflächen (`MAT`), `weben()` für eigene Muster, `zeit` · Bilder dazu, gemalt von `tools/stoffe.py` |
@@ -111,12 +113,12 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 - **Spielstände:** DreamVale und PawVale liegen auf derselben Adresse `denisimu94-art.github.io`. Schlüssel immer mit `pawvale_` beginnen, nie `localStorage.clear()` (nur der Test darf, in seinem eigenen Browser). Feld umbauen = `VERSION` und Umzug in `stand.js`, sonst gehen Nisis Stände verloren.
 
 ## Testen
-- Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… hunde` (drei Hunde zusammen, alter Spielstand; in `tools/hunde.py`), `… spielzeug` (Gekauftes, Röhre; in `tools/spielsachen.py`), `… sofas` (kaufen, tauschen, sitzen; in `tools/sofas.py`), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- Einmalig: `cd tools && npm i`, `pip install playwright && playwright install chromium`.
+- `python3 tools/pruefen.py` testet alles (15 Minuten, im Hintergrund): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege), `… tricks` (Tage je Trick), `… wettkampf` (Ablauf, Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… hunde` (drei Hunde zusammen, alter Spielstand; in `tools/hunde.py`), `… spielzeug` (Gekauftes, Röhre; in `tools/spielsachen.py`), `… sofas`, `… deko` (kaufen, tauschen, benutzen; in `tools/sofas.py`, `tools/deko.py`), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 
 ## Offen
-- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 7, kaufbares Spielzeug und sechs Sofas sind fertig, als Nächstes mehr Deko, dann weiter mit 8.
+- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 7, Spielzeug, Sofas und Deko sind fertig, dann weiter mit 8. Landhaus-Zimmer, Vorhänge, Wände, Böden später.
 - Die Haustür führt zu den Wettkämpfen. Spaziergang (Paket 8), Frisbee und Agility kommen dort dazu, die beiden letzten sind im Menü schon blass zu sehen.
 - **Spezial-Spielzeug** (Nisi, 30.12.) gibt es nie im Shop, nur beim Spaziergang (Liste in `plan.md`).

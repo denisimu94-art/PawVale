@@ -1,6 +1,6 @@
 # Gekauftes Spielzeug, Schnüffelmatte, Kong und Stoffröhre (Nisi, 30.12.).  python3 tools/pruefen.py spielzeug
 import json
-from browser import starte
+from browser import starte, alle_fotos
 from hunde import HILFE, ALT_HAUS, ALT_HUND, tiere, vor
 
 BEREIT='window.__spiel&&window.__spiel.bereit'
@@ -32,7 +32,7 @@ async def spielsachen(p):
       for(const id in B.FORM) for(const r of [[0,0,0],[1.4,.3,0],[.3,1.7,.4],[-1.2,.5,.2],[3,.4,.3]]){ const g=new T.Group(); g.add(farbe(B.FORM[id].bau(),0xffffff,T.FrontSide),farbe(B.FORM[id].bau(),0xff0000,T.BackSide)); g.rotation.set(...r); const b=await lade(F.foto(s.rd,g)); let rot=0, n=0; for(let i=0;i<b.length;i+=4) if(b[i+3]>200){ n++; if(b[i+1]<120) rot++; } if(rot/n>.015){ aus.push(id+' '+(rot/n*100).toFixed(0)+' %'); break; } } window.__ohneBild=1; return aus; }"""); ok(not r, f'auf links gedreht: {r}')
 
     # Katalog mit echten Fingern: Überschriften, Fotos, kaufen, nicht zweimal
-    await js("()=>{ window.__ohneBild=0; __spiel.laden.oeffne('spielzeug'); }"); await pg.wait_for_timeout(500); await pg.wait_for_function("!document.querySelector('#laden i[data-foto]')", timeout=60000)
+    await js("()=>{ window.__ohneBild=0; __spiel.laden.oeffne('spielzeug'); }"); await pg.wait_for_timeout(500); await alle_fotos(pg)
     ok(await js("[...document.querySelectorAll('#laden h3')].map(h=>h.textContent).join()")=='Bälle und Frisbees,Plüsch und Quietsch,Zerren und Kauen,Beschäftigung', 'Überschriften im Katalog falsch'); ok(await js("[...document.querySelectorAll('#laden .liste button')].every(b=>b.querySelector('i.foto img')?.src.length>2500)"), 'im Katalog fehlen Fotos')
     ok(await js("document.querySelector('#laden [aria-pressed=true][data-ware]').dataset.ware")=='wollball', 'im Fach ist nicht das erste gewählt, das sie noch nicht hat'); await pg.tap('#kaufen'); ok(await js("[__spiel.stand.haus.muenzen,__spiel.stand.haus.inventar.spielzeug.join(),!!__spiel.spielzeug.D.wollball]")==[1285,'ball,tau,knochen,wollball',True], 'Wollball kaufen geht nicht'); ok('Spielzeugkiste' in await pg.inner_text('[data-ware=wollball] .da'), 'es steht nicht da, wo das Spielzeug jetzt liegt')
     await pg.wait_for_timeout(1900); ok(await pg.is_disabled('#kaufen') and 'Hast du schon' in await pg.inner_text('#kaufen'), 'zwei gleiche Spielzeuge'); await js("()=>document.getElementById('kaufen').click()"); ok(await js('__spiel.stand.haus.muenzen')==1285, 'zweimal bezahlt')
