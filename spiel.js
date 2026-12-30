@@ -69,6 +69,7 @@ const W0 = stand.haus.wo || {}, zahl = (v,sonst) => Number.isFinite(v) ? v : son
    Jeder ist ein Eintrag im Rudel mit allem, was nur ihm gehört: tier (sein Teil vom Spielstand), HUND (wo er ist), welpe (Netz), hunde (Eigenleben), stimme und die Ego-Ansichten.
    `dran` ist der, um den es gerade geht. meinHund, HUND, welpe, hunde, streichel … zeigen immer auf ihn, gewechselt wird nur mit nimmDran(). Was alle betrifft, geht über `rudel` */
 const rudel = stand.hunde.liste.slice(0,RUDEL).map(tier => ({tier, war:tier.wo, HUND:{x:-0.55, z:-0.45, y:0.022, w:0.6, v:0, geh:0, ort:'wohnen', platz:null}, welpe:null, hunde:null, stimme:null, streichel:null, fell:null, bade:null, buerste:null, training:null}));
+for(const q of rudel) q.andere = rudel.filter(o=>o!==q);
 let dran = rudel.find(q=>q.tier===stand.hund) ?? rudel[0], meinHund = dran.tier, HUND = dran.HUND; stand.hunde.aktiv = meinHund.id;
 if(stand.haus.wo) for(const q of rudel) vergeht(q.tier, (Date.now()-stand.haus.stand)/1000);
 const warm = window.claude?.hot?.data || {}, S0=hier.start;
@@ -88,6 +89,8 @@ let figur=null, nah=false, vorSicht=null, wett=null, {welpe, hunde, stimme, stre
 const setzDran = q => { dran=q; meinHund=q.tier; ({HUND, welpe, hunde, stimme, streichel, fell, bade, buerste, training}=q); };
 /* hat sie mit ihm gerade etwas vor? Dann wechselt der Hund nicht nebenbei, nur wenn sie ausdrücklich mit einem anderen etwas anfängt */
 const hatVor = () => nah || !!(gebe.an||streichel?.phase||bade?.phase||buerste?.phase||training?.phase);
+/* wo sie gerade etwas mit ihm macht: Da laufen die anderen nicht durchs Bild */
+const mitte = () => HUND.ort===ort && (ego()||training?.phase||buerste?.phase||streichel?.phase) ? {x:(HUND.x+ich.x)/2, z:(HUND.z+ich.z)/2, r:1.15} : null;
 /* ab jetzt geht es um q. Was sie mit dem anderen angefangen hat, hört auf. nebenbei: nur, wenn da nichts ist */
 function nimmDran(q, nebenbei=false){ if(!q?.hunde||q===dran) return q===dran; if(hatVor()){ if(nebenbei) return false; nahAn(false); egoEnde(); bade.weg(); buerste.weg(); gebe.ab(); gang=null; } setzDran(q); stand.hunde.aktiv=q.tier.id; return true; }
 const ego = () => [streichel,bade,buerste,training].find(m=>m?.an);      // die Ansicht aus ihren Augen, falls gerade eine offen ist
@@ -150,7 +153,7 @@ const buerstStart = () => vorIhn(null, w=>{ const z=meinHund.zustand; vorSicht=a
 /* Eine Stelle, an der er sich drehen und zur Seite wälzen kann und vor der auch sie noch steht, möglichst nah und mit freiem Blick. {x,z, kam: von ihm zu ihr, w: so steht er da, etwas schräg, damit man Sitz, Platz und Stehen unterscheiden kann, seite: dahin ist Platz, steh} */
 const SCHRAEG=0.55;
 function trainPlatz(){ let best=null, bw=1e9; const m={x:(HUND.x+ich.x)/2, z:(HUND.z+ich.z)/2};
-  for(const r of [0,0.45,0.9,1.4,2.0,2.7]) for(let i=0;i<(r?12:1);i++){ const x=m.x+Math.sin(i/12*Math.PI*2)*r, z=m.z+Math.cos(i/12*Math.PI*2)*r; if(zu(ort,x,z,HUNDBREIT+0.16)) continue; const q=hier.punkt(x,z,0.02); if(!q) continue;
+  for(const r of [0,0.45,0.9,1.4,2.0,2.7]) for(let i=0;i<(r?12:1);i++){ const x=m.x+Math.sin(i/12*Math.PI*2)*r, z=m.z+Math.cos(i/12*Math.PI*2)*r; if(zu(ort,x,z,HUNDBREIT+0.16)||!keinHund(x,z,dran,ort,0.7)) continue; const q=hier.punkt(x,z,0.02); if(!q) continue;
     for(let j=0;j<16;j++){ const w=j/16*Math.PI*2, s=Math.sin(w), c=Math.cos(w), eng=k=>zu(ort,x+c*k,z-s*k,HUNDBREIT+0.02), seite=!eng(0.42)?1:!eng(-0.42)?-1:0; if(!seite) continue; const p={x:x+s*1.08,z:z+c*1.08}; if(!hier.punkt(p.x,p.z,0.02)) continue;
       let k=Math.hypot(x-HUND.x,z-HUND.z)*0.6+Math.hypot(p.x-ich.x,p.z-ich.z)+0.25*Math.abs(winkel(w-sicht.w)); for(const a of [0.55,1.5,1.9]) if(zu(ort,x+s*a,z+c*a,0.14)) k+=a<1?1.5:0.8;
       { const dx=p.x-ich.x, dz=p.z-ich.z, u=klemm(((x-ich.x)*dx+(z-ich.z)*dz)/(dx*dx+dz*dz||1)); if(Math.hypot(ich.x+dx*u-x,ich.z+dz*u-z)<0.5) k+=1.2; }      // lieber so, dass sie nicht erst um ihn herum muss
@@ -172,7 +175,7 @@ function betrete(name){ stuhlWeg(); badeEnde(); buerstEnde(); trainingEnde(); sc
 window.claude?.hot?.snapshot?.(() => ({x:ich.x, z:ich.z, w:ich.w, sw:(nah?vorSicht:sicht).w, sh:(nah?vorSicht:sicht).h, sd:(nah?vorSicht:sicht).d}));
 /* lädt einen Hund und baut alles, was nur ihm gehört. Netz und Fellbild holen sich die Browser nur einmal (hund.js) */
 async function holeHund(q){ const {tier, HUND}=q, h=await ladeHund(tier.farbe); if(q===dran) meldeStart('hund'); q.welpe=h; h.objekt.scale.setScalar(GR); zimmerAlle[HUND.ort].haus.add(h.objekt); q.traum=traumVon(tier); q.kuschelBei=()=>kuschelPlatz(q);
-  const hunde=q.hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, kuschelBei:q.kuschelBei, fest:()=>weit>0.95&&(!letzte?.kante||hin>1.95), zustand:tier.zustand, binde:(was,wert)=>binde(tier,was,wert), satt:()=>schmusesatt(tier), geschmust:()=>geschmust(tier), zehre:dt=>zehrt(tier,dt), launeZiel, launeDauer, zaeh, napfe:napfeVon(tier), traum:q.traum, flecken, heisst:()=>heisst(q), stimme:q.stimme, uebelZeit:()=>{ meldung(heisst(q)+' ist schlecht geworden'); merke(); }});
+  const hunde=q.hunde=hundAktion({hund:h.objekt, bewege:h.bewege, tor:h.tor, K:h.K, HUND, ich, raeume:()=>zimmerAlle, ichOrt:()=>ort, zu, spielzeug, nah:()=>nah, meldung, besetzt:()=>lage?.id??gang?.id, geht:()=>laeuft, kuschelBei:q.kuschelBei, fest:()=>weit>0.95&&(!letzte?.kante||hin>1.95), zustand:tier.zustand, binde:(was,wert)=>binde(tier,was,wert), satt:()=>schmusesatt(tier), geschmust:()=>geschmust(tier), zehre:dt=>zehrt(tier,dt), launeZiel, launeDauer, zaeh, napfe:napfeVon(tier), traum:q.traum, flecken, heisst:()=>heisst(q), stimme:q.stimme, uebelZeit:()=>{ meldung(heisst(q)+' ist schlecht geworden'); merke(); }, andere:q.andere, tabu:()=>q===dran?null:mitte()});
   const streichel=q.streichel=streichelModus({kamera, rd, szene, sicht, welpe:h, HUND, tier, zeig:herzVoll, meldung}); streichel.schwenk=schwenk; streichel.fertig=mehr=>{ nahAn(false); meldung(heisst(q)+(tier.zustand.fell>=FELL.schmutzig?' freut sich, fühlt sich schmutzig aber nicht wohl':mehr?' ist glücklich. Laune und Bindung steigen!':' ist glücklich. Die Laune steigt!')); }; streichel.genug=()=>{ nahAn(false); meldung(heisst(q)+' reicht es gerade'); };
   ansichtenBauen(q); if(q===dran) setzDran(q); if(schlaeft(tier)) hunde.mach('tief',q.war?.schlaf,true); else if(q.war?.schlaf) hunde.mach('schlafen',q.war.schlaf); }
 const fehlt = (was) => e => { window.__start?.fehler(was+' konnte nicht geladen werden.'); console.error(e); };
@@ -251,7 +254,8 @@ function treffer(x,y){ strahl.setFromCamera(new THREE.Vector2(x/innerWidth*2-1, 
 function funke(x,y){ const f=$('funke'); f.style.left=x+'px'; f.style.top=y+'px'; f.classList.remove('los'); void f.offsetWidth; f.classList.add('los'); }
 function geheZu(spot, w, dann, id){ schenk.ab(); gebe.ab(); wisch.ab(); lage=null; egoEnde(); const weg = hunde?.weg(ort,ich,spot) ?? []; if(!weg.length) weg.push(spot); gang={weg, ziel:spot, w, dann, id, hak:0}; }
 function setzHin(q){ geheZu(q.steh, (q.kante??q.pose).w, ()=>{ lage=q; if(q.ziehen) stuhl=stuhlAblauf(q,ich,{einhaendig:()=>!!spielzeug.hand}); else letzte=q; }, q.id); for(const h of rudel) h.hunde?.weiche(q.id); }
-const kuschelPlatz = q => lage?.kuschel?.[0];
+/* wo er bei ihr liegen kann: die erste Seite, auf der noch kein anderer liegt oder hinwill. Auf dem Sofa sind es zwei, wenn sie in der Mitte sitzt */
+const kuschelPlatz = q => lage?.kuschel?.find(P=>!q.andere.some(o=>o.HUND.spot===P.id+P.seite));
 /* ---------- Spielzeug: wischen wirft (je länger, desto weiter), auf den Boden tippen legt hin ---------- */
 function werfen(wx,wy,l){ const c=Math.cos(sicht.w), s=Math.sin(sicht.w), w=Math.atan2(wx*c+wy*s, -wx*s+wy*c); gang=null; ich.w=w;
   const t=spielzeug.wurf(w, THREE.MathUtils.clamp((l-30)/70, 0.7, 5.5)); if(t) spielzeug.beimWurf?.(t); }
