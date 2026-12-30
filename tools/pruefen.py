@@ -9,11 +9,13 @@
 #                                 python3 tools/pruefen.py buersten nur Bürsten, Fach Pflege und die Rechnung, wie oft es nötig ist und wie lange die Münzen reichen
 #                                 python3 tools/pruefen.py tricks   nur Trainieren, alle Tricks und die Rechnung, wie viele Tage sie dauern
 #                                 python3 tools/pruefen.py laden    nur Katalog, Näpfe und die Rechnung, wie lange Münzen und Futter reichen
+#                                 python3 tools/pruefen.py hunde    nur drei Hunde zusammen: alter Stand, Ausweichen, Näpfe, Schlafplätze, Menüs, Speichern (hunde.py)
 #                                 python3 tools/pruefen.py bilder   Übersichtsbild je Zimmer nach tools/bilder/
 import asyncio, json, pathlib, sys
 import subprocess
 from playwright.async_api import async_playwright
 from browser import starte, png, W
+from hunde import hunde
 
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
  const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND, wach=()=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; };      // ausgeschlafen: sonst legt er sich irgendwann richtig hin und macht nichts anderes mehr
@@ -1433,6 +1435,7 @@ async def main():
             (W/'tools'/'bilder').mkdir(exist_ok=True)
             for r in ['wohnen','kueche','bad','schlaf']: (W/'tools'/'bilder'/f'{r}.png').write_bytes(png(await pg.evaluate(BILD, r)))
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
+        elif 'hunde' in sys.argv: info, f2 = await hunde(p, TEXTPASST, GROESSEN); aus = {'hunde':info, 'fehler':f2+fehler}
         elif 'pokale' in sys.argv: info, f2 = await pokale(pg); aus = {'pokale':info, 'fehler':f2+fehler}
         elif 'passt' in sys.argv: info, f2 = await passt(pg); aus = {'passt':info, 'fehler':f2+fehler}
         elif 'warten' in sys.argv: info, f2 = await warten(p); aus = {'warten':info, 'fehler':f2+fehler}
@@ -1448,7 +1451,7 @@ async def main():
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['passt'], f17 = await passt(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['fehler'] = aus.pop('fehler') + f14 + f15 + f16 + f17 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['passt'], f17 = await passt(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['hunde'], f18 = await hunde(p, TEXTPASST, GROESSEN); aus['fehler'] = aus.pop('fehler') + f18 + f14 + f15 + f16 + f17 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())

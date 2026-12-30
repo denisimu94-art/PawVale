@@ -14,6 +14,7 @@ import {FELLE} from './felle.js';
 import {POKALE, nachWettkampf} from './pokale.js';
 import {baue as pokalBauen} from './pokalbau.js';
 import {foto} from './foto.js';
+import {hundeReihe} from './hundwahl.js';
 
 const $=id=>document.getElementById(id), klemm=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), weich=u=>{ u=klemm(u); return u*u*(3-2*u); };
 const SCHRAEG=0.55, WARTET=8, BLEIB=1.8;      // so schräg steht er zu dir · Sekunden für ein Kommando · so schnell muss man „Bleib“ rufen, wenn er unruhig wird
@@ -23,18 +24,19 @@ const FRISBEE='<path d="M3.200 13.600c0-3.600 5.700-6.100 12.800-6.100s12.800 2.
 const komma=v=>v.toFixed(2).replace('.',','), sicher=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'), dauer=m=>m>75?`in ${Math.round(m/60)} Std.`:`in ${Math.max(1,m)} Min.`;
 
 /* ---------- Menü an der Haustür ---------- */
-export function wettMenue({haus,hund,heisst,los,auf}){ const h=$('tuer'), K=$('tuerkarte'); let k=0;
+/* tiere: alle Hunde in der Wohnung · aktiv(): um wen es gerade geht, der ist zuerst ausgesucht · heisst(hund) · los(klasse, hund) */
+export function wettMenue({haus,tiere,aktiv,heisst,los,auf}){ const h=$('tuer'), K=$('tuerkarte'); let k=0, hund=aktiv();
   function male(){ const max=klasse(hund), L=pruefliste(hund), n=starts(hund), rest=naechsterStart(hund), neu=fehlt(hund,k), alt=k<max||(k===4&&istChampion(hund)), z=KLASSEN[k], geht=n>0&&L.every(l=>l[1])&&!neu.length, p=punkte(hund);
     K.innerHTML=`<header><h2>Wettkämpfe</h2><button type="button" data-zu aria-label="Schließen">✕</button></header>
-      <nav><button type="button" aria-pressed="true"><i>${bild(TRICKBILD.maennchen)}</i>Gehorsam</button><button type="button" class="bald" disabled><i>${bild(FRISBEE)}</i>Frisbee</button><button type="button" class="bald" disabled><i>${bild(HUERDE)}</i>Agility</button></nav>
+      <nav><button type="button" aria-pressed="true"><i>${bild(TRICKBILD.maennchen)}</i>Gehorsam</button><button type="button" class="bald" disabled><i>${bild(FRISBEE)}</i>Frisbee</button><button type="button" class="bald" disabled><i>${bild(HUERDE)}</i>Agility</button></nav>${tiere.length>1?`<div class="hunde" role="group" aria-label="Wer tritt an?">${hundeReihe(tiere,hund)}</div>`:''}
       <div class="klassen">${KLASSEN.map((q,i)=>`<button type="button" data-klasse="${i}" aria-pressed="${i===k}" ${i>max?'disabled':''}>${q.name}</button>`).join('')}</div>
       <section><div class="preise">${z.preis.map((g,i)=>`<span><em class="platz p${i+1}">${i+1}</em><i class="muenze"></i><b>${alt?Math.round(g*WETTKAMPF.geschafft):g}</b></span>`).join('')}</div>
-      <p class="fein">${k===4?(istChampion(hund)?`${sicher(heisst())} ist schon Champion. Hier verteidigt ihr den Titel.`:'Wer hier gewinnt, ist Champion.'):alt?'Die Klasse habt ihr schon geschafft, darum gibt es weniger.':`Aufstieg: <b>${p} von ${z.punkte}</b> Punkten`}</p>${!alt&&k<4?`<div class="balken"><i style="width:${p/z.punkte*100}%"></i></div>`:''}
+      <p class="fein">${k===4?(istChampion(hund)?`${sicher(heisst(hund))} ist schon Champion. Hier verteidigt ihr den Titel.`:'Wer hier gewinnt, ist Champion.'):alt?'Die Klasse habt ihr schon geschafft, darum gibt es weniger.':`Aufstieg: <b>${p} von ${z.punkte}</b> Punkten`}</p>${!alt&&k<4?`<div class="balken"><i style="width:${p/z.punkte*100}%"></i></div>`:''}
       <h3>Das kann drankommen</h3><div class="dran">${vorrat(k).map(id=>{ const v=koennen(hund,id); return `<span class="${v>=LERNEN.sitzt?'sitzt':''} ${neu.includes(id)?'fehlt':''}" role="img" aria-label="${TRICKS[id].name}, ${wort(v)}">${ring().replace('0 200',v*100+' 200')}${bild(TRICKBILD[id])}</span>`; }).join('')}</div>
       <div class="liste">${L.map(([t,ok])=>`<span class="${ok?'':'nein'}">${bild(ok?HAKEN:KREUZ)}${t}</span>`).join('')}</div></section>
-      <footer><span class="starts">${Array.from({length:WETTKAMPF.vorrat},(_,i)=>`<i class="${i<n?'voll':''}"></i>`).join('')}<small>${n?`${n===1?'1 Start':n+' Starts'} übrig`:`Neue Starts ${dauer(rest)}`}${n&&rest?`<br>Neue kommen ${dauer(rest)}`:''}</small></span><button type="button" data-los ${geht?'':'disabled'}>Los geht’s</button></footer>${geht?'':`<p class="fein warum">${n<1?`${sicher(heisst())} braucht erst eine Pause.`:neu.length?`Übt vorher noch: ${neu.map(id=>TRICKS[id].name).join(' · ')}`:`${sicher(heisst())} startet nur, wenn es ihm richtig gut geht.`}</p>`}`; }
-  h.addEventListener('click',e=>{ if(e.isTrusted&&performance.now()-seit<350) return; const b=e.target.closest('button'); if(e.target===h||b?.hasAttribute('data-zu')){ h.hidden=true; return; } if(b?.dataset.klasse){ k=+b.dataset.klasse; male(); } else if(b?.hasAttribute('data-los')&&!b.disabled){ h.hidden=true; los(k); } }); let seit=0;
-  return {oeffne(){ auf(); k=klasse(hund); male(); h.hidden=false; seit=performance.now(); K.scrollTop=0; }, zu(){ h.hidden=true; }, get offen(){ return !h.hidden; }}; }
+      <footer><span class="starts">${Array.from({length:WETTKAMPF.vorrat},(_,i)=>`<i class="${i<n?'voll':''}"></i>`).join('')}<small>${n?`${n===1?'1 Start':n+' Starts'} übrig`:`Neue Starts ${dauer(rest)}`}${n&&rest?`<br>Neue kommen ${dauer(rest)}`:''}</small></span><button type="button" data-los ${geht?'':'disabled'}>Los geht’s</button></footer>${geht?'':`<p class="fein warum">${n<1?`${tiere.length>1?'Ihr braucht':sicher(heisst(hund))+' braucht'} erst eine Pause.`:neu.length?`Übt vorher noch: ${neu.map(id=>TRICKS[id].name).join(' · ')}`:`${sicher(heisst(hund))} startet nur, wenn es ihm richtig gut geht.`}</p>`}`; }
+  h.addEventListener('click',e=>{ if(e.isTrusted&&performance.now()-seit<350) return; const b=e.target.closest('button'); if(e.target===h||b?.hasAttribute('data-zu')){ h.hidden=true; return; } if(b?.dataset.hund){ hund=tiere.find(t=>t.id===b.dataset.hund)??hund; k=klasse(hund); male(); } else if(b?.dataset.klasse){ k=+b.dataset.klasse; male(); } else if(b?.hasAttribute('data-los')&&!b.disabled){ h.hidden=true; los(k,hund); } }); let seit=0;
+  return {oeffne(){ auf(); hund=aktiv(); k=klasse(hund); male(); h.hidden=false; seit=performance.now(); K.scrollTop=0; }, zu(){ h.hidden=true; }, get offen(){ return !h.hidden; }}; }
 
 /* ---------- Auf der Bühne ---------- */
 /* wer(): der Eintrag im Rudel (spiel.js), der gleich antritt. Gefragt wird beim Losgehen, solange der Wettkampf läuft, bleibt es dabei */

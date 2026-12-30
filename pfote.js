@@ -2,6 +2,7 @@
 import {pruefe, tag, FELL, MAGEN, glaenzt} from './stand.js';
 import {TRICKS, LERNEN, koennen} from './tricks.js';
 import {FELLE} from './felle.js';
+import {hundeReihe, alleNamen} from './hundwahl.js';
 
 const $ = id => document.getElementById(id);
 const WERTE={tempo:'Tempo', sprungkraft:'Sprungkraft', ausdauer:'Ausdauer', lernfreude:'Lernfreude', gelassenheit:'Gelassenheit'};
@@ -15,14 +16,20 @@ const ZUSTAENDE=[     // Name, Balken (voll = gut), Wort
   ['Laune',   z=>z.laune,     z=>Math.round(z.laune*100)+' %'],
   ['Bindung', z=>z.bindung,   z=>Math.round(z.bindung*100)+' %'],
 ];
+export const fellWort = hund => ZUSTAENDE.find(q=>q[0]==='Fell')[2](hund.zustand);
 const wann = ms => new Date(ms).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
 
-export function pfotenMenue({stand, rufe, merke, auf}){
-  const haus=stand.haus, hund=stand.hund, huelle=$('pfoten'), name=$('hundname'), feld=$('namefeld'), taufe=$('taufe'), tauf=$('taufname'), klapp=$('spielstand'), datei=$('datei'), frage=$('frage'), text=$('sichertext');
+/* tiere: alle Hunde in der Wohnung · rufe(hund) · waehle(hund): ab jetzt geht es um ihn (oben im Bild steht dann, was er macht) */
+export function pfotenMenue({stand, tiere, rufe, waehle, merke, auf}){
+  let hund=stand.hund;      // der, den das Menü gerade zeigt
+  const haus=stand.haus, huelle=$('pfoten'), name=$('hundname'), feld=$('namefeld'), taufe=$('taufe'), tauf=$('taufname'), klapp=$('spielstand'), datei=$('datei'), frage=$('frage'), text=$('sichertext');
   let neu=null;
   $('zustaende').innerHTML=ZUSTAENDE.map(([n])=>`<dt>${n}</dt><dd><i><b></b></i><span></span></dd>`).join('');
-  $('hundart').textContent='Labrador · '+FELLE[hund.farbe].name;
-  $('werte').innerHTML=Object.entries(WERTE).map(([k,n])=>`<span>${n} <b>${Number(hund.werte[k])||0}</b></span>`).join('');
+  /* zeigt diesen Hund: Name, Fell, Werte. Der Rest kommt mit male() */
+  function zeig(h){ hund=h; $('hundart').textContent='Labrador · '+FELLE[hund.farbe].name;
+    $('werte').innerHTML=Object.entries(WERTE).map(([k,n])=>`<span>${n} <b>${Number(hund.werte[k])||0}</b></span>`).join(''); reihe(); }
+  const reihe=()=>{ const r=$('pfotenhunde'); r.hidden=tiere.length<2; if(!r.hidden) r.innerHTML=hundeReihe(tiere,hund); };
+  zeig(hund);
 
   function male(){
     $('muenzen').querySelector('span').textContent=haus.muenzen;
@@ -31,11 +38,12 @@ export function pfotenMenue({stand, rufe, merke, auf}){
     const l=Object.keys(TRICKS).filter(id=>koennen(hund,id)>=LERNEN.sitzt).map(id=>TRICKS[id].name); $('kann').hidden=!l.length; $('kann').querySelector('span').textContent=l.join(', ');
   }
   const gesichert = () => { text.textContent = haus.gesichert ? 'Zuletzt gesichert: '+wann(haus.gesichert) : 'Noch nie gesichert'; };
-  const zeigName = () => { name.textContent=hund.name||'Welpe'; name.hidden=false; feld.hidden=true; };
+  const zeigName = () => { name.textContent=hund.name||'Welpe'; name.hidden=false; feld.hidden=true; reihe(); };
   const zu = () => { feld.blur(); huelle.hidden=true; frage.hidden=true; neu=null; };
 
-  $('pfotenknopf').addEventListener('click', ()=>{ auf(); zeigName(); klapp.open=false; frage.hidden=true; gesichert(); huelle.hidden=false; male(); });
+  $('pfotenknopf').addEventListener('click', ()=>{ auf(); if(hund!==stand.hund) zeig(stand.hund); zeigName(); klapp.open=false; frage.hidden=true; gesichert(); huelle.hidden=false; male(); });
   huelle.addEventListener('click', e=>{ if(e.target===huelle||e.target.closest('[data-zu]')) zu(); });
+  $('pfotenhunde').addEventListener('click', e=>{ const h=tiere.find(t=>t.id===e.target.closest('button')?.dataset.hund); if(!h||h===hund) return; feld.blur(); zeig(h); zeigName(); waehle(h); male(); });
   // Name: beim Abholen vergeben, später über den Stift daneben ändern
   const taufen = wert => { const n=wert.trim().slice(0,16); if(n){ hund.name=n; merke(); } zeigName(); return !!n; };
   $('stift').addEventListener('click', ()=>{ if(!feld.hidden) return feld.blur(); feld.value=hund.name; name.hidden=true; feld.hidden=false; feld.focus(); feld.select(); });
@@ -45,7 +53,7 @@ export function pfotenMenue({stand, rufe, merke, auf}){
   tauf.addEventListener('input', ()=>{ taufe.querySelector('button').disabled=!tauf.value.trim(); });
   taufe.addEventListener('submit', e=>{ e.preventDefault(); if(taufen(tauf.value)){ tauf.blur(); taufe.hidden=true; } });
   klapp.addEventListener('toggle', ()=>{ if(klapp.open) klapp.scrollIntoView({block:'nearest'}); });
-  $('rufen').addEventListener('click', ()=>{ zu(); rufe(); });
+  $('rufen').addEventListener('click', ()=>{ zu(); rufe(hund); });
 
   $('sichern').addEventListener('click', async ()=>{
     merke(); const d=new File([stand.packe()], `pawvale-sicherung-${tag()}.json`, {type:'application/json'});
@@ -58,7 +66,7 @@ export function pfotenMenue({stand, rufe, merke, auf}){
     const d=datei.files[0]; if(!d) return; frage.hidden=true; neu=null;
     try{ neu=pruefe(d.size<1e6 ? await d.text() : ''); }catch(e){ text.textContent=e.message; return; }
     const h=neu.hunde.liste.find(x=>x.id===neu.hunde.aktiv);
-    frage.querySelector('p').textContent=`Sicherung${neu.am?' vom '+wann(neu.am):''}: ${h.name||'Welpe'}, ${neu.haushalt.muenzen} Münzen. Der jetzige Stand wird dabei ersetzt.`;
+    frage.querySelector('p').textContent=`Sicherung${neu.am?' vom '+wann(neu.am):''}: ${neu.hunde.liste.length>1?alleNamen(neu.hunde.liste):h.name||'Welpe'}, ${neu.haushalt.muenzen} Münzen. Der jetzige Stand wird dabei ersetzt.`;
     frage.hidden=false; frage.scrollIntoView({block:'nearest'});
   });
   frage.addEventListener('click', e=>{
@@ -68,5 +76,5 @@ export function pfotenMenue({stand, rufe, merke, auf}){
 
   navigator.storage?.persist?.();          // bittet den Browser, den Stand nicht von sich aus zu löschen
   setInterval(male, 400); male();
-  return {male, zu, abholen:()=>{ if(!hund.name) taufe.hidden=false; }};
+  return {male, zu, abholen:()=>{ const neu=tiere.find(t=>!t.name); if(neu){ zeig(neu); taufe.hidden=false; } }, get hund(){ return hund; }};
 }

@@ -105,9 +105,17 @@ const THEMEN = [
     ['Einspielen','Holt alles aus der Datei zurück. Der jetzige Stand ist danach weg.']]],
 ];
 
-export function hilfe({auf}){ const huelle=$('hilfe'), karte=huelle.querySelector('.karte'), liste=$('hilfeliste'); let seit=0;
+/* gibt es erst, wenn mehr als ein Hund da ist */
+const MEHRERE = [()=>bild(TRICKBILD.sitz), 'Mehrere Hunde', [
+  ['Um wen geht es?','Tipp den Hund an, mit dem du etwas machen willst. Oder such ihn im Pfoten-Menü aus, dort siehst du auch, wie es jedem geht, und rufst ihn. Oben steht, was er gerade macht.'],
+  ['Jeder für sich','Zustände, Tricks, Bindung und Klassen hat jeder Hund selbst. Münzen, Futter, Leckerli und Pokale gehören euch allen.'],
+  ['Füttern','Ein voller Napf reicht für einen. Wer am meisten Hunger hat, kommt zuerst, dann füllst du nach.'],
+  ['Baden und Bürsten','Tipp Wanne oder Pflegeschrank an und such aus, wer drankommt.'],
+  ['Wettkampf','An der Haustür suchst du aus, wer antritt. Die Starts gelten für alle zusammen.'],
+  ['Kuscheln','Setzt du dich in die Mitte vom Sofa, haben zwei neben dir Platz.']]];
+export function hilfe({auf, mehrere=false}){ const huelle=$('hilfe'), karte=huelle.querySelector('.karte'), liste=$('hilfeliste'); let seit=0;
   /* immer nur ein Thema offen, sonst wird es ein langer Text */
-  function baue(){ if(liste.childElementCount) return; liste.innerHTML=THEMEN.map(([s,t,p])=>`<details><summary><i>${s()}</i>${t}</summary><dl>${p.map(([w,x])=>`<dt>${w}</dt><dd>${x}</dd>`).join('')}</dl></details>`).join('');
+  function baue(){ if(liste.childElementCount) return; liste.innerHTML=(mehrere?[...THEMEN.slice(0,4),MEHRERE,...THEMEN.slice(4)]:THEMEN).map(([s,t,p])=>`<details><summary><i>${s()}</i>${t}</summary><dl>${p.map(([w,x])=>`<dt>${w}</dt><dd>${x}</dd>`).join('')}</dl></details>`).join('');
     liste.addEventListener('toggle',e=>{ if(!e.target.open) return; for(const d of liste.children) if(d!==e.target) d.open=false; const a=e.target.getBoundingClientRect(), k=karte.getBoundingClientRect(); if(a.bottom>k.bottom-12||a.top<k.top+64) karte.scrollTop+=Math.min(a.bottom-k.bottom+12, a.top-k.top-64); },true); }
   const zu=()=>{ huelle.hidden=true; };
   $('hilfeknopf').addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); auf?.(); baue(); for(const d of liste.children) d.open=false; huelle.hidden=false; karte.scrollTop=0; seit=performance.now(); });      // preventDefault: sonst klappt derselbe Tipp den Spielstand auf
