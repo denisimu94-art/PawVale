@@ -28,7 +28,7 @@ export const PFLEGE = {
 export const SPIELZEUG = {
   ball:        {gruppe:'Bälle und Frisbees', name:'Tennisball',     mit:'dem Tennisball',     text:'Zum Werfen und Jagen',          preis:0,  einmal:true, spass:0},
   wollball:    {gruppe:'Bälle und Frisbees', name:'Wollball',       mit:'dem Wollball',       text:'Gestrickt und ganz weich',      preis:15, einmal:true, spass:0.3},
-  seilball:    {gruppe:'Bälle und Frisbees', name:'Seilball',       mit:'dem Seilball',       text:'Aus Tau geknotet, gut zu packen', preis:25, einmal:true, spass:0.35},
+  seilball:    {gruppe:'Bälle und Frisbees', name:'Seilball',       mit:'dem Seilball',       text:'Dick geknotet, gut zu packen', preis:25, einmal:true, spass:0.35},
   macaron:     {gruppe:'Bälle und Frisbees', name:'Macaron',        mit:'dem Macaron',        text:'Süß, aber nicht zum Essen',     preis:35, einmal:true, spass:0.4},
   klecksball:  {gruppe:'Bälle und Frisbees', name:'Klecksball',     mit:'dem Klecksball',     text:'Hüpft besonders hoch',          preis:20, einmal:true, spass:0.35},
   herz:        {gruppe:'Bälle und Frisbees', name:'Herz-Frisbee',   mit:'der Herz-Frisbee',   text:'Fliegt flach und weit',         preis:40, einmal:true, spass:0.45},
@@ -49,9 +49,9 @@ export const SPIELZEUG = {
   doppeltau:   {gruppe:'Zerren und Kauen',   name:'Doppel-Tau',     mit:'dem Doppel-Tau',     text:'Mit zwei Schlaufen',            preis:30, einmal:true, spass:0.4},
   regenbogentau:{gruppe:'Zerren und Kauen',  name:'Regenbogen-Tau', mit:'dem Regenbogen-Tau', text:'Das bunteste von allen',        preis:45, einmal:true, spass:0.45},
   zerrring:    {gruppe:'Zerren und Kauen',   name:'Zerr-Ring',      mit:'dem Zerr-Ring',      text:'Geflochten und schön griffig',  preis:35, einmal:true, spass:0.4},
-  schnueffelmatte:{gruppe:'Beschäftigung',   name:'Schnüffelmatte', mit:'der Schnüffelmatte', text:'Versteck Leckerli darin, er sucht sie', preis:110, einmal:true, spass:0, moebel:true},
+  schnueffelmatte:{gruppe:'Beschäftigung',   name:'Schnüffelmatte', mit:'der Schnüffelmatte', text:'Leckerli verstecken, er sucht', preis:110, einmal:true, spass:0, moebel:true},
   kong:        {gruppe:'Beschäftigung',      name:'Leckerli-Kong',  mit:'dem Kong', nagt:'am Kong', text:'Füll ein Leckerli hinein',  preis:80, einmal:true, spass:0.3},
-  roehre:      {gruppe:'Beschäftigung',      name:'Stoffröhre',     mit:'der Stoffröhre',     text:'Zum Durchlaufen, übt für Agility', preis:140, einmal:true, spass:0, moebel:true},
+  roehre:      {gruppe:'Beschäftigung',      name:'Stoffröhre',     mit:'der Stoffröhre',     text:'Durchlaufen und Agility üben', preis:140, einmal:true, spass:0, moebel:true},
 };
 export const FAECHER = {futter:{name:'Futter', waren:FUTTER}, leckerli:{name:'Leckerli', waren:LECKERLI}, spielzeug:{name:'Spielzeug', waren:SPIELZEUG}, pflege:{name:'Pflege', waren:PFLEGE}, deko:{name:'Deko', bald:true}};
 
