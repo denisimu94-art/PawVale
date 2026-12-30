@@ -7,6 +7,7 @@
 //   ware     gibt es erst, wenn man es gekauft hat (waren.js), start ist dann das Lager
 //   deko, statt  aus dem Katalog · statt: diese Stücke ersetzen sich beim Kaufen gegenseitig (sofa, sessel, tisch, lampe, teppich, koerbchen) · hoehe: so hoch hängt es an der Wand
 //   klein    darf auch auf Möbel und Fensterbänke · ablage [[x,z,breite,tiefe,höhe]]: darauf dürfen kleine Sachen stehen
+//   luftig   lockeres Geflecht: so stark (0 bis 1) verdunkelt das Raumlicht es, sonst gilt es als dichte Wand
 //   plaetze  für den Hund · tipp: was beim Antippen passiert (sitze: wo sie davorsteht und wie sie sitzt; ziehen: Maße der Lehne, damit sie den Stuhl erst vom Tisch wegziehen kann; offen: halbe Breite eines Hockers ohne Lehne, da geht es auch von der Seite; kuschel: wo der Hund neben ihr liegt) · bleibt: Satz, warum es nicht ins Lager darf
 // Wo ein Stück gerade ist (lage): {ort,x,z,w} am Boden · {ort,wand,u,y} an der Wand · {auf,x,y,z,w} auf einem Möbel · {ort,sims,x,y,z,w} auf der Fensterbank · {lager:true}
 import * as THREE from 'three';
@@ -74,7 +75,7 @@ export function einrichtung({raeume, gemerkt, hat=()=>true}){
 
   /* ---------- bauen und aufstellen ---------- */
   function hol(s,l){ if(s.g&&(!s.d.ganzeWand||!l||s.breit===l)) return s.g; const g=s.g??=new THREE.Group(); g.name=s.id; g.userData.stueck=s.id; g.clear(); s.breit=l;
-    baueIn(g,(t,G)=>s.d.bau(t,G,l??6.4)); fertig(); if(s.d.art==='wand') g.traverse(m=>{ m.castShadow=false; }); return g; }      // Wand-Sachen werfen keine Schatten, wie die Wand selbst
+    baueIn(g,(t,G)=>s.d.bau(t,G,l??6.4)); fertig(); if(s.d.art==='wand') g.traverse(m=>{ m.castShadow=false; }); if(s.d.luftig) g.traverse(m=>{ m.userData.staerke=s.d.luftig; }); return g; }      // Wand-Sachen werfen keine Schatten, wie die Wand selbst
   /* baut ein Stück neu, wenn es ein anderes Aussehen bekommt (look.js). Was userData.bleibt hat, gehört dem Spiel und bleibt dran (Deckel, Spielzeug) */
   function umbauen(s){ const g=s.g; if(!g) return; const bleibt=g.children.filter(c=>c.userData.bleibt); delete g.userData.fuellung; delete g.userData.napf; s.g=null; const alt=[...g.children]; g.clear(); for(const c of alt) if(!bleibt.includes(c)) c.traverse(m=>m.geometry?.dispose()); s.g=g; baueIn(g,(t,G)=>s.d.bau(t,G,6.4)); fertig(); if(bleibt.length) g.add(...bleibt); s.kasten=null; s.bild=null; }
   /* was gerade nur im Lager oder im Katalog liegt, muss nicht im Speicher bleiben: beim Aufstellen entsteht es neu */

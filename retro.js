@@ -17,15 +17,18 @@ function flokati(t,G){ const w=2.5, d=1.8, g=new THREE.PlaneGeometry(w,d,40,30),
 function samtkissen(t,G){ const n=80, m=26, P=[], I=[], R=0.60, falten=Math.PI*2*10; const pr=[[0,0.225]]; for(let j=1;j<=13;j++) pr.push([R*0.86*j/13,0.225+0.020*Math.sin(PI*j/13)]); for(let j=1;j<=8;j++){ const a=Q-j/8*PI; pr.push([R*0.86+Math.cos(a)*0.105,0.120+Math.sin(a)*0.112]); } pr.push([R*0.80,0.004],[0,0.004]); const mm=pr.length; for(let i=0;i<=n;i++){ const u=i/n*2*PI, c=Math.cos(u), s=Math.sin(u); for(let j=0;j<mm;j++){ let [r,y]=pr[j]; const x=r*c, z=r*s; if(j<=13&&r>0){ const f=Math.pow(Math.abs(Math.cos(u*4)),14)*Math.sin(PI*Math.min(1,r/(R*0.86))); y-=0.026*f; for(const [a,b] of [[0,0],[0.27,0],[-0.27,0],[0,0.27],[0,-0.27]]) y-=0.034*Math.exp(-((x-a)**2+(z-b)**2)/0.0028); } else if(r===0&&j===0) y-=0.034; if(j>13&&j<=21) r*=1+0.012*Math.sin(u*20); P.push(r*c,y,r*s); } } for(let i=0;i<n;i++) for(let j=0;j<mm-1;j++){ const a=i*mm+j, b=a+mm; I.push(a,b,a+1,a+1,b,b+1); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setIndex(I); g.computeVertexNormals(); { const N=g.attributes.normal; for(let j=0;j<mm;j++){ const b=n*mm+j, x=N.getX(j)+N.getX(b), y=N.getY(j)+N.getY(b), z=N.getZ(j)+N.getZ(b), l=Math.hypot(x,y,z)||1; N.setXYZ(j,x/l,y/l,z/l); N.setXYZ(b,x/l,y/l,z/l); } let x=0,y=0; for(let i=0;i<=n;i++) N.setXYZ(i*mm,0,1,0); }
   t(g,SENF,{m:'samt'}); for(const y of [0.196,0.040]) t(ring(R*0.86+0.085,0.0085,72,6),0x8f6220,{p:[0,y,0],r:[Q,0,0],m:'samt'}); for(const [a,b] of [[0,0],[0.27,0],[-0.27,0],[0,0.27],[0,-0.27]]) t(kugel(0.014,9,6),0x8f6220,{p:[a,0.200,b],s:[1,0.5,1],m:'samt'}); fleck(0,0,1.8,1.8); }
 
-/* Hängesessel: ein Ei aus Rattan am Haken eines Ständers. Vorne offen, innen Kissen */
+/* Ein Ei aus Rattan. Die Öffnung ist ein schräges Oval, unten bleibt eine Schale stehen, darin liegt das Kissen */
 function haengesessel(t,G){ const f=RATTAN, d=RATTAN_D, rohr=(P,r,n=24,z=false)=>t(schlauch(P,r,n,7,z),f,K), yM=0.94, rx=0.53, rz=0.48, hoch=u=>yM+(u>0?0.76:0.62)*u;      // u -1..1
-  const breite=u=>Math.sqrt(Math.max(0,1-u*u))*(1-0.10*u), punkt=(a,u)=>[Math.sin(a)*rx*breite(u),hoch(u),-Math.cos(a)*rz*breite(u)+0.02];      // a=0: hinten, ±offen: vorderer Rand
-  const offen=2.05, rand=[]; for(let i=0;i<=22;i++){ const u=-0.93+1.86*i/22; rand.push(punkt(offen,u)); } for(let i=22;i>=0;i--){ const u=-0.93+1.86*i/22; rand.push(punkt(-offen,u)); } rohr(rand,0.024,110,true);
-  for(let i=0;i<21;i++){ const a=-offen+(i+1)/22*2*offen, P=[]; for(let k=0;k<=10;k++) P.push(punkt(a,-0.96+1.92*k/10)); t(schlauch(P,0.0072,16,5),d,K); } for(const u of [-0.72,-0.40,0.05,0.40,0.72]) for(const e of [0,0.030]){ const P=[]; for(let k=0;k<=16;k++) P.push(punkt(-offen+2*offen*k/16,u+e)); t(schlauch(P,0.0078,32,5),f,K); }
-  t(kugel(0.055,14,8),f,{p:[0,hoch(0.97),0.01],s:[1,0.5,1],...K}); t(kugel(0.20,16,8),f,{p:[0,hoch(-0.93),0.02],s:[1,0.18,1],...K});
-  /* Sitzkissen: hinten rund im Ei, vorn schaut es zur Öffnung heraus. Dahinter die gebogene Lehne mit Knöpfen */
-  sitzkissen(t,(u,h)=>{ const a=u*2*PI-PI, y=0.375+h*0.130, b=breite((y-yM)/0.62), v=Math.max(0,(Math.abs(a)-1.75)/(PI-1.75)), k=v*v*(3-2*v), ex=Math.sin(a)*rx*b*0.90, ez=-Math.cos(a)*rz*b*0.90+0.02; return [ex*(1-k)+Math.sin(a)*0.40*k,ez*(1-k)+(0.02-Math.cos(a)*0.275)*k]; },[0,0.03],0.375,0.130,0xeee4d2,{keder:0xd9ccb4});
-  lehnkissen(t,0.60,0.46,0.125,0.050,0xf2e9d9,{p:[0,0.745,-0.262],r:[-0.20,0,0]}); for(const a of [-0.14,0.14]) for(const b of [-0.10,0.10]) t(kugel(0.0125,8,6),0xd9ccb4,{p:[a,0.745+b,-0.198-b*0.20],s:[1,1,0.45]});
+  const breite=u=>Math.sqrt(Math.max(0,1-u*u))*(1-0.10*u), punkt=(a,u)=>[Math.sin(a)*rx*breite(u),hoch(u),-Math.cos(a)*rz*breite(u)+0.02], U0=-0.775, U1=0.880;      // a=0: hinten, ±PI: vorn · die Öffnung reicht von U0 bis U1
+  /* auf(u): bis zu diesem Winkel steht die Wand, davor ist es offen */
+  const auf=u=>{ if(u<=U0||u>=U1) return PI; const q=(u-U0)/(U1-U0), z0=rz*breite(U0), z1=rz*breite(U1), z=z0+(z1-z0)*q-0.12*Math.sin(PI*q); return Math.acos(Math.max(-1,Math.min(1,-z/(rz*breite(u))))); };
+  const rand=[]; for(let i=0;i<44;i++){ const w=i/44*2*PI, u=(U0+U1)/2-(U1-U0)/2*Math.cos(w), a=auf(u); rand.push(punkt(w<PI?a:-a,u)); } rohr(rand,0.024,130,true);
+  for(let i=0;i<32;i++){ const a=-PI+(i+0.5)/32*2*PI; let P=[]; const fertig=()=>{ if(P.length>2) t(schlauch(P,0.0072,Math.max(4,P.length*0.45|0),5),d,K); P=[]; }; for(let q=0;q<=48;q++){ const u=-0.97+1.94*q/48; if(Math.abs(a)<=auf(u)+0.02) P.push(punkt(a,u)); else fertig(); } fertig(); }
+  for(const u of [-0.88,-0.80,-0.66,-0.40,0.05,0.40,0.72,0.90]) for(const e of [0,0.030]){ const w=auf(u+e), zu=w>PI-0.01, P=[]; for(let q=0;q<(zu?28:29);q++) P.push(punkt(-w+2*w*q/28,u+e)); t(schlauch(P,0.0078,46,5,zu),f,K); }
+  t(kugel(0.055,14,8),f,{p:[0,hoch(0.97),0.01],s:[1,0.5,1],...K}); t(kugel(0.20,18,8),f,{p:[0,hoch(-0.95),0.02],s:[1,0.16,0.92],...K});
+  /* Das Kissen folgt der Schale und schaut nur oben heraus. Dahinter die gebogene Lehne mit Knöpfen */
+  sitzkissen(t,(u,h)=>{ const a=u*2*PI, b=breite((0.372+h*0.134-yM)/0.62)*0.895; return [Math.sin(a)*rx*b,0.02-Math.cos(a)*rz*b]; },[0,0.02],0.372,0.134,0xeee4d2,{keder:0xd9ccb4,n:56});
+  lehnkissen(t,0.60,0.46,0.125,0.050,0xf2e9d9,{p:[0,0.745,-0.250],r:[-0.20,0,0]}); for(const a of [-0.14,0.14]) for(const b of [-0.10,0.10]) t(kugel(0.0125,8,6),0xd9ccb4,{p:[a,0.745+b,-0.186-b*0.20],s:[1,1,0.45]});
   /* Ständer: Ring am Boden, Bogen hinten herum, Kette */ const M=0x5a4a3c; t(ring(0.46,0.021,52,8,PI*1.72),M,{p:[0,0.022,-0.05],r:[Q,0,PI*0.64],...L}); t(schlauch([[0,0.03,-0.50],[0,0.45,-0.68],[0,1.20,-0.72],[0,1.78,-0.52],[0,1.98,-0.20],[0,1.985,0.0]],0.024,44,9),M,L); for(const q of [0.64*PI,2.36*PI]) t(kugel(0.0215,10,8),M,{p:[Math.cos(q)*0.46,0.022,-0.05+Math.sin(q)*0.46],...L}); t(kugel(0.0245,10,8),M,{p:[0,1.985,0],...L}); for(let i=0;i<6;i++) t(ring(0.0155,0.0038,14,5),0xb9b2a2,{p:[0,1.952-i*0.0255-0.012,0.005],r:[0,i%2*Q,0],...L}); t(ring(0.026,0.0060,18,6),0xb9b2a2,{p:[0,1.700+0.055,0.005],...L}); stab(t,[0,1.66,0.008],[0,1.742,0.005],0.007,0.007,d,K); fleck(0,-0.05,1.6,1.5); }
 
 /* Sideboard mit Plattenspieler: Antippen öffnet das Radio-Menü (tipp art radio) */
@@ -54,7 +57,7 @@ export const RETRO={
   re_tisch:      boden('Nussbaum-Tisch',nierentisch,[0,0,0.56],0.45,{statt:'tisch', ablage:[[0,0,0.80,0.80,0.447]]}),
   re_flokati:    matte('Flokati',flokati,2.5,1.8),
   re_samtkissen: nest('Samt-Hundekissen',samtkissen,[0,0,0.63],0.26,{x:0,z:0.02,y:0.205,vor:[0.10,1.0],box:[-0.62,0,-0.62,0.62,0.28,0.62]}),
-  re_haengesessel:sessel('Hängesessel',haengesessel,[0,-0.12,1.06,1.16],2.02,0.55,0.15),
+  re_haengesessel:sessel('Hängesessel',haengesessel,[0,-0.12,1.06,1.16],2.02,0.55,0.095,{luftig:0.35}),
   re_plattenspieler:boden('Plattenspieler',plattenspieler,[0,0,1.24,0.46],1.05,{musik:[0.19,0.72,0], tipp:[{art:'radio', box:[-0.62,0.15,-0.24,0.62,1.05,0.26]}]}),
   re_kugellampe: boden('Kugel-Stehlampe',kugellampe,[0,0,0.17],1.65,{statt:'lampe'}),
   re_messinglampe:wand('Messing-Wandlampe',messinglampe,[-0.13,-0.12,0.13,0.14],{hoehe:1.75}),

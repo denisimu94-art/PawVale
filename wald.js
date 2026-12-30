@@ -115,7 +115,7 @@ function waeschekorb(t,G){ rundkorb(t,0.225,0.30,RATTAN,RATTAN_D); t(kugel(0.190
 
 export const WALD={
   wa_sessel:     sessel('Leinensessel',sesselLeinen,[0,0,1.14,1.0],1.0),
-  wa_korbsessel: sessel('Korbsessel',(t,G)=>korbsessel(t,G),[0,0.01,1.02,0.98],1.02),
+  wa_korbsessel: sessel('Korbsessel',(t,G)=>korbsessel(t,G),[0,0.01,1.02,0.98],1.02,0.55,0,{luftig:0.6}),
   wa_baumtisch:  boden('Bauerntisch',baumtisch,[0,0,1.36,0.70],0.45,{statt:'tisch', ablage:[[0,0,1.28,0.62,0.445]]}),
   wa_rundtisch:  boden('Runder Holztisch',rundtisch,[0,0,0.52],0.45,{statt:'tisch', ablage:[[0,0,0.74,0.74,0.445]]}),
   wa_beistell:   boden('Beistelltisch',beistelltisch,[0,0,0.64,0.44],0.60,{ablage:[[0,0,0.58,0.38,0.590]]}),

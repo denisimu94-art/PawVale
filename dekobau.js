@@ -19,7 +19,7 @@ export const matte=(name,bau,w,d,mehr={})=>da(name,bau,{statt:'teppich', teppich
 export const nest=(name,bau,koerper,hoch,{y=0.148,x=0.03,z=0,vor=[0.10,1.0],w=1.30-Q,box}={})=>boden(name,bau,koerper,hoch,{plaetze:[{art:'koerbchen', vor, auf:[x,y,z], w, seite:1}], statt:'koerbchen', tipp:[{art:'koerbchen', box:box??[-0.7,0,-0.6,0.7,hoch,0.6]}]});
 /* Sessel: Sitzhöhe 0,505 und Vorderkante z 0,47 wie beim Sofa */
 /* tief: so weit rutscht sie nach hinten */
-export const sessel=(name,bau,koerper,hoch,b=0.55,tief=0)=>boden(name,bau,koerper,hoch,{statt:'sessel', tipp:[{art:'sessel', box:[-b,0,-0.5,b,hoch,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(([x,z])=>({steh:[x,z-tief*0.7], pose:{x:0,z:0.33-tief,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]});
+export const sessel=(name,bau,koerper,hoch,b=0.55,tief=0,mehr={})=>boden(name,bau,koerper,hoch,{...mehr, statt:'sessel', tipp:[{art:'sessel', box:[-b,0,-0.5,b,hoch,0.5], sitze:[[0,0.85],[-0.45,0.80],[0.45,0.80]].map(([x,z])=>({steh:[x,z-tief*0.7], pose:{x:0,z:0.33-tief,w:0,haltung:'sitzt',sitz:0.51,knie:1}}))}]});
 
 /* ---------- Formen ---------- */
 /* Rundstab von a nach b */
@@ -47,7 +47,7 @@ export function pinsel(t,x,y,z,n,r,l=0.20,saat=1){ const w=wurf(saat*6151+3), F=
 const PROFIL=[[0.002,0],[0.60,0],[0.92,0.03],[0.985,0.17],[1.008,0.50],[0.985,0.83],[0.92,0.97],[0.74,1.03],[0.40,1.07],[0.002,1.08]];
 export function sitzkissen(t,kontur,[cx,cz],y,d,f,{keder=0,n=48,m='fein'}={}){ const p=(u,s,h)=>{ const [x,z]=kontur(u,Math.min(1,h)); return [cx+(x-cx)*s,y+h*d,cz+(z-cz)*s]; }; t(gitter(n,PROFIL.length-1,(i,j)=>p((i%n)/n,...PROFIL[j]),()=>f,{zuU:true,innen:true}),f,{m}); if(keder) for(const h of [0.17,0.83]){ const L=[]; for(let i=0;i<24;i++) L.push(p(i/24,0.992,h)); t(schlauch(L,0.0052,n*1.5|0,5,true),keder,{m}); } }
 /* Rückenkissen, leicht gebogen wie die Lehne dahinter: b, h, d Maße, bogen: so weit kommen die Seiten nach vorn */
-export function lehnkissen(t,b,h,d,bogen,f,o,m='fein'){ const e=(v,k)=>Math.sign(v)*Math.pow(Math.abs(v),k); t(gitter(18,22,(i,j)=>{ const X=-1+2*i/18, q=Math.pow(Math.max(0,1-Math.pow(Math.abs(X),5)),0.5), w=(j%22)/22*2*PI; return [X*b/2,e(Math.cos(w),0.55)*h/2*(0.90+0.10*q),bogen*X*X+e(Math.sin(w),0.75)*d/2*Math.max(0.03,q)]; },()=>f,{zuV:true}),f,{...o,m}); }
+export function lehnkissen(t,b,h,d,bogen,f,o,m='fein'){ const e=(v,k)=>Math.sign(v)*Math.pow(Math.abs(v),k); t(gitter(18,22,(i,j)=>{ const X=-1+2*i/18, q=Math.pow(Math.max(0,1-Math.pow(Math.abs(X),5)),0.5), w=(j%22)/22*2*PI; return [X*b/2,e(Math.cos(w),0.68)*h/2*(0.88+0.12*q),bogen*X*X+e(Math.sin(w),0.75)*d/2*Math.max(0.03,q)]; },()=>f,{zuV:true}),f,{...o,m}); }
 
 /* ---------- Töpfe: (0,0,0) ist unten in der Mitte, zurück kommt die Höhe der Erde ---------- */
 const TOPF={ton:[[0,0],[0.62,0],[0.80,0.78],[0.94,0.78],[1,0.80],[1,1],[0.90,1],[0.84,0.86],[0,0.86]], rund:[[0,0],[0.60,0],[0.88,0.22],[1,0.55],[0.94,0.92],[0.96,1],[0.86,1],[0.84,0.88],[0,0.88]], gerade:[[0,0],[0.84,0],[0.90,0.06],[1,0.94],[1,1],[0.90,1],[0.89,0.88],[0,0.88]], wanne:[[0,0],[0.74,0],[0.80,0.05],[0.98,0.92],[1,1],[0.92,1],[0.90,0.90],[0,0.90]]};
