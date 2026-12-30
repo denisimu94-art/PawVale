@@ -5,7 +5,7 @@ import {trainingAus} from './tricks.js';
 import {klassenAus, starts, WETTKAMPF} from './klassen.js';
 import {FELLE} from './felle.js';
 import {pokaleAus} from './pokale.js';
-export const VERSION = 1, RUDEL = 3;      // RUDEL: so viele Hunde leben höchstens gleichzeitig in der Wohnung (Nisi, 30.12.)
+export const VERSION = 2, RUDEL = 3;      // VERSION 2: Siege statt Punkte im Wettkampf · RUDEL: so viele Hunde leben höchstens gleichzeitig in der Wohnung (Nisi, 30.12.)
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', OFFEN='pawvale_offen', KEINE='Das ist keine PawVale-Sicherung.';
 export const tag = (d=new Date()) => [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 export const klemm = v => Math.max(0, Math.min(1, v));

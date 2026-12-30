@@ -50,8 +50,8 @@ const THEMEN = [
     ['Langsamer, wenn das Spiel zu ist','<ul><li>Hunger und Durst: dreimal so langsam, höchstens bis „hungrig“ und „durstig“</li><li>Schmutz: fünfmal so langsam</li><li>Glanz: hält dreimal so lang</li><li>Laune: ändert sich gemächlicher, außer er ist schmutzig</li></ul>'],
     ['Gar nicht, wenn das Spiel zu ist','Er frisst und trinkt nicht, auch wenn der Napf voll ist. Tricks und Bindung gehen dabei nicht verloren.']]],
   [()=>symbol('futter'), 'Futter und Wasser', [
-    ['Füttern','Napf antippen und Futter aussuchen. Trockenfutter ist immer gratis. Das gute aus dem Katalog hält länger satt.'],
-    ['Trinken','Wassernapf antippen, dann füllt sie ihn auf.'],
+    ['Füttern','Napf antippen und Futter aussuchen. Ist der Napf voll und er hat Hunger, kommt er gleich zum Fressen. Trockenfutter ist immer gratis. Das gute aus dem Katalog hält länger satt.'],
+    ['Trinken','Wassernapf antippen, dann füllt sie ihn auf. Ist er schon voll, kommt er zum Trinken, wenn er Durst hat.'],
     ['Wenn er fiept','Dann hat er Hunger oder Durst, und der Napf ist leer.']]],
   [()=>symbol('leckerli'), 'Leckerli', [
     ['Einstecken','Tipp das Glas an. In die Tasche passen 10, gekaufte landen gleich darin.'],
@@ -82,7 +82,7 @@ const THEMEN = [
     ['Pflicht','Oben steht ein Trick. Tipp ihn unten so schnell wie möglich an.'],
     ['Bleib','Er soll still sitzen. Schaut er weg, ruf ihn mit der Hand.'],
     ['Kür','30 Sekunden, in denen ihr zeigt, was ihr wollt. Abwechslung zählt am meisten.'],
-    ['Gewinnen','Platz 1 bis 3 bringen Münzen und Punkte für die nächste Klasse.']]],
+    ['Gewinnen','Platz 1 bis 3 bringen Münzen. In die nächste Klasse dürft ihr erst nach drei ersten Plätzen.']]],
   [()=>bild(POKAL), 'Pokale', [
     ['Wo sie stehen','Im Regal im Schlafzimmer. Tipp einen an, dann siehst du, wofür es ihn gab und wann.'],
     ['Für die Klassen','Euer erster Sieg in jeder Klasse bringt einen Pokal, vom Holzpokal bis zum großen Champion-Pokal. Fehlt dir einer, könnt ihr in der Klasse jederzeit noch einmal starten.'],
