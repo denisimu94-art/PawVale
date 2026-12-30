@@ -28,7 +28,7 @@ function haengesessel(t,G){ const f=RATTAN, d=RATTAN_D, rohr=(P,r,n=24,z=false)=
   t(kugel(0.055,14,8),f,{p:[0,hoch(0.97),0.01],s:[1,0.5,1],...K}); t(kugel(0.20,18,8),f,{p:[0,hoch(-0.95),0.02],s:[1,0.16,0.92],...K});
   /* Das Kissen folgt der Schale und schaut nur oben heraus. Dahinter die gebogene Lehne mit Knöpfen */
   sitzkissen(t,(u,h)=>{ const a=u*2*PI, b=breite((0.372+h*0.134-yM)/0.62)*0.895; return [Math.sin(a)*rx*b,0.02-Math.cos(a)*rz*b]; },[0,0.02],0.372,0.134,0xeee4d2,{keder:0xd9ccb4,n:56});
-  lehnkissen(t,0.60,0.46,0.125,0.050,0xf2e9d9,{p:[0,0.745,-0.250],r:[-0.20,0,0]}); for(const a of [-0.14,0.14]) for(const b of [-0.10,0.10]) t(kugel(0.0125,8,6),0xd9ccb4,{p:[a,0.745+b,-0.186-b*0.20],s:[1,1,0.45]});
+  lehnkissen(t,0.60,0.46,0.125,0.050,0xf2e9d9,{p:[0,0.745,-0.250],r:[-0.20,0,0]}); for(const a of [-0.14,0.14]) for(const b of [-0.10,0.10]) t(kugel(0.0125,8,6),0xd9ccb4,{p:[a,0.745+b,-0.1735-b*0.20],s:[1,1,0.45]});
   /* Ständer: Ring am Boden, Bogen hinten herum, Kette */ const M=0x5a4a3c; t(ring(0.46,0.021,52,8,PI*1.72),M,{p:[0,0.022,-0.05],r:[Q,0,PI*0.64],...L}); t(schlauch([[0,0.03,-0.50],[0,0.45,-0.68],[0,1.20,-0.72],[0,1.78,-0.52],[0,1.98,-0.20],[0,1.985,0.0]],0.024,44,9),M,L); for(const q of [0.64*PI,2.36*PI]) t(kugel(0.0215,10,8),M,{p:[Math.cos(q)*0.46,0.022,-0.05+Math.sin(q)*0.46],...L}); t(kugel(0.0245,10,8),M,{p:[0,1.985,0],...L}); for(let i=0;i<6;i++) t(ring(0.0155,0.0038,14,5),0xb9b2a2,{p:[0,1.952-i*0.0255-0.012,0.005],r:[0,i%2*Q,0],...L}); t(ring(0.026,0.0060,18,6),0xb9b2a2,{p:[0,1.700+0.055,0.005],...L}); stab(t,[0,1.66,0.008],[0,1.742,0.005],0.007,0.007,d,K); fleck(0,-0.05,1.6,1.5); }
 
 /* Sideboard mit Plattenspieler: Antippen öffnet das Radio-Menü (tipp art radio) */

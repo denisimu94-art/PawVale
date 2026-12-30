@@ -130,6 +130,7 @@ Dateien: `waren.js` (`DEKO`, `STILE`), `sofas.js`, `dekobau.js`, `gruen.js`, je 
 - **Kein Platz:** `freierPlatz()` sucht im Wohnzimmer, für Kamine schiebt `zurSeite()` ein niedriges Möbel weg, sonst Lager.
 - **Näpfe und Spielzeugkiste** sind keine neuen Stücke, sondern Aussehen (`haus.look`, `look.js`). `moebel.umbauen(s)` baut das Stück neu, Teile mit `userData.bleibt` (Deckel, Inhalt) bleiben.
 - **Neues immer im Zimmer ansehen, nah und neben Altem**, nicht nur als Katalogfoto: Erst das eingebrannte Licht zeigt, ob eine Fläche auf links liegt (dann wird sie fleckig dunkel).
+- **Kissen in Körben** immer mit `sitzkissen()` und `lehnkissen()`: Sie folgen der runden Form und lassen Luft zum Geflecht. Eckige Kissen stecken in den Stäben (Nisi, 30.12.). `luftig` am Eintrag, damit das Raumlicht lockeres Geflecht nicht für eine dichte Wand hält.
 - **Kamin:** Flammen und flackernder Schein sind eigene Shader (`feuer()`, Kerze `kerzenM`), sie laufen über `zeit`, der Schornstein (`userData.oben`) verschwindet, wenn die Kamera dahinter steht (`KAMINE` in `spiel.js`), sonst verdeckt er das Zimmer. Hundeplatz `kamin`.
 - **Sofas tauschen:** Das neue kommt an den Platz vom alten. Wer darauf sitzt oder liegt, steht auf, und `platzMachen()` räumt alles aus dem Weg, wie nach dem Pinsel. Kommt sie nicht hin, rückt der Couchtisch.
 - **Eigener Zufall** (`wurf()`) beim Malen, damit jedes Sofa immer gleich aussieht.
