@@ -11,7 +11,7 @@ const F=new THREE.Color();
 /* ---------- Formen für Pflanzen ---------- */
 export function blattForm(l,b,biege,f1,f2,falte=0.22,n=5){       // ein Blatt entlang +z, Spitze hinten, leicht gefaltet und gebogen
   const P=[],C=[],a=new THREE.Color(f1),e=new THREE.Color(f2), r=i=>{ const t=i/n, w=b*Math.pow(Math.sin(Math.PI*Math.pow(t,0.72)),0.9)*(i===n?0:1), y=-biege*t*t*l; return [[-w,y+w*falte*2,t*l],[0,y,t*l],[w,y+w*falte*2,t*l]]; };
-  for(let i=0;i<n;i++){ const A=r(i),B=r(i+1); for(const s of [0,1]){ const q=[A[s],B[s],A[s+1],A[s+1],B[s],B[s+1]]; q.forEach((p,k)=>{ P.push(...p); const m=(s===0?p[0]<0:p[0]>0)?1:0; F.copy(a).lerp(e,m*0.75+0.25*(i/n)); C.push(F.r,F.g,F.b); }); } }
+  for(let i=0;i<n;i++){ const A=r(i),B=r(i+1); for(const s of [0,1]){ const dazu=q=>q.forEach((p,k)=>{ P.push(...p); const m=(s===0?p[0]<0:p[0]>0)?1:0; F.copy(a).lerp(e,m*0.75+0.25*(i/n)); C.push(F.r,F.g,F.b); }); /* wo das Blatt spitz zuläuft, reicht ein Dreieck */ if(i>0) dazu([A[s],B[s],A[s+1]]); if(i<n-1) dazu([A[s+1],B[s],B[s+1]]); } }
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(C,3)); g.computeVertexNormals(); return g; }
 const BL={}; export const blatt=(k,...a)=>BL[k]||(BL[k]=blattForm(...a));
 export const lege=(gruppe,g,p,richtung,oben=[0,1,0],s=1)=>{ const z=new THREE.Vector3(...richtung).normalize(), x=new THREE.Vector3(...oben).cross(z); if(x.lengthSq()<1e-6) x.set(1,0,0); x.normalize(); const y=z.clone().cross(x); const h=g.clone(); h.applyMatrix4(new THREE.Matrix4().makeBasis(x,y,z).scale(new THREE.Vector3(s,s,s)).setPosition(...p)); roh(gruppe,h,'blatt'); };
