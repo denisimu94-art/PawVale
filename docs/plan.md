@@ -4,7 +4,7 @@ Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist l
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
 ## Schon da (Stand 30.12.)
-Bis zu 3 Hunde gleichzeitig (30.12., Branch `drei-hunde`, noch nicht auf main): siehe unten. Einen zweiten bekommt man erst im Tierheim.
+Bis zu 3 Hunde gleichzeitig (30.12.): siehe unten. Einen zweiten bekommt man erst im Tierheim.
 Ladebildschirm mit Nisis Bild (29.12.): Der Balken zeigt den echten Ladestand, bei jedem Start gibt es einen anderen Tipp.
 Paket 7, Teil 3: neun Pokale fürs Regal im Schlafzimmer, jeder sieht anders aus. Antippen zeigt, wofür es ihn gab und wann. Neue stehen auf der Karte nach dem Wettkampf, zu Hause verdiente kommen als kurze Meldung. Was schon geschafft war, zählt mit.
 Paket 7, Teil 2: Haustür antippen (oder dagegenlaufen) öffnet „Wettkämpfe“, davon geht Gehorsam, Frisbee und Agility sind blass. Fünf Klassen, auf der Holzbühne nach Nisis Bild: Auftritt über die Stufe, Pflicht (angesagte Tricks schnell tippen), Bleib (wird er unruhig, mit der Hand rufen), Kür (30 Sekunden frei), Noten von drei Richtern, Siegerpodest mit den drei besten Hunden, Zusammenfassung mit Preisgeld und Aufstieg. Zwei eigene Songs.
@@ -57,7 +57,7 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - **Andere Hunde (NPC):** Welche da sind, wechselt jeden Tag (echtes Datum, `tag()` in `stand.js`). Mit ihnen kann er **Freundschaften schließen**, das dauert eine Weile. Wie lange, vorher ausrechnen und Nisi zeigen.
 - Es sind **dieselben Hunde wie im Wettkampf** (Nisi, 29.12.), also `NACHBARN` in `klassen.js`: 42 Stück, davon jeden Tag ein paar andere. Kommen neue Hunde dazu, gelten sie für beides.
 
-## Bis zu 3 Hunde in der Wohnung (Nisi, 30.12.) – fertig auf dem Branch `drei-hunde`, wartet auf ihr OK
+## Bis zu 3 Hunde in der Wohnung (Nisi, 30.12.) – fertig
 **Was geht:** Bis zu drei Hunde leben gleichzeitig in der Wohnung, jeder mit eigenen Zuständen, Tricks, Klassen, eigener Bindung und eigenen Abneigungen. Sie laufen umeinander herum, gehen einzeln durch Türen, stehen am Napf an, und jeder sucht sich seinen eigenen Schlafplatz. Im Pfoten-Menü wechselt man zwischen ihnen und ruft jeden einzeln, das Hund-Menü gilt für den angetippten, an der Haustür sucht man aus, wer antritt. Wie es gebaut ist: `docs/technik.md`, „Mehrere Hunde“.
 **Im Spiel bekommt man noch keinen zweiten.** Mit einem Hund ist alles wie vorher (Bild für Bild verglichen), am Spielstand ist nichts umgebaut.
 
