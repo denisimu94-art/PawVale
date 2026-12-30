@@ -22,6 +22,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 | Verhalten, Zuständen, Schlaf des Hundes | Hund: Eigenleben und Zustände |
 | allem, was mehr als einen Hund betrifft | Mehrere Hunde |
 | Waren, Preisen, Näpfen, Leckerli | Shop, Futter, Leckerli |
+| Spielzeug, Kong, Schnüffelmatte, Stoffröhre | Spielzeug, Matte, Röhre |
 | Schmutz, Glanz, Wanne, Bürste | Fell, Baden, Bürsten |
 | Laune und Bindung, Streicheln, Kuscheln | Streicheln, Kuscheln, Bindung |
 | Tricks, Lernen | Tricks und Trainieren |
@@ -85,6 +86,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `pokale.js`, `pokalbau.js` | Pokale: Regeln und Plätze · Aussehen, Regal füllen |
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
 | `fell.js`, `wanne.js` | Fell Stelle für Stelle, Schaum, Tropfen, Staub · Badewanne |
+| `spielbau.js`, `hindernis.js` | Aussehen und Maße vom Spielzeug, Matte, Röhre · Üben an der Röhre |
 | `spielzeug.js`, `radio.js`, `radioton.js`, `nahtlos.js`, `sounds/` | Spielzeug, Kiste, Werfen · Radio und Menü · Songs (`SONGS`) und Ton, läuft schon beim Laden · Übergänge ohne Naht · alle Töne, Herkunft in `HERKUNFT.md` |
 | `laute.js`, `klang.js` | was man vom Hund hört (`hund_….mp3`), geschnitten mit `tools/laute.py` · gerechnetes Geräusch: Schütteln |
 | `raum.js`, `bad.js`, `kueche.js`, `schlaf.js` | je Zimmer die Hülle und `STUECKE` (Möbel) |
@@ -109,11 +111,11 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright`, `playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… hunde` (drei Hunde zusammen, alter Spielstand; in `tools/hunde.py`), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (gut 10 Minuten, im Hintergrund starten): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege, wie oft es nötig ist), `… tricks` (Trainieren, wie viele Tage ein Trick dauert), `… wettkampf` (ganzer Ablauf, wie viele Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… hunde` (drei Hunde zusammen, alter Spielstand; in `tools/hunde.py`), `… spielzeug` (Gekauftes, Röhre; in `tools/spielsachen.py`), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 
 ## Offen
-- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 7 sind fertig, als Nächstes die kaufbaren Sachen (Spielzeug und Deko, im Shop noch blass), dann weiter mit 8.
+- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 7 und das kaufbare Spielzeug sind fertig, als Nächstes kaufbare Deko (im Shop noch blass), dann weiter mit 8.
 - Die Haustür führt zu den Wettkämpfen. Spaziergang (Paket 8), Frisbee und Agility kommen dort dazu, die beiden letzten sind im Menü schon blass zu sehen.
-- Tunnel und Hürde aus dem alten Wohnzimmer: kommen als kaufbares Spielzeug oder Parcours zurück.
+- **Spezial-Spielzeug** (Nisi, 30.12.) gibt es nie im Shop, nur beim Spaziergang (Liste in `plan.md`).

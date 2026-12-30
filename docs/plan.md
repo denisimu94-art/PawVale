@@ -20,7 +20,7 @@ Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Z
 Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 
 ## Pakete
-**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug und Deko, siehe unten), dann weiter mit 8.**
+**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug ist fertig, Deko fehlt noch, siehe unten), dann weiter mit 8.**
 
 | # | Inhalt | Abschnitte |
 |---|---|---|
@@ -31,10 +31,10 @@ Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 | 5 ✓ | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 ✓ | Fell und Baden (Ego), Bürsten (Ego), Glanz, Fach „Pflege“ im Katalog | 1, 3, 6 |
 | 7 ✓ | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
-| 8 | Karte, Spaziergang, **Hundespielwiese** (siehe unten), Boutique, Kleiderschrank, Fundstücke. Spielzeug in die Tasche packen (`tasche.js`, der Platz dafür ist schon da). **Macht ihn schmutzig** (Nisi, 29.12.: nach jedem Spaziergang deutlich): am Ende `schmutzig(hund,'spaziergang')`, bei jeder Pfütze `schmutzig(hund,'pfuetze')`. **Ob er mitkommt:** vorher `keineLust(hund)` fragen ('' = ja, sonst der Satz, warum nicht, auch bei schlechter Laune), dazu die halbe Stunde Pause nach jedem Spaziergang (echte Zeit) | 3, 8 |
+| 8 | Karte, Spaziergang, **Hundespielwiese** (siehe unten), Boutique, Kleiderschrank, Fundstücke. Spielzeug in die Tasche packen (`tasche.js`, der Platz dafür ist schon da). **Spezial-Spielzeug gibt es nur hier** (Nisi, 30.12., Liste unten bei „Kaufbare Sachen“). **Macht ihn schmutzig** (Nisi, 29.12.: nach jedem Spaziergang deutlich): am Ende `schmutzig(hund,'spaziergang')`, bei jeder Pfütze `schmutzig(hund,'pfuetze')`. **Ob er mitkommt:** vorher `keineLust(hund)` fragen ('' = ja, sonst der Satz, warum nicht, auch bei schlechter Laune), dazu die halbe Stunde Pause nach jedem Spaziergang (echte Zeit) | 3, 8 |
 | 9 | Tierheim (beim Adoptieren gleich den Namen vergeben), 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
 | 10 | Frisbee-Wiese. **Macht ihn schmutzig:** `schmutzig(hund,'frisbee')` nach jedem Wettkampf oder Training dort | 9 |
-| 11 | Agility-Park und Mini-Hindernis im Wohnzimmer. **Der Park macht ihn schmutzig:** `schmutzig(hund,'agility')`, das Hindernis drinnen nicht | 3, 9 |
+| 11 | Agility-Park. Das Hindernis fürs Wohnzimmer gibt es schon: die Stoffröhre (30.12.), der Park benutzt `hund.agility` weiter (`hindernis.js`, drinnen geht es nur bis 50 %). **Der Park macht ihn schmutzig:** `schmutzig(hund,'agility')`, das Hindernis drinnen nicht | 3, 9 |
 
 Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht: nichts hat einen festen Platz (Nisi, 27.12.).
 
@@ -98,6 +98,28 @@ Im Spiel gibt es keine Tage, alles läuft in echter Zeit. **Zu Hause** wird er n
 
 ## Kaufbare Sachen (Nisi, 28.12.)
 Neues Spielzeug und neue Deko werden gemeinsam mit Nisi designt, als eigener Schritt nach Paket 7 (Nisi, 29.12.): Dann gibt es Münzen dafür. **Jedes Stück steht einzeln im Katalog** (eigenes Bild, eigener Preis), keine Sets.
+
+### Spielzeug (Nisi, 30.12., nach ihrem Bild mit fünf Reihen) – fertig
+- **Reihe 1 bis 4 stehen im Katalog**, je einmal zu kaufen, 10 bis 140 Münzen, zusammen 1.155 (etwa ein Drittel von dem, was bis zum Champion hereinkommt). Tennisball, Knotentau und Kauknochen hatte sie schon. Der rosa Gummiknochen ist ein eigenes Spielzeug zum Werfen.
+- **Er spielt mit jeder Art anders:** Bälle jagt er, Frisbees segeln und werden stolz herumgetragen, Plüsch schüttelt er und kuschelt dann damit, Taue zerrt er, am Ast nagt er.
+- **Kong:** Beim Herausnehmen sucht sie ein Leckerli aus der Tasche aus, er nagt, bis es herauskommt. **Schnüffelmatte:** antippen, sie versteckt bis zu drei, er sucht sie. Beides füllt den Magen wie sonst auch.
+- **Stoffröhre** (Nisi: „mit der man ein bisschen für Agility üben kann“): antippen, sie geht ans andere Ende, er läuft durch. Anfangs traut er sich oft nicht. Fünf Läufe zählen, dann muss es gut drei Stunden sacken, toben darf er trotzdem. Zu Hause geht es nur bis zur Hälfte, zweimal am Tag dauert das knapp vier Tage. Er läuft auch von selbst durch, das zählt nicht.
+- **Nicht zu leicht:** Gekauftes macht mehr Laune, aber nur, wenn er sechs Stunden nicht damit gespielt hat. Mehr Bindung bringt es nicht, da gilt die Tagesgrenze.
+- **Entschieden, ohne zu fragen:** Preise, Namen und Texte. Nach dem Kauf liegt Spielzeug gleich in der Kiste. Röhre und Matte sucht sich das Spiel einen freien Platz im Wohnzimmer, ist keiner da, kommen sie ins Lager.
+- **Es fehlt:** ein Quietschton fürs Plüsch und Kaugeräusche (Nisi sucht Töne), Zerren gegen sie.
+
+### Spezial-Spielzeug: nur beim Spazierengehen zu finden (Nisi, 30.12., Reihe 5), nie im Shop
+Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt nicht im Repo, Nisi danach fragen.
+| Was | Aussehen | Wirkung (Nisis Worte) |
+|---|---|---|
+| Seifenblasen-Stab | hellblauer Stab mit Ring | erzeugt Blasen, nach denen der Hund springt |
+| Aero-Profi-Ring | Wurfring, türkis und creme gedreht | fliegt extrem weit, stabil und pfeilschnell |
+| Bumerang-Scheibe | Holz-Bumerang mit rosa Streifen | Kurvenflug und sanfter Rückweg, verfehlt seltener |
+| Nacht-Leucht-Frisbee | hellgrün, leuchtet | glüht im Dunkeln, perfekt für Abend-Spaziergänge |
+| Regenbogen-Prisma | schillernde Frisbee mit Glitzer | lange Schwebezeit, Glitzer-Effekt und Münz-Bonus |
+
+### Deko – offen
+Braucht ein Bild oder Ideen von Nisi. Technik ist vorbereitet: Ein Möbel mit `ware:true` gibt es erst nach dem Kauf (`docs/technik.md`, „Spielzeug, Matte, Röhre“). Dazu gehört auch das zweite Pokalregal.
 
 ## Nisis Stand gilt vor der Spezifikation
 Gemini kannte nur den ersten Prototyp. Solange Nisi nichts anderes sagt:

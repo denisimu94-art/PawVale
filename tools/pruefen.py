@@ -213,7 +213,7 @@ async def beruehrung(pg):
 ZIMMER = '()=>{for(const r of ["wohnen","kueche","schlaf","bad"]) __spiel.lichtFertig(__spiel.baue(r))}'
 UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, ORTE=Object.keys(Z), aus={}, fehler=[], f=x=>{ if(fehler.length<30) fehler.push(x) }; window.__ohneBild=1; let zz=1+(Math.random()*1e6|0); aus.saat=zz; const zuf=()=>(zz=zz*16807%2147483647)/2147483647;
  const lauf=n=>{ for(let i=0;i<n;i++) s.bildschritt(1/60); }, setz=(id,l)=>{ const q=m.alle[id], alt=m.ortVon(q); q.lage=l; m.setze(q); for(const o of new Set([alt,m.ortVon(q)])) if(o) m.ordne(Z[o]); };
- for(const q of m.liste){ const w=m.passt(q,q.lage); if(w) f('Anfangsplatz passt nicht: '+q.id+' '+w); }
+ for(const q of m.liste) if(!q.lage.lager){ const w=m.passt(q,q.lage); if(w) f('Anfangsplatz passt nicht: '+q.id+' '+w); }
  let gesessen=0, gezogen=0; const setzen=(o,q,abbruch=0)=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; const n=q.id+' in '+o, z=Z[o], im=()=>z.hindernisse.some(h=>m.abstand(h,s.ich.x,s.ich.z)<0.2), F=()=>s.figur.objekt.position; s.betrete(o); H.ort=ORTE.find(k=>k!==o); H.platz=null; H.y=0.022; s.hunde.mach('sitzen'); s.HUND.w=0; const sp=z.punkt(z.spawn.x,z.spawn.z,2); s.ich.x=sp.x; s.ich.z=sp.z; s.setzHin(q);
    let i=0; while(!s.lage&&i++<60*25) lauf(1); if(!s.lage){ f('kommt nicht hin: '+n); return; } let lx=F().x, lz=F().z, sprung=0; const schau=k=>{ for(let j=0;j<k;j++){ lauf(1); sprung=Math.max(sprung,Math.hypot(F().x-lx,F().z-lz)); lx=F().x; lz=F().z; } };
    schau(abbruch?abbruch*60|0:60*7); if(!abbruch){ gesessen++; if(q.ziehen) gezogen++; if(Math.hypot(F().x-q.pose.x,F().z-q.pose.z)>0.03) f('sitzt daneben: '+n+' '+Math.hypot(F().x-q.pose.x,F().z-q.pose.z).toFixed(2)); }
@@ -231,7 +231,8 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
  // Türen und Wege bleiben frei
  for(const [o,x,z] of [['wohnen',4.2,-1.72],['wohnen',0,-3.5],['kueche',-2.8,1.55],['schlaf',2.8,1.35]]) if(!m.passt(m.alle.kleiderschrank,{ort:o,x,z,w:0})) f('Schrank darf vor die Tür in '+o);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>m.ordne(Z[o]));
- // Zufall: alles kreuz und quer, dann lebt der Hund darin
+ // Zufall: alles kreuz und quer, dann lebt der Hund darin. Die gekauften Möbel (Röhre, Matte) sind dabei
+ const spielsachen=s.stand.haus.inventar.spielzeug; s.stand.haus.inventar.spielzeug=[...new Set([...spielsachen,'roehre','schnueffelmatte'])];
  let zahl=0, abgelehnt=0, laengste=0; for(let runde=0;runde<3;runde++){ for(let i=0;i<160;i++){ const q=m.liste[zuf()*m.liste.length|0], o=ORTE[zuf()*4|0], z=Z[o]; let l;
      if(q.d.art==='wand') l={ort:o,wand:['hinten','vorne','links','rechts'][zuf()*4|0],u:(zuf()-0.5)*2*z.T,y:1+zuf()*1.5}; else if(q.d.klein&&zuf()<0.6){ const h=m.liste.filter(h=>h.d.ablage&&m.ortVon(h)), a=h[zuf()*h.length|0]; l={auf:a.id,x:(zuf()-0.5),y:0,z:(zuf()-0.5)*0.5,w:zuf()*6}; } else l={ort:o,x:(zuf()-0.5)*2*z.B,z:(zuf()-0.5)*2*z.T,w:zuf()*6.28};
      const t=performance.now(), p=m.naechste(q,l); laengste=Math.max(laengste,performance.now()-t); if(p){ zahl++; setz(q.id,p); } else abgelehnt++; }
@@ -241,9 +242,9 @@ UMSTELLEN = '''async()=>{const s=__spiel, m=s.moebel, H=s.HUND, Z=s.zimmerAlle, 
    for(const o of ORTE) for(const q of Z[o].tipp) if(q.sitz&&q.pose) setzen(o,q,runde<2?0:zuf()*5);
    for(const o of [s.ort,H.ort]) for(const p of [s.ich,H]) if(1){ const r=p===H?H.ort:s.ort, q=Z[r].punkt(p.x,p.z,9); Object.assign(p,q); } H.platz=null; H.y=0.022; s.hunde.mach('umschauen');
    let lx=H.x,lz=H.z,lo=H.ort, still=0; const namen={}; for(let i=0;i<60*240;i++){ if(i%900===0){ const r=ORTE[zuf()*4|0]; s.betrete(r); const sp=Z[r].spawn, q=Z[r].punkt(sp.x,sp.z,2); s.ich.x=q.x; s.ich.z=q.z; } s.bildschritt(1/60); namen[s.hunde.name]=1;
-     if(!H.platz&&H.y<0.03&&Z[H.ort].hindernisse.some(h=>m.abstand(h,H.x,H.z)<-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name); const d=Math.hypot(H.x-lx,H.z-lz); if(H.ort===lo&&d>0.12) f('Hund springt '+d.toFixed(2)+' bei '+s.hunde.name); lx=H.x; lz=H.z; lo=H.ort; }
+     if(!H.platz&&!H.innen&&H.y<0.03&&Z[H.ort].hindernisse.some(h=>m.abstand(h,H.x,H.z)<-0.02)) f('Hund in Möbeln: '+H.ort+' bei '+s.hunde.name); const d=Math.hypot(H.x-lx,H.z-lz); if(H.ort===lo&&d>0.12) f('Hund springt '+d.toFixed(2)+' bei '+s.hunde.name); lx=H.x; lz=H.z; lo=H.ort; }
    aus['Runde '+(runde+1)]=Object.keys(namen).filter(Boolean).length+' Verhalten'; await new Promise(r=>setTimeout(r)); }
- aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
+ s.hunde.pause(); s.stand.haus.inventar.spielzeug=spielsachen; aus.gesessen=gesessen; aus['Stühle gezogen']=gezogen; aus.umgestellt=zahl; aus.abgelehnt=abgelehnt; aus['längste Suche ms']=Math.round(laengste);
  for(const id in start) m.alle[id].lage={...start[id]}; m.liste.forEach(m.setze); ORTE.forEach(o=>{ m.ordne(Z[o]); s.neuesLicht(Z[o]); s.lichtFertig(Z[o]); }); m.merke(); if(Object.keys(s.stand.haus.zimmer.moebel).length) f('Ausgangslage wird gespeichert: '+Object.keys(s.stand.haus.zimmer.moebel)); s.betrete('wohnen'); s.ich.x=0.2; s.ich.z=0.5;
  return [aus,[...new Set(fehler)]]}'''
 

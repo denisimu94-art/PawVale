@@ -104,6 +104,20 @@ Dateien: `waren.js`, `laden.js`, `napf.js`, `leckerli.js`
 - **Leckerli** (Paket 5): Glas auf dem Futterschränkchen antippen: sie steckt alle ein, bis zu 10, gemischt (`haus.tasche`, Nisi, 29.12.), Gekaufte gehen direkt in die Tasche. Geben geht überall über das Hund-Menü, Knopf nur, wenn sie welche hat. `zustand.magen` (Grenzen in `MAGEN`): Zehn Leckerli verträgt er immer (Nisi, 29.12.), ab dem achten Keks ist ihm flau, höchstens etwa zehn Minuten lang. Ab 0.95 wird der Magen 1 = übel: Er übergibt sich (`T.uebel`) und bleibt krank, bis Nisi den Fleck (`haus.fleck`) wegwischt, längstens zehn Minuten nach der Uhr (`hund.uebelBis`). Mopp: `GRIFF` in `leckerli.js` ist ausgemessen, sonst stecken die Ärmel im Hoodie (Nisi, 28.12.).
 - **Selten:** Beim Fleckwischen kommt sie manchmal auch beim zweiten Antippen nicht hin („Da komme ich gerade nicht hin“). Ursache unbekannt, gezielt nachgestellt klappt es 100 von 100 Mal. Falls Nisi es sieht: fragen, wo Fleck und Hund waren.
 
+## Spielzeug, Matte, Röhre
+Dateien: `waren.js` (`SPIELZEUG`), `spielbau.js`, `spielzeug.js`, `hindernis.js`, `aktion.js` (`T.spielen`, `T.bringen`, `T.kong`, `T.matte`, `T.roehre`), `spiel.js`, `tools/spielsachen.py`
+
+- **Neues Spielzeug:** Eintrag in `SPIELZEUG` (Name, Satzteil `mit`, Preis, `spass`), Form in `BAU` und Maße in `FORM` (`spielbau.js`): `r` ist die halbe Höhe, `weit` die halbe Breite, `art` sagt, wie er damit spielt, `maul`/`imMaul` und `hand`/`handDreh`, wie es sitzt. Danach Bilder in Maul und Hand machen. Ein Netz je Stück, alle Teile in derselben Oberfläche (`gummi`, `pluesch`, `stoff`, `matt`).
+- **Formen:** `gitter()` und `platte()` in `bau.js`, `seil()` in `spielbau.js` (Stränge als Farbstreifen einer einzigen gedrehten Röhre, darum schlank). Muster auf Kugeln malt `kugelBild()` nach der Richtung, an den Polen ist nichts verzerrt.
+- **Besitz:** `haus.inventar.spielzeug` ist eine Liste von ids, kein Objekt wie die anderen Fächer: So kommt auch eine alte Fassung der Seite damit zurecht. `spielzeug.D` enthält nur, was ihr gehört.
+- **Kaufbare Möbel** (`ware:true` in `STUECKE`, id wie in `waren.js`): `s.fehlt`, bis es gekauft ist, dann `hinstellen()` in `spiel.js`. `start` ist das Lager.
+- **Flug:** Die drei vom Anfang (`ALT`) bewegen sich genau wie immer. Neues taumelt nur in der Luft und landet richtig herum, Scheiben haben weniger Schwerkraft (`s.g`).
+- **In der Röhre** ist `HUND.innen` gesetzt (der Punkt, an dem er herauskommt): Er weicht nicht aus, keiner schiebt ihn, und `mach()` wartet, bis er draußen ist, sonst käme er durch den Stoff. `pause()` stellt ihn gleich ans Ende. `userData.beule()` wölbt den Stoff.
+- **Röhre üben:** Zahlen in `hindernis.js` (`UEBEN`), Können in `hund.agility.roehre`. Danach `pruefen.py spielzeug`, das rechnet die Tage.
+- **Schnüffelmatte:** Verstecktes steht in `haus.matte = {sorte, n}`, sofort beim Verstecken, damit nichts verloren geht. Bei flauem Magen hört er auf, der Rest bleibt für später.
+- **Kong:** `D.kong.voll` ist die Sorte, gespeichert in `haus.wo.spielzeug.kong.voll`.
+- **Fotos im Katalog** entstehen eins je Bild (`fotos()` in `laden.js`), sonst stockt das Handy beim Öffnen.
+
 ## Fell, Baden, Bürsten
 Dateien: `stand.js`, `fell.js`, `baden.js`, `buersten.js`, `wanne.js`
 
