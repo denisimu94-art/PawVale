@@ -21,6 +21,7 @@ import {trainingModus} from './training.js';
 import {wartezeit, dauer as wielang} from './tricks.js';
 import {wettkampf, wettMenue} from './wettkampf.js';
 import {gassiKarte} from './karte.js';
+import {prismaFang} from './gassi.js';
 import {spaziergang} from './spaziergang.js';
 import {stuhlAblauf} from './stuhl.js';
 import {ladeFigur} from './figur.js';
@@ -194,7 +195,7 @@ async function holeHund(q){ const {tier, HUND}=q, h=await ladeHund(tier.farbe); 
   ansichtenBauen(q); if(q===dran) setzDran(q); if(schlaeft(tier)) hunde.mach('tief',q.war?.schlaf,true); else if(q.war?.schlaf) hunde.mach('schlafen',q.war.schlaf); }
 const fehlt = (was) => e => { window.__start?.fehler(was+' konnte nicht geladen werden.'); console.error(e); };
 Promise.all([ladeFigur().then(f => { figur=f; f.farbe(stand.haus.figur); szene.add(f.objekt); meldeStart('figur'); }).catch(fehlt('Die Figur')),
-  Promise.all(rudel.map(holeHund)).then(() => { wett=wettkampf({rd, laute, haus:stand.haus, wer:()=>dran, heisst:()=>heisst(), radio, merke, dunkel, hinaus:wettHin, zuhause:wettHeim}); gassi=spaziergang({rd, laute, haus:stand.haus, wer:()=>dran, heisst:()=>heisst(), figur:()=>figur, steuer, sicht, alleHunde:()=>tiere, merke, dunkel, hinaus:gassiHin, heim:gassiHeim, spielzeug}); }).catch(fehlt('Dein Welpe'))
+  Promise.all(rudel.map(holeHund)).then(() => { wett=wettkampf({rd, laute, haus:stand.haus, wer:()=>dran, heisst:()=>heisst(), radio, merke, dunkel, hinaus:wettHin, zuhause:wettHeim}); gassi=spaziergang({rd, laute, haus:stand.haus, wer:()=>dran, heisst:()=>heisst(), figur:()=>figur, steuer, sicht, alleHunde:()=>tiere, merke, dunkel, hinaus:gassiHin, heim:gassiHeim, spielzeug, gefunden:id=>spielzeug.dazu(id)}); }).catch(fehlt('Dein Welpe'))
 ]).then(() => { if(!figur||!wett) return; speicherbar=true; pfoten.abholen(); if(stand.gesperrt) meldung(stand.gesperrt); bereit=true; if(window.__halt) window.__start?.fertig(); window.__spiel.bereit=true; });      // sonst geht der Ladebildschirm nach dem ersten Bild weg
 
 /* ---------- Steuerung: links laufen (der Stick entsteht unsichtbar unter dem Daumen), rechts die Kamera drehen, zwei Finger zoomen ---------- */
@@ -318,6 +319,8 @@ function getippt(x,y,menueWar,napfWar,radioWar){ const q=treffer(x,y); if(!q) re
 function werGeht(q){ const da=h=>h.hunde?.da&&!schlaeft(h.tier); return rudel.find(h=>h.HUND.ort===ort&&(h.HUND.platz?.id===q.id||h.HUND.will===q.id)) ?? (da(dran)?dran:rudel.filter(da).sort((a,b)=>Math.hypot(a.HUND.x-ich.x,a.HUND.z-ich.z)-Math.hypot(b.HUND.x-ich.x,b.HUND.z-ich.z))[0]) ?? dran; }
 /* Frisch hingelegtes Spielzeug ist für alle spannend. Wirft sie, holt es der nächste, der kann und will, sonst rennen alle auf einmal los */
 spielzeug.beimLeg=()=>{ for(const q of rudel) q.hunde?.beimLeg(); };
+spielzeug.beimPusten=o=>{ if(gassi?.laeuft) return; for(const q of rudel) q.hunde?.beimPusten(o); };
+spielzeug.beimFang=(s,H)=>{ if(s.id!=='prisma') return 0; const n=prismaFang(stand.haus), g=spielzeug.funkeln, o=s.obj.getWorldPosition(new THREE.Vector3()); g.neu(gassi?.stand==='wiese'?gassi.landschaft.szene:hier.haus,o.x,o.y,o.z,n?26:8,0.16); if(n){ if(!gassi?.laeuft){ pfoten.male(); meldung('Eine Münze ist herausgeglitzert'); } merke(); } return n; };
 spielzeug.beimWurf=s=>{ const l=rudel.filter(q=>q.hunde?.kannHolen(s)).sort((a,b)=>Math.hypot(a.HUND.x-ich.x,a.HUND.z-ich.z)-Math.hypot(b.HUND.x-ich.x,b.HUND.z-ich.z)), holt=l[0]??dran; for(const q of rudel) if(q!==holt) q.hunde?.beimLeg(); holt.hunde?.beimWurf(s); };
 /* ---------- Haustür: davor gibt es die Wettkämpfe (wettkampf.js). Solange der läuft, steht zu Hause alles still ---------- */
 let tuerWar=false;      // sie ist schon dagegen gelaufen: erst wieder, wenn sie einen Schritt zurück ist

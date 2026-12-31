@@ -120,6 +120,9 @@ export function wieseHeute(haus,hunde,heute=tag()){ const W=haus.wiese; if(W.tag
   const eigene=new Set(hunde.map(h=>h.farbe)), alle=NACHBARN.filter(n=>!gestern.includes(n.name)&&!eigene.has(n.fell)), kennt=alle.filter(n=>da(n)&&p(n)>0&&p(n)<1); if(kennt.length&&w()<WIESE.bekannt) zieh(kennt,n=>0.25+p(n)); while(aus.length<WIESE.hunde){ const l=alle.filter(da); zieh(l.length?l:NACHBARN.filter(n=>!aus.includes(n)),()=>1); }
   W.tag=heute; W.wer=aus.map(n=>n.name); return aus; }
 
+/* Draußen wird es Abend wie in echt: 0 Tag bis 1 Abend, nach der Uhr und der Jahreszeit (ungefähr wie in der Mitte von Deutschland). Richtig dunkel wird es nie */
+export function abendlicht(d=new Date()){ const tag_=(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5, c=Math.cos(2*Math.PI*(tag_+10)/365), unter=18.9-2.65*c, auf=6.9+1.4*c, h=d.getHours()+d.getMinutes()/60, sanft=v=>{ v=klemm(v); return v*v*(3-2*v); }; return h>12 ? sanft((h-unter+0.8)/1.4) : 1-sanft((h-auf+0.7)/1.2); }
+
 /* ---------- Spielzeug für unterwegs: was sie in der Tasche mitnimmt (`haus.beutel`), höchstens BEUTEL Stück. Es bleibt ihres und liegt zu Hause weiter in der Kiste ---------- */
 export const BEUTEL = 3;
 export const mitnehmbar = haus => Object.keys(SPIELZEUG).filter(id=>!SPIELZEUG[id].moebel&&id!=='kong'&&vorrat(haus,'spielzeug',id)>0);

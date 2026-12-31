@@ -16,7 +16,7 @@ export function darsteller(modell,{hoehe,stimme}){
   const S={traegt:0, H, kunst, warte, laufe, satz, dreheZu, setz(v){ o=v; }, get uhr(){ return uhr; }, get dt(){ return dt; }, objekt:modell.objekt, K:modell.K,
     stelle(x,z,w){ Object.assign(H,{x,z,w,y:0.022,v:0,geh:0}); wLetzt=w; luftY=null; neu=true; },
     /* gen: was er tun soll. Ist es vorbei, bleibt er fröhlich stehen */
-    tu(gen){ ablauf=gen; H.y=0.022; luftY=null; }, get fertig(){ return !ablauf; }, wird(fell){ modell.faerbe(fell); if(stimme) stimme.hoehe=FELLE[fell].hoehe; }, still(){ stimme?.still(); }, get bellt(){ return !!o.bellt; },
+    tu(gen){ ablauf=gen; H.y=0.022; luftY=null; }, get fertig(){ return !ablauf; }, wird(fell){ modell.faerbe(fell); if(stimme) stimme.hoehe=FELLE[fell].hoehe; }, still(){ stimme?.still(); }, get ton(){ return modell.ton.value; }, get bellt(){ return !!o.bellt; },
     schritt(d){ dt=Math.max(1e-4,d); uhr+=dt; H.geh=0; o={}; if(ablauf&&ablauf.next().done) ablauf=null; if(!ablauf&&!Object.keys(o).length) o={froh:0.8};
       if(S.traegt){ o.maul=S.traegt; o.traegt=1; }      // die Zähne liegen am Spielzeug an (Spielwiese)
       stimme?.hoer(o,dt); const c=Math.cos(H.w), s=Math.sin(H.w), lg=o.haltung==='liegt', si=lg||o.haltung==='sitzt'||o.haltung==='maennchen', r=neu?1:1-Math.exp(-30*dt); neu=false;

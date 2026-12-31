@@ -52,6 +52,12 @@ export const SPIELZEUG = {
   schnueffelmatte:{gruppe:'Beschäftigung',   name:'Schnüffelmatte', mit:'der Schnüffelmatte', text:'Leckerli verstecken, er sucht', preis:110, einmal:true, spass:0, moebel:true},
   kong:        {gruppe:'Beschäftigung',      name:'Leckerli-Kong',  mit:'dem Kong', nagt:'am Kong', text:'Füll ein Leckerli hinein',  preis:80, einmal:true, spass:0.3},
   roehre:      {gruppe:'Beschäftigung',      name:'Stoffröhre',     mit:'der Stoffröhre',     text:'Durchlaufen und Agility üben', preis:140, einmal:true, spass:0, moebel:true},
+  /* Fundstücke (Nisi, 30.12., Reihe 5): kein Preis, nie im Katalog, nur ganz selten in einer Geschenkbox beim Spaziergang (spezialChance in gassi.js) */
+  blasenstab:  {gruppe:'Fundstücke', fund:true, name:'Seifenblasen-Stab',    mit:'dem Seifenblasen-Stab',    text:'Pustet Blasen, die er fangen will', einmal:true, spass:0.6},
+  aeroring:    {gruppe:'Fundstücke', fund:true, name:'Aero-Profi-Ring',      mit:'dem Aero-Ring',            text:'Pfeilschnell und extrem weit',      einmal:true, spass:0.55},
+  bumerang:    {gruppe:'Fundstücke', fund:true, name:'Bumerang-Scheibe',     mit:'dem Bumerang',             text:'Fliegt eine Kurve und kommt zurück', einmal:true, spass:0.55},
+  leuchtscheibe:{gruppe:'Fundstücke', fund:true, name:'Nacht-Leucht-Frisbee', mit:'der Leucht-Frisbee',      text:'Glüht abends draußen',              einmal:true, spass:0.55},
+  prisma:      {gruppe:'Fundstücke', fund:true, name:'Regenbogen-Prisma',    mit:'dem Regenbogen-Prisma',    text:'Schwebt lange und glitzert Münzen', einmal:true, spass:0.65},
 };
 /* Deko (Nisis Bilder vom 30.12.): kauft man einmal. Keins kann mehr als das andere, man kauft es, weil es schön ist. Aussehen: sofas.js, wald.js, botanisch.js, skandi.js, retro.js, kuenstler.js, look.js
    stil: zu welchem Zimmer es gehört, danach filtert der Katalog · look: Näpfe und Spielzeugkiste bekommen nur ein anderes Aussehen (look.js), davon benutzt man immer eins */

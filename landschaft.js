@@ -35,7 +35,9 @@ function materialien(){ if(stoffe) return stoffe; const laub=LAUB(), M={}; laub.
   for(const k of ['baum','klein']){ const m=M[k]=new THREE.MeshBasicMaterial({map:laub, vertexColors:true, alphaTest:0.45, side:THREE.DoubleSide}); m.onBeforeCompile=s=>{ biegt(s); s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+WIND[k]); s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb/=clamp(diffuseColor.a,.35,1.); diffuseColor.a*=1.+.35*max(0.,log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*512.));'); }; m.customProgramCacheKey=()=>'draussen'+k; }      // weit weg würden die Blätter sonst durchsichtig
   M.tiefe=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:laub, alphaTest:0.45, side:THREE.DoubleSide});
   const st=(o,key)=>{ const m=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0,...o}); m.onBeforeCompile=biegt; m.customProgramCacheKey=()=>key; return m; };
-  M.matt=st({roughness:0.86},'drmatt'); function biegtHolz(s){ biegt(s); } M.holz=relief(new THREE.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:0.66,map:MAT.holz.map,color:MAT.holz.color.clone()}),0.0035,0,biegtHolz);
+  M.matt=st({roughness:0.86},'drmatt'); M.matt.onBeforeCompile=s=>{ biegt(s); s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uAbend;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  { vec3 fa=vColor.rgb/max(.01,max(vColor.r,max(vColor.g,vColor.b))); float fe=step(.35,vColor.b)*(1.-smoothstep(.10,.16,min(distance(fa,vec3(.59,.90,1.)),distance(fa,vec3(.82,.98,1.))))), la=1.-smoothstep(.03,.06,distance(vColor.rgb,vec3(1.,.88,.55))); diffuseColor.rgb*=1.-.7*fe*uAbend; totalEmissiveRadiance+=uAbend*(fe*vec3(1.0,.56,.18)+la*vec3(1.1,.70,.26)); }`); };      // abends ist in den Fenstern und Laternen Licht
+  function biegtHolz(s){ biegt(s); } M.holz=relief(new THREE.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:0.66,map:MAT.holz.map,color:MAT.holz.color.clone()}),0.0035,0,biegtHolz);
   /* Wiese: dieselben Farben wie im Garten, gerechnet nach dem Ort auf der Welt, darum wandert nichts mit */
   M.wiese=new THREE.MeshStandardMaterial({roughness:1,metalness:0}); M.wiese.onBeforeCompile=s=>{ biegt(s); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace(PROJ,PROJ+'\nvW=(modelMatrix*vec4(transformed,1.)).xz;'); s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
     varying vec2 vW; float hz(vec2 p){ p=mod(p,611.); return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); } float wo(vec2 p){ return ra(p)*.5+ra(p*2.1+7.)*.3+ra(p*4.3+3.)*.2; }`).replace('#include <map_fragment>',`{ float t=vFogDepth, n=wo(vW*.42), k=wo(vW*vec2(3.1,2.7)+5.), naeh=smoothstep(19.,6.,t); vec3 g=mix(vec3(.50,.68,.33),vec3(.70,.83,.46),n*.7+k*.3); float halm=ra(vW*vec2(31.,23.))*.6+ra(vW*vec2(13.,17.)+3.)*.4; g*=mix(1.,.84+.30*halm,naeh);
@@ -103,7 +105,7 @@ function haus(wand,dach,dach2,laden){ return form(t=>{ const B=4.4, T=3.6, H=2.4
 
 /* ---------- Szene ---------- */
 export function baueLandschaft(){ const M=materialien(), G=formen(), szene=new THREE.Scene(); szene.background=F(0xcfe3ea); szene.fog=new THREE.Fog(0xd3e2bd,20,66); szene.add(himmel(abend));
-  szene.add(new THREE.HemisphereLight(0xf8faff,0xe4d6b4,2.35)); const sonne=new THREE.DirectionalLight(0xffe9c4,1.75); sonne.castShadow=true; sonne.shadow.mapSize.set(2048,2048); sonne.shadow.bias=-0.0006; sonne.shadow.normalBias=0.03; sonne.shadow.radius=4; Object.assign(sonne.shadow.camera,{left:-8.5,right:8.5,top:8.5,bottom:-8.5,near:1,far:34}); szene.add(sonne,sonne.target);
+  const rundum=new THREE.HemisphereLight(0xf8faff,0xe4d6b4,2.35); szene.add(rundum); const sonne=new THREE.DirectionalLight(0xffe9c4,1.75); sonne.castShadow=true; sonne.shadow.mapSize.set(2048,2048); sonne.shadow.bias=-0.0006; sonne.shadow.normalBias=0.03; sonne.shadow.radius=4; Object.assign(sonne.shadow.camera,{left:-8.5,right:8.5,top:8.5,bottom:-8.5,near:1,far:34}); szene.add(sonne,sonne.target);
   const boden=new THREE.Mesh(new THREE.PlaneGeometry(150,150,50,50).rotateX(-PI/2),M.wiese); boden.receiveShadow=true; boden.frustumCulled=false; szene.add(boden);
 
   /* Gehweg: ein Band, dessen Ecken beim Laufen neu gesetzt werden */
@@ -146,8 +148,10 @@ export function baueLandschaft(){ const M=materialien(), G=formen(), szene=new T
 
   const L=new THREE.Vector3();
   const S_={szene, sonne, V, abend, uM, fest, M, band, get weg(){ return W; },
+    /* 0 Tag, 1 Abend: Himmel, Licht, Dunst und Laub zusammen */
+    stimmung(k){ abend.value=k; const m=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),k); rundum.color.copy(m(0xf8faff,0xb9b4e6)); rundum.groundColor.copy(m(0xe4d6b4,0xa98a94)); rundum.intensity=2.35-0.95*k; sonne.color.copy(m(0xffe9c4,0xffb184)); sonne.intensity=1.75-0.45*k; szene.fog.color.copy(m(0xd3e2bd,0xb9a5b4)); szene.background.copy(m(0xcfe3ea,0xc4a9b6)); for(const n of ['baum','klein']) M[n].color.copy(m(0xffffff,0xbfa9c4)); },
     /* ein neuer Spaziergang */
-    starte(weg,s){ W=weg; saat=s; feld=null; band.visible=true; },
+    starte(weg,s,k=0){ W=weg; saat=s; feld=null; band.visible=true; S_.stimmung(k); },
     /* zur Spielwiese und zurück auf den Weg */
     wiese, zurueck(){ feld=null; },
     /* jedes Bild: wo die beiden sind (Weltpunkt), wie weit auf dem Weg, wohin der Weg zeigt */

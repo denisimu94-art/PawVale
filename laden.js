@@ -17,7 +17,7 @@ export function katalog({haus, gekauft, auf, bildVon=()=>null, eigen=()=>null, t
 
   liste.addEventListener('scroll',()=>fotos(),{passive:true});
   stile.innerHTML=Object.entries(STILE).map(([k,n])=>`<button type="button" data-stil="${k}">${n}</button>`).join('');
-  const passt=w=>!w.stil||stil==='alle'||w.stil==='alle'||w.stil.split(' ').includes(stil);
+  const passt=w=>!w.fund&&(!w.stil||stil==='alle'||w.stil==='alle'||w.stil.split(' ').includes(stil));      // Fundstücke gibt es nur beim Spaziergang
 
   function male(){ const F=FAECHER[fach]; stile.hidden=fach!=='deko'; for(const b of stile.children) b.setAttribute('aria-pressed', b.dataset.stil===stil); geld.textContent=haus.muenzen; liste.dataset.fach=fach; for(const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.fach===fach);
     kasse.hidden=!!F.bald; if(F.bald){ liste.innerHTML=`<p>${F.name} kommt später in den Katalog.</p>`; return; }
