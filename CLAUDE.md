@@ -80,7 +80,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `hund.js`, `hund/` | Welpe: Netz, Fellbild, Knochen, Haltungen (`HALTUNG`), Bewegung |
 | `felle.js` | Fellfarben für alle Hunde, auch den eigenen |
 | `rudel.js`, `hundwahl.js` | mehrere Hunde: Abstand, Ausweichen, wem ein Platz gehört · Reihe und Karte zum Aussuchen |
-| `figur.js`, `figur/`, `stuhl.js` | Avatar (Mädchen): Netz, Bilder, Knochen, Bewegung · Stuhl am Tisch |
+| `figur.js`, `figur/`, `stuhl.js`, `kleiderschrank.js` | Avatar (Mädchen): Netz, Bilder, Bewegung · Stuhl am Tisch · Farben |
 | `streicheln.js`, `baden.js`, `buersten.js`, `training.js`, `ego.js` | die Ego-Ansichten · Finger und Blick darin |
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |
 | `klassen.js`, `wettkampf.js` | Wettkampf: Regeln, Noten, Preisgeld, Gegner · Menü an der Haustür (`#tuer`) und Ablauf (`#wett`) |

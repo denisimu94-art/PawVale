@@ -28,6 +28,7 @@ const THEMEN = [
     ['Spielzeugkiste','Spielzeug herausnehmen und wieder wegräumen.'],
     ['Radio und Plattenspieler','Einen Song oder alle nacheinander hören. Falls die Musik stört: hier ausmachen.'],
     ['Regal im Schlafzimmer','Hier kommen eure Pokale hin.'],
+    ['Kleiderschrank','Hautfarbe, Haarfarbe und Augenfarbe ändern, so oft du willst und immer gratis.'],
     ['Sofa, Sessel, Stühle, Bett','Hinsetzen und hinlegen. Zum Aufstehen einfach loslaufen.'],
     ['Körbchen','Schickt ihn in sein Körbchen.']]],
   [vom('#pfotenknopf'), 'Die Knöpfe oben', [

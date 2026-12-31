@@ -1,5 +1,6 @@
 // Das Mädchen: ein Netz mit Knochen, gebaut aus Nisis Zielbildern (tools/maedchen/). Kopf, Haare, Hoodie, Hose und Schuhe sind eigene Gruppen mit eigenem Bild, damit man sie später tauschen kann.
 import * as THREE from 'three';
+import {FARBEN, farbeVon} from './kleiderschrank.js';
 export const HOEHE = 1.505;      // Größe im Spiel in Metern
 
 const klemm = (x,a=0,b=1) => Math.max(a,Math.min(b,x)), weichT = x => { x=klemm(x); return x*x*(3-2*x); };
@@ -25,14 +26,18 @@ export async function ladeFigur(){
 
   /* ---------- Oberfläche: die gemalten Bilder, Licht nur weich obendrauf (wie beim Hund) ---------- */
   const licht={value:new THREE.Vector3(-0.35,0.75,0.55).normalize()};
-  const stoff=(map,haar)=>{ const m=new THREE.MeshBasicMaterial({map}); m.onBeforeCompile=s=>{ s.uniforms.uLicht=licht;
+  /* Farben aus dem Kleiderschrank: uHaar.a und uAuge.a = 0 heißt, das gemalte Bild bleibt, wie es ist. Die Augenbrauen sind auf das Hautbild gemalt (BRAUEN: wo) und bekommen die Haarfarbe */
+  const bunt={uHaar:{value:new THREE.Vector4()}, uHaut:{value:new THREE.Vector3(1,1,1)}, uAuge:{value:new THREE.Vector4()}}, BRAUEN='((vMapUv.x>.29&&vMapUv.x<.47&&vMapUv.y>.255&&vMapUv.y<.365)||(vMapUv.x>.29&&vMapUv.x<.385&&vMapUv.y>.61&&vMapUv.y<.775))';
+  const stoff=(map,art=0)=>{ const haar=art===1, m=new THREE.MeshBasicMaterial({map}); m.onBeforeCompile=s=>{ s.uniforms.uLicht=licht; s.uniforms.uHaar=bunt.uHaar; s.uniforms.uHaut=bunt.uHaut;
       s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float dunkel; varying float vDu; varying vec3 vNo; varying vec3 vSi;').replace('#include <project_vertex>','#include <project_vertex>\nvDu=dunkel; vNo=transformedNormal; vSi=-mvPosition.xyz;');
-      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vDu; varying vec3 vNo; varying vec3 vSi; uniform vec3 uLicht;').replace('#include <map_fragment>',`#include <map_fragment>
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vDu; varying vec3 vNo; varying vec3 vSi; uniform vec3 uLicht; uniform vec4 uHaar; uniform vec3 uHaut;').replace('#include <map_fragment>',`#include <map_fragment>
         vec3 nn=normalize(vNo), si=normalize(vSi), li=normalize((viewMatrix*vec4(uLicht,0.)).xyz), ob=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); float l=dot(nn,li)*.5+.5, oben=dot(nn,ob);
-        ${haar?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.085,.026,.012),vDu*.9);':''}
+        ${art?'float hell=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));':''}
+        ${haar?'if(uHaar.a>.5) diffuseColor.rgb=uHaar.rgb*min(1.5,hell/.112); diffuseColor.rgb=mix(diffuseColor.rgb,uHaar.a>.5?uHaar.rgb*.30:vec3(.085,.026,.012),vDu*.9);':''}
+        ${art===2?`diffuseColor.rgb*=uHaut; if(uHaar.a>.5&&${BRAUEN}) diffuseColor.rgb=mix(diffuseColor.rgb,uHaar.rgb*.55,1.-smoothstep(.13,.24,hell));`:''}
         vec3 sch=mix(vec3(.84,.77,.71),${haar?'vec3(1.05,1.04,1.03)':'vec3(1.13,1.115,1.09)'},smoothstep(.10,.80,l)); sch*=mix(.86,1.03,smoothstep(-.9,.5,oben)); diffuseColor.rgb*=sch;
-        diffuseColor.rgb+=pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vDu)*${haar?'vec3(.022,.015,.010)':'vec3(.05,.042,.03)'};`); }; m.customProgramCacheKey=()=>'maedchen'+(haar?1:0); return m; };
-  const au={uBild:{value:bilder[5]}, uLid:{value:0}, uBlick:{value:new THREE.Vector2()}};
+        diffuseColor.rgb+=pow(1.-abs(dot(nn,si)),3.)*smoothstep(-.2,.6,oben)*(1.-vDu)*${haar?'vec3(.022,.015,.010)':'vec3(.05,.042,.03)'};`); }; m.customProgramCacheKey=()=>'maedchen'+art; return m; };
+  const au={uBild:{value:bilder[5]}, uLid:{value:0}, uBlick:{value:new THREE.Vector2()}, uAuge:bunt.uAuge};
   const auge=new THREE.ShaderMaterial({uniforms:au, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2,
     vertexShader:`#include <common>
       #include <skinning_pars_vertex>
@@ -42,15 +47,15 @@ export async function ladeFigur(){
       #include <skinning_vertex>
       #include <project_vertex>
       }`,
-    fragmentShader:`uniform sampler2D uBild; uniform float uLid; uniform vec2 uBlick; varying vec2 vU; varying float vS;
+    fragmentShader:`uniform sampler2D uBild; uniform float uLid; uniform vec2 uBlick; uniform vec4 uAuge; varying vec2 vU; varying float vS;
       vec4 k(vec2 u,vec2 o){ vec2 d=clamp(u,.004,.996); vec4 c=texture2D(uBild,(d+o)*.5); return any(greaterThan(abs(u-.5),vec2(.5)))?vec4(c.rgb,0.):c; }
       void main(){ vec2 u=vU; float y0=.86, eng=max(.06,1.-uLid*.94); u.y=y0+(u.y-y0)/eng; vec2 s=vec2(mix(u.x,1.-u.x,vS),u.y);      // vS=1: ihr linkes Auge, gespiegelt; der Glanzpunkt bleibt auf derselben Seite
-        vec4 w=k(s,vec2(0.,0.)), l=k(s,vec2(0.,1.)); vec2 iu=u-uBlick; iu.x-=vS*(.374-.624); vec4 i=k(iu,vec2(1.,0.));
+        vec4 w=k(s,vec2(0.,0.)), l=k(s,vec2(0.,1.)); vec2 iu=u-uBlick; iu.x-=vS*(.374-.624); vec4 i=k(iu,vec2(1.,0.)); if(uAuge.a>.5){ float ma=max(i.r,max(i.g,i.b)), mi=min(i.r,min(i.g,i.b)); i.rgb=mix(vec3(ma),uAuge.rgb*(ma/.56),smoothstep(.05,.35,(ma-mi)/max(ma,.001))); }      // der Glanzpunkt bleibt weiß
         vec3 c=mix(w.rgb,i.rgb,i.a); float a=w.a; c=mix(c,l.rgb,l.a); a=l.a+a*(1.-l.a); vec2 v=vec2(mix(vU.x,1.-vU.x,vS),vU.y); vec4 z=k(v,vec2(1.,1.)); float zu=smoothstep(.80,.95,uLid); c=mix(c,z.rgb,zu); a=mix(a,z.a,zu); if(a<.01) discard;
         gl_FragColor=vec4(c,a);
         #include <colorspace_fragment>
       }`});
-  const netz=new THREE.SkinnedMesh(geo,[stoff(bilder[0]),stoff(bilder[1]),stoff(bilder[2]),stoff(bilder[3]),stoff(bilder[4],1),auge]); netz.castShadow=true; netz.frustumCulled=false; netz.name='maedchen';
+  const netz=new THREE.SkinnedMesh(geo,[stoff(bilder[0]),stoff(bilder[1]),stoff(bilder[2]),stoff(bilder[3],2),stoff(bilder[4],1),auge]); netz.castShadow=true; netz.frustumCulled=false; netz.name='maedchen';
   const zv3=new THREE.Vector3(), augeKopf=new THREE.Vector3(), augeBrust=new THREE.Vector3();      // Mitte zwischen den Augen, vom Kopf- und vom Brustknochen aus
   { const g=geo.groups.find(g=>g.materialIndex===5), ix=geo.index, p=geo.attributes.position, ort=n=>M.knochen.find(k=>k[0]===n)[2];
     for(let i=g.start;i<g.start+g.count;i++) augeKopf.add(zv3.fromBufferAttribute(p, ix?ix.getX(i):i)); augeKopf.divideScalar(g.count);
@@ -144,5 +149,7 @@ export async function ladeFigur(){
     atT-=dt; if(atT<0){ atT=0.8+Math.random()*2.2; atx=(Math.random()-0.5)*0.05; aty=(Math.random()-0.5)*0.03; } let gx=klemm(atx+(blick[1]-H[1])*0.09,-0.045,0.045), gy=klemm(aty,-0.02,0.02); if(zum){ K.kopf.updateWorldMatrix(true,false); const v=K.kopf.worldToLocal(zv3.copy(zum)).sub(augeKopf); gx=klemm(Math.atan2(v.x,v.z)*0.17,-0.095,0.095); gy=klemm(Math.atan2(-v.y,Math.hypot(v.x,v.z))*0.22,-0.05,0.13); } ax=weich(ax,gx,14,dt); ay=weich(ay,gy,14,dt); au.uBlick.value.set(ax,ay);
   }
   animiere(0,0); animiere(0.001,0);
-  return {objekt:halter, animiere, zyklus:v=>1/gangart(v).f, hand, K, netz, licht};
+  /* f: {haut,haar,auge} wie in kleiderschrank.js */
+  function farbe(f){ const l=a=>{ const q=farbeVon(a,f?.[a]); return [new THREE.Color(q[2]), q===FARBEN[a].liste[0]?0:1]; }, [h,an]=l('haut'), b=new THREE.Color(FARBEN.haut.liste[0][2]); if(an) bunt.uHaut.value.set(h.r/b.r,h.g/b.g,h.b/b.b); else bunt.uHaut.value.set(1,1,1); for(const [a,u] of [['haar',bunt.uHaar],['auge',bunt.uAuge]]){ const [c,n]=l(a); u.value.set(c.r,c.g,c.b,n); } }
+  return {objekt:halter, farbe, animiere, zyklus:v=>1/gangart(v).f, hand, K, netz, licht};
 }

@@ -119,6 +119,10 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 | Nacht-Leucht-Frisbee | hellgrün, leuchtet | glüht im Dunkeln, perfekt für Abend-Spaziergänge |
 | Regenbogen-Prisma | schillernde Frisbee mit Glitzer | lange Schwebezeit, Glitzer-Effekt und Münz-Bonus |
 
+### Kleiderschrank (Nisi, 31.12.) – Farben fertig, Kleidung offen
+- **Fertig:** Kleiderschrank antippen, Hautfarbe (7), Haarfarbe (14) und Augenfarbe (7) aussuchen. Immer gratis, jederzeit. Das ist Nisis Wunsch und gilt vor „schöne Haare muss man sich verdienen“ (Frisuren kann es später trotzdem zu verdienen geben).
+- **Offen, einfache Kleidung:** ein Kleidchen, eine normale Jeans, ein T-Shirt, Stiefel „und solche Sachen“, umziehen auch am Kleiderschrank. Hoodie, Hose und Schuhe sind eigene Gruppen im Netz (`figur/`, `tools/maedchen/`), neue Farben dafür gehen leicht. T-Shirt, Kleid und Stiefel brauchen neue Formen, die mit den Knochen mitgehen. Vorher mit Nisi klären: Bilder von ihr oder eigener Vorschlag, was gratis ist und was Münzen kostet.
+
 ### Werfen: zielen statt wischen (Nisi, 31.12.: „Klingt gut, das versuchen wir“) – zu Hause fertig, Frisbee offen
 **Warum:** Beim Wisch zählt nur die Länge in Bildpunkten (`werfen()` in `spiel.js`: (Länge − 30) / 70 Meter, 0,7 bis 5,5, schneller als 320 ms). Man sieht vor dem Loslassen nichts, die Höhe geht gar nicht. Fürs Frisbee (Paket 10) muss es präzise sein.
 - **Zu Hause: einfach antippen** ✓ (Nisi, 31.12.: Zu Hause ist es nur Beschäftigung und muss nicht schwer sein). Auf den Boden tippen wirft genau dahin, direkt vor ihre Füße legt es hin. Der schnelle Wisch bleibt.

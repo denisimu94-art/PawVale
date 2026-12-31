@@ -19,6 +19,7 @@ from browser import starte, png, W
 from hunde import hunde
 from spielsachen import spielsachen
 from sofas import sofas
+from umkleide import umkleide
 from deko import deko
 
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
@@ -1414,13 +1415,14 @@ async def passt(pg):      # alle Menüs auf fünf Bildschirmgrößen, mit langem
             if vor: await js(vor)
             await pg.wait_for_timeout(380); info['geprüft']+=1
             for t in await js(TEXTPASST): wo.setdefault(was+' '+t.split(' (')[0],[]).append(f'{g[0]}x{g[1]}'+(' ('+t.split(' (')[1] if ' (' in t else ''))
-    ZU="""()=>{ const s=__spiel; s.tuerMenue.zu(); s.laden.zu?.(); s.radioWahl.zu(); s.napfWahl.zu(); s.spielzeug.schliesse(); for(const i of ['kiste','laden','pfoten','lager','tasche','hilfe','tuer','taufe','hundmenu','napfmenu','radiomenu','pokalschild']) document.getElementById(i).hidden=true; if(s.pinsel.an) document.getElementById('pinselfertig').click(); }"""
+    ZU="""()=>{ const s=__spiel; s.tuerMenue.zu(); s.laden.zu?.(); s.radioWahl.zu(); s.napfWahl.zu(); s.spielzeug.schliesse(); for(const i of ['kiste','laden','pfoten','lager','tasche','hilfe','tuer','taufe','hundmenu','napfmenu','radiomenu','pokalschild','umkleide']) document.getElementById(i).hidden=true; if(s.pinsel.an) document.getElementById('pinselfertig').click(); }"""
     await js("""async()=>{ const s=__spiel, h=s.stand.hund, H=s.stand.haus, W=await import('./waren.js'), T=await import('./tricks.js'), P=await import('./pokale.js'); h.name='Prinzessin Wilma'; H.muenzen=128450; for(const f in H.inventar) for(const id in W.FAECHER?.[f]?.waren??{}) if(!W.FAECHER[f].waren[id].bald) { const l=H.inventar[f]; if(Array.isArray(l)){ if(!l.includes(id)) l.push(id); s.spielzeug.dazu(id); } else l[id]=W.FAECHER[f].waren[id].einmal?1:99; } H.tasche={keks:4,lachs:2}; for(const id in T.TRICKS) h.training[id]={k:1,f:1,am:0,bis:0,n:9,gut:9}; h.klassen={gehorsam:{k:4,p:0,champion:true,siege:3,starts:9,verteidigt:1,zuletzt:[]}}; h.wettkampf={starts:1,am:Date.now()-36e5}; Object.assign(h.zustand,{energie:.9,laune:.8,hunger:.1,durst:.1,magen:0,fell:.1,bindung:.6}); H.pokale=Object.fromEntries(Object.keys(P.POKALE).map(id=>[id,{am:Date.UTC(2026,8,28),hund:h.name}])); s.betrete('wohnen'); Object.assign(s.HUND,{ort:'wohnen',...s.zimmerAlle.wohnen.punkt(0,0,3),platz:null,y:.022}); s.zimmerAlle.wohnen.haus.add(s.welpe.objekt); s.hunde.mach('umschauen'); }"""); await lauf(30); await js(ZU)
     # oben im Bild: die längsten Meldungen
     for t in ['Hier ist kein Platz dafür. Räum erst etwas weg 🐾','Dein Welpe ist gerade im Schlafzimmer 🐾','Prinzessin Wilma ist zu müde zum Trainieren']: await js('t=>{const w=document.getElementById("wo"), m=document.getElementById("meldung"); w.hidden=false; w.textContent="🐾 wartet am Futternapf im Schlafzimmer"; window.__mt??=setInterval(()=>{ if(window.__mtext){ m.textContent=__mtext; m.style.opacity=1; } },40); window.__mtext=t}',t); await schau('Meldung')
     await js('()=>{window.__mtext=""; clearInterval(__mt); delete window.__mt; document.getElementById("meldung").style.opacity=0}')
     for f in ('futter','leckerli','spielzeug','pflege','deko'): await js(ZU); await js('f=>__spiel.laden.oeffne(f)',f); await schau('Katalog')
     await js(ZU); await js('()=>__spiel.spielzeug.oeffne()'); await schau('Kiste'); await js("()=>{const s=__spiel.spielzeug; s.schliesse(); for(const [id,w] of [['ball','raum'],['tau','maul']]) Object.assign(s.D[id],{wo:w,ort:'schlaf'}); s.oeffne()}"); await schau('Kiste'); await js("()=>{const s=__spiel.spielzeug; s.schliesse(); for(const id of ['ball','tau']) s.D[id].wo='kiste'}")
+    await js(ZU); await js('()=>__spiel.schrankWahl.oeffne()'); await schau('Kleiderschrank')
     await js(ZU); await js("()=>{__spiel.radioWahl.oeffne()}"); await schau('Radio','()=>{window.__ohneBild=1; __spiel.bildschritt(1/60)}')
     await js(ZU); await js("()=>document.getElementById('pfotenknopf').click()"); await schau('Pfoten'); await js("()=>{document.getElementById('spielstand').open=true; const f=document.getElementById('frage'); f.hidden=false; f.querySelector('p').textContent='Stand von Prinzessin Wilma vom 28. September 2026, 22:45 Uhr, einspielen? Dein jetziger Stand ist dann weg.'}"); await schau('Pfoten, Spielstand'); await js("()=>{document.getElementById('frage').hidden=true; document.getElementById('stift').click()}"); await schau('Pfoten, Name'); await js("()=>{const f=document.getElementById('namefeld'); f.blur()}")
     await js(ZU); await js("()=>document.getElementById('taschenknopf').click()"); await schau('Tasche')
@@ -1464,6 +1466,7 @@ async def main():
         elif 'hunde' in sys.argv: info, f2 = await hunde(p, TEXTPASST, GROESSEN); aus = {'hunde':info, 'fehler':f2+fehler}
         elif 'spielzeug' in sys.argv: info, f2 = await spielsachen(p); aus = {'spielzeug':info, 'fehler':f2+fehler}
         elif 'deko' in sys.argv: info, f2 = await deko(p); aus = {'deko':info, 'fehler':f2+fehler}
+        elif 'umkleide' in sys.argv: info, f2 = await umkleide(p); aus = {'umkleide':info, 'fehler':f2+fehler}
         elif 'sofas' in sys.argv: info, f2 = await sofas(p); aus = {'sofas':info, 'fehler':f2+fehler}
         elif 'pokale' in sys.argv: info, f2 = await pokale(pg); aus = {'pokale':info, 'fehler':f2+fehler}
         elif 'passt' in sys.argv: info, f2 = await passt(pg); aus = {'passt':info, 'fehler':f2+fehler}
@@ -1480,7 +1483,7 @@ async def main():
         elif 'laden' in sys.argv: info, f2 = await laden(pg); aus = {**info, 'fehler':f2+fehler}
         elif 'finger' in sys.argv: info, f2 = await beruehrung(pg); i2, f3 = await gegenlaufen(pg); aus = {'finger':info, 'gegen den Hund':i2, 'fehler':f2+f3+fehler}
         else:
-            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['passt'], f17 = await passt(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['hunde'], f18 = await hunde(p, TEXTPASST, GROESSEN); aus['spielzeug'], f19 = await spielsachen(p); aus['sofas'], f20 = await sofas(p); aus['deko'], f21 = await deko(p); aus['fehler'] = aus.pop('fehler') + f18 + f19 + f20 + f21 + f14 + f15 + f16 + f17 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
+            aus = await pg.evaluate(PRUEF); aus['finger'], f2 = await beruehrung(pg); aus['gegen den Hund'], f6 = await gegenlaufen(pg); aus['streicheln'], f5 = await streicheln(pg); aus['laden'], f7 = await laden(pg); aus['leckerli'], f8 = await leckerli(pg); aus['baden'], f9 = await baden(pg); aus['buersten'], f10 = await buersten(pg); aus['tricks'], f11 = await tricks(pg); aus['wettkampf'], f12 = await wettkampf(pg); aus['toene'], f13 = await toene(pg); aus['pokale'], f16 = await pokale(pg); aus['passt'], f17 = await passt(pg); aus['umstellen'], f4 = await pg.evaluate(UMSTELLEN); f4 += await pinseln(pg); f3 = await speichern(pg); aus['start'], f14 = await ladebild(p); aus['warten'], f15 = await warten(p); aus['hunde'], f18 = await hunde(p, TEXTPASST, GROESSEN); aus['spielzeug'], f19 = await spielsachen(p); aus['sofas'], f20 = await sofas(p); aus['deko'], f21 = await deko(p); aus['umkleide'], f22 = await umkleide(p); aus['fehler'] = aus.pop('fehler') + f18 + f19 + f20 + f21 + f22 + f14 + f15 + f16 + f17 + f2 + f6 + f5 + f7 + f8 + f9 + f10 + f11 + f12 + f13 + f4 + f3 + fehler
         for k,v in aus.items(): print(k+':', v)
         await br.close()
 if __name__=="__main__": asyncio.run(main())
