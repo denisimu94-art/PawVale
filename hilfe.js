@@ -67,7 +67,7 @@ const THEMEN = [
   [vom('#hundmenu [data-tun=streicheln]'), 'Streicheln und Kuscheln', [
     ['Streicheln','Streich mit dem Finger über sein Fell. Schau ihn dabei gut an, er zeigt dir, wie er es findet. Oben füllt sich ein Herz.'],
     ['Hand ist blass','Dann hat er gerade genug. Später mag er wieder.'],
-    ['Kurz loben','Ist er bei dir, wisch einfach kurz über ihn, zum Beispiel wenn er das Spielzeug bringt. Er freut sich. Für die Bindung zählt das nur ein klitzekleines bisschen.'],
+    ['Kurz loben','Ist er bei dir, wisch einfach kurz über ihn, zum Beispiel wenn er das Spielzeug bringt. Er freut sich, auch auf der Spielwiese. Für die Bindung zählt das nur ein klitzekleines bisschen.'],
     ['Kuscheln','Setz dich aufs Sofa oder leg dich ins Bett. Dann ruf ihn oder tipp ihn an. Am Anfang ist er schüchtern. Je mehr er an dir hängt, desto eher kommt er von allein.']]],
   [()=>symbol('spielzeug'), 'Spielen', [
     ['Spielzeug holen','Aus der Kiste, oder du tippst an, was herumliegt. Neues gibt es im Katalog auf dem Bücherregal.'],

@@ -233,6 +233,20 @@ FEST='''([n,wurf])=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,S=s.spielze
 SITZ="""()=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,W=g.wiese,H=g.ich.H,aus=[],bild=n=>{ for(let k=0;k<n;k++) s.bildschritt(1/60); }; s.stand.hund.zustand.energie=.9;
  W.sitze.forEach((q,i)=>{ W.setz(q); let n=0; while(n++<1500&&!(g.sitz?.v>=1)) s.bildschritt(1/60); if(!g.sitz) aus.push('sitzt nicht: '+i); s.joy.y=-1; n=0; while(g.sitz&&n++<400) s.bildschritt(1/60); if(g.sitz) aus.push('steht nicht auf: '+i); bild(5); s.joy.y=0; bild(10); if(s.figur.objekt.position.y||s.figur.objekt.rotation.x) aus.push('schief: '+i); });
  for(const [w,x,z] of [['sand',-4.3,4.5],['teich',6.7,2]]){ s.stand.hund.zustand.energie=.9; W.tu(w); let nah=9; for(let i=0;i<1300;i++){ s.bildschritt(1/60); nah=Math.min(nah,Math.hypot(H.x-x,H.z-z)); } if(nah>.7) aus.push(w+' '+nah.toFixed(2)); if(H.drin) aus.push('bleibt im Teich'); } return aus; }"""
+# Mit dem Finger: kurz über ihn wischen (er freut sich, sie läuft nicht los, es dreht sich nichts), weit weg und mit Wurf-Wisch nicht. Und die Bank antippen
+STEHT="""([dx,dz])=>{ const s=__spiel,g=s.gassi,H=g.ich.H; window.__ohneBild=1; if(s.spielzeug.hand) s.spielzeug.leg(); g.sie.x=0; g.sie.z=1; s.sicht.w=0; g.wiese.hunde.forEach((o,i)=>{ o.D_.tu(function*(){ while(true) yield; }()); o.H.x=-7+i; o.H.z=-2; }); g.ich.tu(function*(){ while(true) yield; }()); g.ich.lobt=0; H.x=dx; H.z=1+dz; H.w=0.6; for(let i=0;i<90;i++) s.bildschritt(1/60); }"""
+ORT="(p)=>{ const s=__spiel,k=s.gassi.kam,o=s.gassi.ich.objekt.position,v=o.clone(); k.updateMatrixWorld(); if(p) v.set(...p); else v.y+=.26; v.project(k); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }"
+async def wischen(pg, ok, info):
+    js=pg.evaluate; wie="()=>{const g=__spiel.gassi; return [g.ich.lobt,g.sie.x,g.sie.z,__spiel.sicht.w]}"
+    async def wisch(ort, dx, dy):
+        await js(STEHT,ort); x,y=await js(ORT,None); a=await js(wie); await pg.mouse.move(x-dx/2,y-dy/2); await pg.mouse.down()
+        for i in range(1,7): await pg.mouse.move(x-dx/2+dx*i/6,y-dy/2+dy*i/6)
+        await pg.mouse.up(); b=await js(wie); await js("()=>{for(let i=0;i<20;i++) __spiel.bildschritt(1/60)}"); return b[0], max(abs(p-q) for p,q in zip(a[1:],b[1:]))
+    nah=await wisch([0.9,0.5],60,8); fern=await wisch([1.0,-3.4],50,6); info['Wiese: Drüberwischen']=[round(nah[0],2),round(nah[1],3),fern[0]]
+    ok(nah[0]>0.5, f'auf der Wiese drüberwischen: er freut sich nicht {nah}'); ok(nah[1]<0.02, f'auf der Wiese drüberwischen: sie läuft oder dreht {nah}'); ok(fern[0]<=0, f'auf der Wiese: Wischen geht auch von weit weg {fern}')
+    await js("()=>{const s=__spiel,q=s.gassi.wiese.sitze[2]; s.gassi.sie.x=q.x*.35; s.gassi.sie.z=q.z*.35; s.sicht.w=Math.atan2(-q.x,-q.z); for(let i=0;i<60;i++) s.bildschritt(1/60)}"); x,y=await js(ORT, await js("(()=>{const q=__spiel.gassi.wiese.sitze[2]; return [q.x,q.hoch,q.z]})()"))
+    await pg.mouse.click(x,y); ok(await js("()=>{const s=__spiel; for(let i=0;i<1200&&!s.gassi.sitz;i++) s.bildschritt(1/60); return !!s.gassi.sitz}"), f'Bank antippen: sie setzt sich nicht ({x:.0f},{y:.0f})')
+
 async def festes(pg, ok, info):
     js=pg.evaluate; G='__spiel.gassi'; heim="()=>{document.getElementById('gassiraus').click(); document.querySelector('#gassifrage [data-tun=raus]').click(); for(let i=0;i<120;i++) __spiel.bildschritt(1/60)}"; eng=9
     for q in (1.6,.6,.2,-.6):
@@ -246,7 +260,7 @@ async def festes(pg, ok, info):
     ok(not drin, f'auf der Wiese steckt ein Hund in etwas: {drin} Bilder {wo}'); ok(not h, f'auf der Wiese hängt ein Hund fest: {h}')
     r=await js(SITZ); ok(not r, f'Wiese benutzen: {r}')
     # sie läuft kreuz und quer: nie in etwas hinein, die Kamera nie in einem Busch, und es bleibt schlank
-    r=await js('''()=>{ const s=__spiel,g=s.gassi,F=g.wiese.feste; let drin=0, x=g.sie.x, z=g.sie.z, weit=0; for(let i=0;i<60*40;i++){ if(i%50===0){ const a=Math.random()*6.28; s.joy.x=Math.sin(a); s.joy.y=Math.cos(a); if(g.sie.z>5.5){ s.joy.y=-1; s.sicht.w=0; } } s.bildschritt(1/60); if(g.stand!=="wiese") break; weit+=Math.hypot(g.sie.x-x,g.sie.z-z); x=g.sie.x; z=g.sie.z; for(const f of F) if(Math.hypot(x-f.x,z-f.z)<f.r) drin++; } s.joy.x=s.joy.y=0; const i=s.rd.info; i.autoReset=false; i.reset(); window.__ohneBild=0; s.bildschritt(1/60); window.__ohneBild=1; const e={drin,weit:Math.round(weit),auftraege:i.render.calls,dreiecke:i.render.triangles}; i.autoReset=true; return e; }'''); info['Spielwiese']=r; ok(not r['drin'], f'sie läuft in etwas hinein: {r}'); ok(r['auftraege']<=132 and r['dreiecke']<850000, f'die Spielwiese ist zu schwer: {r}'); await js(heim)
+    r=await js('''()=>{ const s=__spiel,g=s.gassi,F=g.wiese.feste; let drin=0, x=g.sie.x, z=g.sie.z, weit=0; for(let i=0;i<60*40;i++){ if(i%50===0){ const a=Math.random()*6.28; s.joy.x=Math.sin(a); s.joy.y=Math.cos(a); if(g.sie.z>5.5){ s.joy.y=-1; s.sicht.w=0; } } s.bildschritt(1/60); if(g.stand!=="wiese") break; weit+=Math.hypot(g.sie.x-x,g.sie.z-z); x=g.sie.x; z=g.sie.z; for(const f of F) if(Math.hypot(x-f.x,z-f.z)<f.r) drin++; } s.joy.x=s.joy.y=0; const i=s.rd.info; i.autoReset=false; i.reset(); window.__ohneBild=0; s.bildschritt(1/60); window.__ohneBild=1; const e={drin,weit:Math.round(weit),auftraege:i.render.calls,dreiecke:i.render.triangles}; i.autoReset=true; return e; }'''); info['Spielwiese']=r; ok(not r['drin'], f'sie läuft in etwas hinein: {r}'); ok(r['auftraege']<=132 and r['dreiecke']<850000, f'die Spielwiese ist zu schwer: {r}'); await wischen(pg,ok,info); await js(heim)
 
 # Mehrere Hunde: nur einer kommt mit. Und Nisis Stand von vor dem Paket: Nach einem Spaziergang mit Spielwiese ist alles andere unverändert
 async def rudel(p, ok, info):

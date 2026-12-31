@@ -17,12 +17,13 @@ export function darsteller(modell,{hoehe,stimme}){
   /* ein Satz auf eine andere Höhe, aus dem Lauf heraus */
   function* satz(z,hoch=0.20,T=0.40){ const a={x:H.x,z:H.z,y:hoehe(H.x,H.z)}, y1=hoehe(z.x,z.z), w=Math.atan2(z.x-a.x,z.z-a.z); for(let t=0;t<1;){ t=Math.min(1,t+dt/T); H.x=a.x+(z.x-a.x)*t; H.z=a.z+(z.z-a.z)*t; luftY=a.y+(y1-a.y)*t+Math.sin(Math.PI*t)*hoch; dreheZu(w,9); o={luft:Math.sin(Math.PI*t),steigt:t<0.55?1:-0.6,schnell:1,froh:1}; yield; } luftY=null; neu=true; }
   const kunst=kunststuecke({HUND:H, warte, dreheZu, steh, raus:()=>{}, d:()=>dt, setz:v=>{ o=v; }});
-  const S={traegt:0, lenk:null, H,      // lenk(H,ziel): wohin er gerade laufen muss, um außen herum zu kommen (Spielwiese)
+  const S={traegt:0, lobt:0, zuIhr:null, lenk:null, H,      // lenk(H,ziel): wohin er gerade laufen muss, um außen herum zu kommen (Spielwiese)
     kunst, warte, laufe, satz, dreheZu, setz(v){ o=v; }, get uhr(){ return uhr; }, get dt(){ return dt; }, objekt:modell.objekt, K:modell.K,
     stelle(x,z,w){ Object.assign(H,{x,z,w,y:0.022,v:0,geh:0}); wLetzt=w; luftY=null; neu=true; },
     /* gen: was er tun soll. Ist es vorbei, bleibt er fröhlich stehen */
     tu(gen){ ablauf=gen; H.y=0.022; luftY=null; }, get fertig(){ return !ablauf; }, wird(fell){ modell.faerbe(fell); if(stimme) stimme.hoehe=FELLE[fell].hoehe; }, still(){ stimme?.still(); }, get ton(){ return modell.ton.value; }, get bellt(){ return !!o.bellt; },
     schritt(d){ dt=Math.max(1e-4,d); uhr+=dt; H.geh=0; o={}; if(ablauf&&ablauf.next().done) ablauf=null; if(!ablauf&&!Object.keys(o).length) o={froh:0.8};
+      if(S.lobt>0){ S.lobt-=dt; o={...o, froh:1, anlegen:Math.max(o.anlegen||0,0.5), geniesst:S.lobt>0.5?1:o.geniesst||0}; if(S.zuIhr&&H.geh<0.1&&!o.trinken) o.blick=S.zuIhr(); }      // kurz drübergewischt: wie lob() in aktion.js
       if(S.traegt){ o.maul=S.traegt; o.traegt=1; }      // die Zähne liegen am Spielzeug an (Spielwiese)
       stimme?.hoer(o,dt); const c=Math.cos(H.w), s=Math.sin(H.w), lg=o.haltung==='liegt', si=lg||o.haltung==='sitzt'||o.haltung==='maennchen', r=neu?1:1-Math.exp(-30*dt); neu=false;
       [[1,lg?0.25:0.13],[-1,lg?0.25:0.13],[1,si?-0.015:-0.20],[-1,si?-0.015:-0.20]].forEach(([q,z],i)=>{ const x=q*0.10; let h=-9; for(const v of [-0.06,0.01,0.08]) h=Math.max(h,hoehe(H.x+x*c+(z+v)*s,H.z-x*s+(z+v)*c)); boden[i]+=(h-boden[i])*r; });
