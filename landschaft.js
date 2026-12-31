@@ -159,7 +159,7 @@ export function baueLandschaft(){ const M=materialien(), G=formen(), szene=new T
     HAEUSER.forEach(([x,z,dreh],i)=>(i%2?V.haus2:V.haus1).hin(x,0,z,dreh,1)); for(const [x,z,dreh] of HAEUSER) for(let i=-3;i<3;i++){ const c=Math.cos(dreh), s=Math.sin(dreh); V.latten.hin(x+i*2*c+3.6*s,0,z-i*2*s+3.6*c,dreh,2,1,1); }
     for(let i=0;i<42;i++) hin(w()<0.6?V.baum1:V.baum2,aus(3.7,17,3.6),0.85+w()*0.5,TON[w()*5|0]); for(let i=0;i<40;i++) hin(V.busch,aus(1.9,4.6,2.9),0.75+w()*0.60,TON[w()*5|0]); for(let i=0;i<30;i++) hin(w()<0.5?V.blume1:V.blume2,aus(0.35,1.9,1.9),0.9+w()*0.5); for(let i=0;i<150;i++) hin(V.gras,aus(0.15,5,1.7),0.7+w()*0.7,TON[w()*5|0]);
     const feste=[...bau.feste]; for(const [x,z,r] of [[-1.72,6.55,PI],[2.75,-6.35,0],[-8.55,-1.05,Q_]]){ V.laterne.hin(x,0,z,r,1); feste.push({x,z,r:0.11}); }
-    for(const S of alle) S.fertig(); const N=24, G_={x:[],z:[],w:[],n:N,halt:{}}; for(let i=0;i<120;i++){ const s=Math.max(-0.9,i-24); G_.x.push(rand.tor.x); G_.z.push(rand.tor.z+s); G_.w.push(0); } gehweg(G_,HINTEN); return {feste, huellen:bau.huellen, napf:bau.napf}; }
+    for(const S of alle) S.fertig(); const N=24, G_={x:[],z:[],w:[],n:N,halt:{}}; for(let i=0;i<120;i++){ const s=Math.max(-0.9,i-24); G_.x.push(rand.tor.x); G_.z.push(rand.tor.z+s); G_.w.push(0); } gehweg(G_,HINTEN); return {feste, huellen:bau.huellen, sitze:bau.sitze, napf:bau.napf}; }
 
   const L=new THREE.Vector3();
   const S_={szene, sonne, V, abend, uM, fest, M, band, get weg(){ return W; },

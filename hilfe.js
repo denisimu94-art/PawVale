@@ -99,6 +99,7 @@ const THEMEN = [
     ['Spielzeug mitnehmen','Tipp vorher auf die Tasche und such bis zu drei Spielsachen aus. Auf der Wiese liegen sie unten im Bild. Danach sind sie wieder in der Kiste.'],
     ['Mit wem er spielt','Jeden Tag sind andere Hunde da. Tipp einen an, dann läuft er hin.'],
     ['Freundschaft','Wächst langsam, jeden Tag nur ein Stück. Ein Hund, den er schon kennt, kommt öfter wieder. Seine Freunde siehst du im Pfoten-Menü.'],
+    ['Hinsetzen, schaukeln, buddeln','Tipp auf Bank, Schaukel oder Picknickdecke, dann setzt sie sich. Lauf los, dann steht sie auf. Tipp auf Sand oder Teich, dann buddelt oder planscht er.'],
     ['Weiterlaufen','Der Knopf unten links, oder du läufst einfach durchs Tor.']]],
   [()=>bild(TRICKBILD.maennchen), 'Wettkampf', [
     ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Jede Disziplin hat höchstens drei Starts, alle acht Stunden kommen zwei dazu.'],
