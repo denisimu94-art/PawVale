@@ -26,6 +26,7 @@ Diese Datei wird bei jedem Start geladen und kostet Limit: unter 12.000 Zeichen 
 | Schmutz, Glanz, Wanne, Bürste | Fell, Baden, Bürsten |
 | Laune und Bindung, Streicheln, Kuscheln | Streicheln, Kuscheln, Bindung |
 | Tricks, Lernen | Tricks und Trainieren |
+| Karte, Spaziergang, Spielwiese, Freunden, Fundstücken | Spaziergang und Spielwiese |
 | Wettkampf, Bühne, Siegerehrung, Gegnern | Wettkampf und Bühne |
 | Pokalen, Pokalregal | Pokale |
 | Hundetönen, Musik | Töne |
@@ -67,12 +68,12 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 ## Dateien
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Seite, Münzen (`#muenzen`), Pinsel-Modus (`#pinsel`, `#lager`), Pfoten-Menü (`#pfoten`), Hund-Menü (`#hundmenu`), Napf-Menü (`#napfmenu`), Katalog (`#laden`), Spielzeug-Menü (`#kiste`), importmap |
+| `index.html` | Seite, CSS und alle Menüs (`#pfoten`, `#hundmenu`, `#laden`, `#tuer`, `#gassi` …), importmap |
 | `start.js`, `start/` | Ladebildschirm: echter Ladestand, Tipps · Nisis Bild dazu |
 | `spiel.js`, `blick.js` | Renderer, Steuerung, Antippen, Kamera, Türwechsel · Kamera weicht beim Ansehen Möbeln aus |
 | `stand.js` | Spielstand: Haushalt und Hunde getrennt, Sicherungsdatei, was passiert, während die App zu war (`vergeht`) |
 | `pfote.js` | Münzanzeige und Pfoten-Menü: Zustände, Rufen, Sichern, Einspielen |
-| `tasche.js` | Tasche neben dem Pinsel: Leckerli, später Spielzeug für unterwegs |
+| `tasche.js` | Tasche neben dem Pinsel: Leckerli, Spielzeug für unterwegs |
 | `hilfe.js` | das Fragezeichen: so geht das Spiel (`THEMEN`) |
 | `waren.js`, `laden.js` | Waren mit Preis, Wirkung und Symbol, Vorrat, Kaufen · Katalog (Shop) und Napf-Menü |
 | `napf.js`, `leckerli.js` | Näpfe füllen · Leckerli einstecken und geben, Fleck, Wischmopp, Zzz |
@@ -83,6 +84,9 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `figur.js`, `figur/`, `stuhl.js`, `kleiderschrank.js` | Avatar (Mädchen): Netz, Bilder, Bewegung · Stuhl am Tisch · Farben |
 | `streicheln.js`, `baden.js`, `buersten.js`, `training.js`, `ego.js` | die Ego-Ansichten · Finger und Blick darin |
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |
+| `gassi.js`, `karte.js` | Spaziergang: alle Regeln und Zahlen (Strecke, Kisten, Funde, Freundschaft) · Karte zum Einzeichnen |
+| `spaziergang.js`, `landschaft.js`, `unterwegs.js`, `leine.js` | Ablauf (`#gassi`) · Weg, Bäume, Häuser, Abendlicht · Kiste, Müll, Häufchen, Pfütze · Leine |
+| `spielwiese.js`, `zauber.js` | die anderen Hunde, holen und toben · Seifenblasen, Glitzer |
 | `klassen.js`, `wettkampf.js` | Wettkampf: Regeln, Noten, Preisgeld, Gegner · Menü an der Haustür (`#tuer`) und Ablauf (`#wett`) |
 | `pokale.js`, `pokalbau.js` | Pokale: Regeln und Plätze · Aussehen, Regal füllen |
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
@@ -114,11 +118,11 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 
 ## Testen
 - Einmalig: `cd tools && npm i`, `pip install playwright && playwright install chromium`.
-- `python3 tools/pruefen.py` testet alles (15 Minuten, im Hintergrund): muss `fehler: []` melden. Einzeln: `… start` (Ladebildschirm), `… warten` (Wartezeiten, zwei Fenster), `… finger` (Steuerung, Antippen, Ansehen), `… streicheln` (auch Kuscheln), `… laden` (Shop, Näpfe, Münz-Rechnung), `… leckerli` (auch Übelkeit, Schlaf), `… baden` und `… buersten` (Fell, Pflege), `… tricks` (Tage je Trick), `… wettkampf` (Ablauf, Tage bis zum Champion, Münzen), `… pokale` (Vergabe, Regal, Tage), `… passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `… toene` (Hundelaute), `… hunde` (drei Hunde zusammen, alter Spielstand; in `tools/hunde.py`), `… spielzeug` (Gekauftes, Röhre; in `tools/spielsachen.py`), `… sofas`, `… deko` (kaufen, tauschen, benutzen; in `tools/sofas.py`, `tools/deko.py`), `… umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis).
+- `python3 tools/pruefen.py` testet alles (20 Minuten, im Hintergrund): muss `fehler: []` melden. Einzeln, `python3 tools/pruefen.py …`: `start`, `warten`, `finger`, `streicheln`, `laden`, `leckerli`, `baden`, `buersten`, `tricks`, `wettkampf`, `pokale`, `spaziergang`, `passt` (Texte in allen Menüs auf fünf Bildschirmgrößen, neues Menü dort eintragen), `toene`, `hunde` (drei Hunde, alter Spielstand), `spielzeug`, `sofas`, `deko`, `umkleide`, `umstellen` (Pinsel-Modus, jedes Mal zufällig anders, `saat` steht im Ergebnis). Was jeder prüft, steht oben in `pruefen.py`.
 - `python3 tools/pruefen.py bilder` legt je Zimmer ein Übersichtsbild in `tools/bilder/`. Für Details eigene Winkel rendern.
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 
 ## Offen
-- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 7, Spielzeug, Sofas und Deko sind fertig, dann weiter mit 8. Landhaus-Zimmer, Vorhänge, Wände, Böden später.
-- Die Haustür führt zu den Wettkämpfen. Spaziergang (Paket 8), Frisbee und Agility kommen dort dazu, die beiden letzten sind im Menü schon blass zu sehen.
-- **Spezial-Spielzeug** (Nisi, 30.12.) gibt es nie im Shop, nur beim Spaziergang (Liste in `plan.md`).
+- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 8 (ohne Boutique), Spielzeug, Sofas und Deko sind fertig. Landhaus-Zimmer, Vorhänge, Wände, Böden später.
+- Auf der Karte blass, bis sie gebaut sind: Boutique, Tierheim, Frisbee-Wiese, Agility-Park. Halterpunkte kommen mit Paket 9.
+- **Spezial-Spielzeug** (Nisi, 30.12., `fund:true` in `waren.js`) gibt es nie im Shop, nur in Geschenkboxen.

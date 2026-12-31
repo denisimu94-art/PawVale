@@ -3,7 +3,8 @@
 Grundlage: `spezifikation.md` (Nisis Prompt aus Gemini, unverändert). Sie ist lang: pro Paket nur die genannten Abschnitte lesen.
 Jedes Paket ist für sich spielbar. Erst Bilder, dann Nisis OK, dann pushen. Abschnitt 10 der Spezifikation (Reihenfolge) ist durch diesen Plan ersetzt, weil Schritt 1 dort viel zu groß ist.
 
-## Schon da (Stand 30.12.)
+## Schon da (Stand 31.12.)
+Paket 8 ohne Boutique (31.12.): Haustür → Spaziergang → Route auf der Karte einzeichnen → an der Leine laufen, mit Geschenkboxen, Pfützen, Müll, Häufchen und Nachbarshunden. Hundespielwiese mit Freundschaften, Spielzeug aus der Tasche, fünf Fundstücke, abends wird es draußen Abend. Einzelheiten und Zahlen unten bei „Paket 8“.
 Bis zu 3 Hunde gleichzeitig (30.12.): siehe unten. Einen zweiten bekommt man erst im Tierheim.
 Ladebildschirm mit Nisis Bild (29.12.): Der Balken zeigt den echten Ladestand, bei jedem Start gibt es einen anderen Tipp.
 Paket 7, Teil 3: neun Pokale fürs Regal im Schlafzimmer, jeder sieht anders aus. Antippen zeigt, wofür es ihn gab und wann. Neue stehen auf der Karte nach dem Wettkampf, zu Hause verdiente kommen als kurze Meldung. Was schon geschafft war, zählt mit.
@@ -17,7 +18,7 @@ Hund-Menü (Nisi, 28.12.): nur **Streicheln, Trainieren, Ansehen**, dazu **Lecke
 Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Zustände, Rassen-Werte, Rufen, Spielstand). Persönlichkeit ist noch leer (Paket 9).
 4 Zimmer mit Durchgängen und Garten · Sofa, Sessel, Tisch, Regal, Körbchen, Spielzeugkiste (Ball, Tau, Knochen), Leine am Haken, Badewanne, Pflegeschrank, Näpfe, Bett, Kleiderschrank, Pokalregal · Labrador-Welpe mit Eigenleben (Abschnitt 4 größtenteils), Hecheln vorbereitet · neuer Avatar (Mädchen, ersetzt den DreamVale-Avatar) · Paket 1: unsichtbare Split-Steuerung, Antippen (Hund-Menü mit Sitz/Pfote/Ansehen, Sofa, Bett, Näpfe, Körbchen, Radio) · Kamera drehen, Wände blenden sich aus (Kamera-Grenzen aus Abschnitt 2 damit nicht nötig).
 
-Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
+Fehlt komplett: Frisbee und Agility, Tierheim, Boutique.
 
 ## Pakete
 **Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, neun Sofas und die Deko aus acht Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.** Zum Frisbee-Wurf siehe „Werfen: zielen statt wischen“.
@@ -31,7 +32,7 @@ Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 | 5 ✓ | Füttern, Leckerli, Shop über den Katalog auf dem Bücherregal (Nisi, 28.12.; kein Buch auf dem Couchtisch), Übelkeit und Wegputzen, Schlaf | 3, 6 |
 | 6 ✓ | Fell und Baden (Ego), Bürsten (Ego), Glanz, Fach „Pflege“ im Katalog | 1, 3, 6 |
 | 7 ✓ | Tricks, Holzbühne, Gehorsams-Wettkampf, **Pokale** (erste Einnahmequelle) | 3, 6, 9 |
-| 8 | Karte, Spaziergang, **Hundespielwiese** (siehe unten), Boutique, Kleiderschrank, Fundstücke. Spielzeug in die Tasche packen (`tasche.js`, der Platz dafür ist schon da). **Spezial-Spielzeug gibt es nur hier** (Nisi, 30.12., Liste unten bei „Kaufbare Sachen“). **Macht ihn schmutzig** (Nisi, 29.12.: nach jedem Spaziergang deutlich): am Ende `schmutzig(hund,'spaziergang')`, bei jeder Pfütze `schmutzig(hund,'pfuetze')`. **Ob er mitkommt:** vorher `keineLust(hund)` fragen ('' = ja, sonst der Satz, warum nicht, auch bei schlechter Laune), dazu die halbe Stunde Pause nach jedem Spaziergang (echte Zeit) | 3, 8 |
+| 8 ✓ | Karte, Spaziergang, Hundespielwiese, Fundstücke, Spielzeug in der Tasche. **Offen: Boutique** (auf der Karte blass, dazu Kleidung für den Kleiderschrank) | 3, 8 |
 | 9 | Tierheim (beim Adoptieren gleich den Namen vergeben), 4 weitere Rassen, Fellfarben, Persönlichkeit (auch fürs Eigenleben), Halterlevel | 1, 4, 5, 6, 8 |
 | 10 | Frisbee-Wiese. **Macht ihn schmutzig:** `schmutzig(hund,'frisbee')` nach jedem Wettkampf oder Training dort | 9 |
 | 11 | Agility-Park. Das Hindernis fürs Wohnzimmer gibt es schon: die Stoffröhre (30.12.), der Park benutzt `hund.agility` weiter (`hindernis.js`, drinnen geht es nur bis 50 %). **Der Park macht ihn schmutzig:** `schmutzig(hund,'agility')`, das Hindernis drinnen nicht | 3, 9 |
@@ -51,6 +52,28 @@ Die Trennung „feste Clickbox / freie Deko“ aus Abschnitt 3 und 7 gilt nicht:
 - **Töne** (Nisi, 29.12., Freesound, alle CC0): Bellen, Heulen, Winseln, Hecheln, Fressen, Trinken, Schnüffeln, Gähnen, Schnarchen. Herkunft in `sounds/HERKUNFT.md`. Das Schütteln ist selbst gerechnet (`klang.js`). Schritte sind still, auch auf dem Teppich (Nisi, 29.12.: Trappeln weg). **Es fehlen:** Kaugeräusche fürs Spielzeug (Nisi, 29.12.: bis dahin kaut er still, sie holt welche), die Wassertropfen beim Schütteln nach dem Baden (gerechnet klangen sie Nisi nicht echt genug, sie sucht Aufnahmen), Spielknurren ist kein Muss.
 - **Pokale** (Nisi, 29.12.): Regal mit 11 Plätzen. Mitte: erster Sieg je Klasse (Holz, Bronze, Silber, Gold). Oben in der Mitte: Champion, **die beiden Plätze daneben bleiben frei für die Champions in Frisbee und Agility**. Unten: Goldener Welpe (alle Tricks perfekt), Traumnote (Sieg bei den Champions ab 9,2), Krone (Titel zehnmal verteidigt), Beste Freunde (100 % Bindung). Die kleineren Pokale von Frisbee und Agility kommen in ein zweites, **kaufbares** Regal.
 - **Wie lange** (`pruefen.py pokale`, zweimal am Tag, in Tagen): Holz 3, Bronze 4, Silber 7,5, Gold 11,5, Welpe 13,5, Champion 17, Krone 26, Traumnote 36, Beste Freunde 40. Einmal am Tag: Champion 24, Krone 30. Gerechnet mit drei Starts auf Vorrat. Traumnote ab 9,4 hieße 75 Tage, ab 9,5 käme sie nie.
+
+## Paket 8: Spaziergang (31.12., Nisi schlief, darum das meiste ohne Rückfrage entschieden)
+- **Haustür:** oben umschalten zwischen „Spaziergang“ und „Wettkämpfe“, der Spaziergang steht vorn. Mehrere Hunde: Einer kommt mit, über der Karte ausgesucht.
+- **Route:** mit dem Finger vom Haus weg zeichnen. Den Heimweg ergänzt das Spiel (gepunktet). Mit voller Kraft reicht es beim Labrador für 420 Meter, das sind gut zwei Minuten Rennen. Es hängt an seinem Wert für Ausdauer und an seiner Energie. Der Weg draußen macht dieselben Kurven, Wald, Dorf und Teich liegen wie auf der Karte.
+- **Danach:** eine halbe Stunde Pause für diesen Hund. Schmutz, Durst, Hunger und Energie zählen Meter für Meter, darum stimmt alles, auch wenn die App unterwegs zugeht.
+- **Geschenkboxen:** drei auf Vorrat, alle fünf Stunden eine neue, für alle Hunde zusammen. Darin: 3 bis 9 Münzen, in vier von zehn Leckerli, ganz selten ein Fundstück.
+- **Pfütze:** Er will manchmal hinein, man kann ihn vorbeiziehen. **Müll:** antippen oder weiterziehen, sonst ist ihm flau. **Häufchen:** antippen räumt es weg, liegen lassen kostet 5 Münzen (statt der Halterpunkte, bis es die in Paket 9 gibt).
+- **Nachbarshunde** sitzen am Wegrand, ohne Menschen. Stehen bleiben, dann lernen sie sich kennen.
+- **Spielwiese:** Führt die Route daran vorbei, geht es von selbst durchs Tor, hinaus durchs Tor oder mit dem Knopf. Jeden Tag drei Hunde, einer davon meist einer, den er schon kennt, nie dieselben wie gestern, nie einer mit der Fellfarbe eines eigenen Hundes. Bis zu drei Spielsachen in der Tasche, sie bleiben in der Kiste liegen. Die anderen Hunde klauen auch mal den Ball.
+- **Freundschaft** gehört zum Hund, höchstens 17 Punkte am Tag je Freund: Fremde, Bekannte, Kumpel, Freunde, beste Freunde. Die Liste steht im Pfoten-Menü.
+- **Fundstücke** (`fund:true`): Die Chance je Box steigt, je länger nichts kam, und jedes gibt es nur einmal. Seifenblasen-Stab: Auf den Boden tippen pustet Blasen, er springt danach. Aero-Ring: 1,6-mal so weit und flach. Bumerang: Schleife und zurück vor ihre Füße. Leucht-Frisbee: glüht abends draußen, macht dann mehr Laune. Prisma: schwebt doppelt so lang, ab und zu eine Münze, höchstens 6 am Tag. Gebaut nach Nisis Beschreibung, das Bild (Reihe 5) lag nicht im Repo.
+- **Abend:** Nach der Uhr und der Jahreszeit wird es draußen Abend (`abendlicht`), mit Licht in Fenstern und Laternen, aber nie dunkel. Zu Hause bleibt es hell.
+- **Gerechnet** (`pruefen.py spaziergang`):
+
+| | einmal am Tag | zweimal am Tag |
+|---|---|---|
+| Münzen am Tag (Wettkämpfe: rund 140) | 11 | 17, mehr geht auch bei Dauerspielen nicht |
+| erstes Fundstück | Tag 12 | Tag 8 |
+| alle fünf Fundstücke | Tag 69 | Tag 45 |
+
+  Freundschaften, wenn er jeden Tag auf der Wiese ist: erster Kumpel Tag 3, erster Freund Tag 11, erster bester Freund Tag 23, drei beste Freunde Tag 36. Jeden zweiten Tag dauert es etwa doppelt so lang.
+  Bindung: 100 % nach etwa 30 statt 41 Tagen, wenn man wirklich alles jeden Tag macht. Schneller als 29 Tage geht wegen der Tagesgrenze nie.
 
 ## Hundespielwiese (Nisi, 29.12., gehört zum Spaziergang, Paket 8)
 - Man erreicht sie auch beim Spaziergang. Dort spielt sie draußen mit ihm, mit dem Spielzeug, das sie in der **Tasche** dabeihat.
@@ -110,7 +133,7 @@ Neues Spielzeug und neue Deko werden gemeinsam mit Nisi designt, als eigener Sch
 - **Es fehlt:** ein Quietschton fürs Plüsch und Kaugeräusche (Nisi sucht Töne), Zerren gegen sie.
 
 ### Spezial-Spielzeug: nur beim Spazierengehen zu finden (Nisi, 30.12., Reihe 5), nie im Shop
-Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt nicht im Repo, Nisi danach fragen.
+Fertig seit 31.12. (nach der Beschreibung gebaut, das Bild lag nicht im Repo), siehe „Paket 8“. In Paket 10 sollen die Frisbees auch im Wettkampf wirken.
 | Was | Aussehen | Wirkung (Nisis Worte) |
 |---|---|---|
 | Seifenblasen-Stab | hellblauer Stab mit Ring | erzeugt Blasen, nach denen der Hund springt |

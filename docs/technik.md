@@ -172,6 +172,19 @@ Dateien: `tricks.js`, `kunst.js`, `training.js`, `trickbild.js`, `aktion.js` (`T
 - **Gib Laut** bellt bei jedem `bellt:1` in `kunst.js`, den Ton macht `laute.js` von selbst.
 - **Trainieren blass** (Nisi, 30.12.): `ohneTraining()` in `spiel.js` sagt, warum es gerade nicht geht (braucht etwas, zu müde, keine Lust, alle Tricks müssen sacken). Derselbe Satz kommt beim Antippen. Neuer Grund gehört dort hinein.
 
+## Spaziergang und Spielwiese
+- **Aufteilung:** `gassi.js` hat alle Regeln und Zahlen und kennt kein three (läuft auch in node, zum Rechnen). `karte.js` zeichnet die Karte und nimmt den Finger, `spaziergang.js` ist der Ablauf (Zustand `stand`: `weg`, `tor`, `wiese`, `da`, `karte`), `spielwiese.js` nur das, was auf der Wiese passiert.
+- **Eigene Szene** wie bei der Bühne: `gassiHin`/`gassiHeim` in `spiel.js` hängen Mädchen und Hund um. Es sind dieselben Objekte wie zu Hause, darum gelten Kleiderschrank-Farben und Schmutz von selbst. Zu Hause steht solange alles still (`gassi.laeuft`).
+- **Weg:** `wegAus(P)` macht aus der Zeichnung alle Meter einen Punkt (`W.x`, `W.z`, `W.w`, `W.karte`). Gerechnet wird in `s` (Meter auf dem Weg) und `q` (quer dazu, rechts ist plus): `stelle(W,s,q)` und zurück `woAuf(W,p,ungefähr)`. In Kurven ist innen kürzer, deshalb teilt `woAuf` durch `1+Kurve·q`, sonst bleibt sie dort hängen.
+- **Schlank:** `landschaft.js` baut nur die Felder um die beiden, jede Sorte ist ein `InstancedMesh` mit fester Zahl (`V`), Felder werden aus der `saat` immer gleich neu gewürfelt. Alles sinkt in der Ferne weg (`BIEGE` im Shader). Einzelne Dinge (Kiste, Hunde) müssen sich selbst um `senke(Abstand)` tiefer setzen. Rund 25 Draw Calls, die Wohnung hat über 100.
+- **Meter für Meter:** `laeuftWeiter()` zieht Energie, Durst und Hunger ab und macht ihn schmutzig, die Pause steht ab dem ersten Meter in `hund.gassi.bis`. Geht die App unterwegs zu, ist man danach zu Hause, und alles stimmt trotzdem. `merke()` speichert solange den Platz und den Blick von zu Hause (`sichtWar`), und Spielzeug auf der Wiese als „in der Kiste“.
+- **Leine:** Verlet-Seil von der Hand zur Schlaufe an `K.brust`. Walzen um den Hund halten es draußen. Er bleibt bei `LEINE.lang`, versperrt er ihr den Weg, wechselt er die Seite (`seite`, `stoss`).
+- **Dinge am Weg** sind Einträge in `liste` (`art`, `s`, `q`), das Netz (`ding`) kommt erst, wenn sie in der Nähe sind. Im Test eigene Einträge hineinlegen, nie einen vorhandenen verschieben (Platz ist schon ausgerechnet).
+- **Spielwiese:** `spielzeugKiste` arbeitet draußen mit, weil `spiel.js` ihr dort einen Raum `wiese` und als Mädchen `gassi.sie` gibt (`wiese_()`, `ichHier`). Jeder andere Hund ist ein `darsteller()` mit einem Ablauf (`bummelt`, `jagt`, `klaut`). Läuft ein Ablauf aus, fängt `schritt()` ihn mit `bummelt` neu an, sonst bliebe der Hund stehen. `belegt` heißt: spielt gerade mit jemandem.
+- **Fundstücke:** `flug` in `FORM` ändert Schwerkraft und Zeit, `bogen` fliegt eine feste Schleife (`s.bahn`), `reicht` wirft weiter. Solange etwas mit `flug` noch in der Luft ist, wartet er darunter und schnappt es im Sprung (`springtHoch`, auf der Wiese in `greift`). `blasen` wird nicht geworfen, `wurf()` und `wurfNach()` geben dann `null` zurück.
+- **Fliegendes Spielzeug** wird erst unter 60 cm von Möbeln weggeschoben (31.12.). Vorher trieben alle Frisbees über Tisch und Sofa zur Seite ab und landeten nicht da, wo man hintippt.
+- **Abend:** `stimmung(0..1)` stellt Himmel, Licht, Dunst und Laub zusammen um. Fenster und Laternen erkennt der Shader an ihrer Farbe. Die Hunde haben eigenes Licht und bekommen es über `ton`. Zum Anschauen `window.__abend=1` setzen.
+
 ## Wettkampf und Bühne
 Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`, `garten.js` (`park()`), `hund.js` (`FELLE`)
 
