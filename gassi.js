@@ -10,8 +10,8 @@ const zahl = (v,sonst=0) => Number.isFinite(v) ? v : sonst;
 export const wuerfelAus = saat => { let z=typeof saat==='string' ? [...saat].reduce((s,c)=>(s*31+c.charCodeAt(0))%2147483647,7) : Math.floor(saat); z=Math.abs(z)%2147483646+1; for(let i=0;i<3;i++) z=z*48271%2147483647; return () => (z=z*48271%2147483647)/2147483647; };
 
 /* pause: Minuten nach jedem Spaziergang, je Hund, nach der Uhr · jeAusdauer: so viele Meter schafft er ausgeruht je Punkt Ausdauer (Labrador 7: 420) · rest: so viel Energie bleibt ihm immer · kraft: so viel kostet die längste Runde · kurz: kürzer lohnt sich nicht
-   durst, hunger: kommt auf der längsten Runde zu dem dazu, was sowieso vergeht */
-export const GASSI = {pause:30, jeAusdauer:60, rest:0.15, kraft:0.75, kurz:80, durst:0.14, hunger:0.08};
+   durst, hunger: kommt auf der längsten Runde zu dem dazu, was sowieso vergeht · laune: so viel steigt sie dabei. Danach ist er schmutzig, und davon sinkt sie zu Hause bald wieder, bis er gebadet ist */
+export const GASSI = {pause:30, jeAusdauer:60, rest:0.15, kraft:0.75, kurz:80, durst:0.14, hunger:0.08, laune:0.18};
 export const ganz = hund => GASSI.jeAusdauer*klemm(zahl(hund.werte?.ausdauer,5),1,10);
 /* So weit kommt er gerade, in Metern: hängt an Ausdauer (Rasse) und Energie (ausgeruht oder müde) */
 export const reichweite = hund => ganz(hund)*klemm((hund.zustand.energie-GASSI.rest)/GASSI.kraft);
@@ -19,7 +19,7 @@ export const pauseRest = (hund,jetzt=Date.now()) => Math.max(0, Math.ceil(((hund
 /* Warum er gerade nicht mitkommt, '' = er kommt mit. Der Rest vom Satz, davor steht sein Name */
 export const bleibtDa = (hund,jetzt=Date.now()) => { const r=pauseRest(hund,jetzt); return keineLust(hund) || (r ? `ruht sich noch ${r} Min. aus` : reichweite(hund)<GASSI.kurz ? 'ist zu müde für eine Runde' : ''); };
 /* Bild für Bild, m Meter von `gesamt`: So stimmt alles, auch wenn die App mittendrin zugeht. Die Pause rückt dabei mit */
-export function laeuftWeiter(hund, m, gesamt, jetzt=Date.now()){ const z=hund.zustand, u=m/ganz(hund); z.energie=klemm(z.energie-u*GASSI.kraft, Math.min(z.energie,0.05)); z.durst=klemm(z.durst+u*GASSI.durst); z.hunger=klemm(z.hunger+u*GASSI.hunger); if(gesamt>0) schmutzig(hund,'spaziergang',m/gesamt); hund.gassi.bis=jetzt+GASSI.pause*MIN; }
+export function laeuftWeiter(hund, m, gesamt, jetzt=Date.now()){ const z=hund.zustand, u=m/ganz(hund); z.energie=klemm(z.energie-u*GASSI.kraft, Math.min(z.energie,0.05)); z.durst=klemm(z.durst+u*GASSI.durst); z.hunger=klemm(z.hunger+u*GASSI.hunger); z.laune=klemm(z.laune+u*GASSI.laune*Math.min(1,1.3-z.laune)); if(gesamt>0) schmutzig(hund,'spaziergang',m/gesamt); hund.gassi.bis=jetzt+GASSI.pause*MIN; }
 
 /* ---------- Die Karte: 340 × 300 Einheiten, MASS Meter je Einheit ---------- */
 export const KARTE = {b:340, h:300, mass:0.8, heim:{x:172,y:258}, fang:22};      // fang: so nah muss die Linie an einem Ort vorbei
@@ -68,7 +68,7 @@ export const besucht = P => { const l=runde(P), aus=[]; for(const id in ORTE) if
 /* Ort auf dem Weg: s Meter weit, q Meter rechts von der Mitte */
 export function stelle(W,s,q=0){ const i=klemm(s+VOR,0,W.x.length-1.001), k=Math.floor(i), u=i-k, w=W.w[k]+(W.w[Math.min(k+1,W.w.length-1)]-W.w[k])*u; return {x:W.x[k]+(W.x[k+1]-W.x[k])*u-Math.cos(w)*q, z:W.z[k]+(W.z[k+1]-W.z[k])*u+Math.sin(w)*q, w}; }
 /* umgekehrt: wie weit auf dem Weg und wie weit daneben ist der Punkt? ungefaehr: wo er im letzten Bild war */
-export function woAuf(W,p,ungefaehr){ let best=1e9, bi=0; const a=klemm(Math.floor(ungefaehr)+VOR-7,0,W.x.length-2), b=Math.min(W.x.length-2,a+15); for(let i=a;i<=b;i++){ const d=(p.x-W.x[i])**2+(p.z-W.z[i])**2; if(d<best){ best=d; bi=i; } } const w=W.w[bi], dx=p.x-W.x[bi], dz=p.z-W.z[bi]; return {s:bi-VOR+dx*Math.sin(w)+dz*Math.cos(w), q:-dx*Math.cos(w)+dz*Math.sin(w), w}; }
+export function woAuf(W,p,ungefaehr){ let best=1e9, bi=0; const a=klemm(Math.floor(ungefaehr)+VOR-7,0,W.x.length-2), b=Math.min(W.x.length-2,a+15); for(let i=a;i<=b;i++){ const d=(p.x-W.x[i])**2+(p.z-W.z[i])**2; if(d<best){ best=d; bi=i; } } const w=W.w[bi], dx=p.x-W.x[bi], dz=p.z-W.z[bi], q=-dx*Math.cos(w)+dz*Math.sin(w), kurve=(W.w[Math.min(bi+1,W.w.length-1)]-W.w[Math.max(0,bi-1)])/2; return {s:bi-VOR+(dx*Math.sin(w)+dz*Math.cos(w))/(1+kurve*q), q, w}; }      // innen in der Kurve ist ein Meter Weg kürzer
 
 /* ---------- Geschenkboxen: Sie liegen nicht einfach immer da. Auf Vorrat drei, alle fünf Stunden kommt eine dazu, für alle Hunde zusammen. Mehr Runden bringen also nicht mehr Münzen ---------- */
 export const KISTEN = {vorrat:3, stunden:5, abstand:95, muenzen:[3,9], leckerli:0.40, glueck:0.0009, geschenk:{keks:[0.55,2], kaese:[0.30,1], lachs:[0.15,1]}};      // abstand: höchstens eine je so viele Meter · muenzen: von bis · leckerli: so oft sind Leckerli darin statt Münzen · glueck: siehe spezialChance

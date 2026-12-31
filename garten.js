@@ -113,3 +113,22 @@ export function park(boden=-0.55){
       #include <colorspace_fragment>
     }`});
   const n=new THREE.Mesh(g,m); n.frustumCulled=false; n.renderOrder=-1; return n; }
+
+/* Der Himmel überm Spaziergang (landschaft.js): Wolken, dahinter Bäume am Horizont. Ein Bild über den ganzen Schirm, das nur von der Blickrichtung abhängt, darum passt es überall auf dem Weg */
+export function himmel(abend={value:0}){
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0, 3,-1,0, -1,3,0]),3));
+  const m=new THREE.ShaderMaterial({depthWrite:false, uniforms:{uA:{value:atlas},uZeit:zeit,uAbend:abend}, vertexShader:`varying vec3 vD; void main(){ vec4 v=inverse(projectionMatrix)*vec4(position.xy,1.,1.); vD=(inverse(viewMatrix)*vec4(v.xyz/v.w,0.)).xyz; gl_Position=vec4(position.xy,.99999,1.); }`,
+    fragmentShader:`uniform sampler2D uA; uniform float uZeit,uAbend; varying vec3 vD;
+    float hz(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); } float wo(vec2 p){ return ra(p)*.5+ra(p*2.1+7.)*.3+ra(p*4.3+3.)*.2; }
+    vec4 ring(float a,float e,float unten,float hoch,float mal,float band){ float v=(e-unten)/hoch; if(v<0.) return vec4(0.); if(v>.995) return vec4(0.); return texture2D(uA,vec2(a*mal,1.-(band+1.-v*.992-.004)/4.)); }
+    void main(){ vec3 d=normalize(vD); float a=atan(d.x,-d.z)/6.2831853, e=d.y/max(.05,length(d.xz)); vec3 c=mix(vec3(.90,.95,.95),vec3(.56,.78,.93),smoothstep(-.05,.50,d.y));
+      vec2 w=d.xz/max(d.y+.22,.05); float wk=smoothstep(.50,.74,wo(w*.55+vec2(uZeit*.006,2.))); c=mix(c,vec3(1.,.995,.98),wk*.92*smoothstep(-.05,.10,d.y));
+      c=mix(c,mix(vec3(.99,.82,.66),vec3(.62,.60,.80),smoothstep(-.02,.55,d.y))*(1.+.10*wk),uAbend*.85);
+      vec4 f=ring(a,e,-.13,.27,9.,3.); c=mix(c,mix(f.rgb,vec3(.86,.93,.88),.30),f.a);
+      f=ring(a+.013,e,-.17,.19,14.,2.); c=mix(c,mix(f.rgb,vec3(.84,.91,.80),.26),f.a);
+      if(e<-.10) c=mix(c,vec3(.74,.84,.62),smoothstep(-.10,-.16,e));
+      c=mix(c,vec3(dot(c,vec3(.3,.6,.1))),.08);
+      gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(2.2)),1.);
+      #include <colorspace_fragment>
+    }`});
+  const n=new THREE.Mesh(g,m); n.frustumCulled=false; n.renderOrder=-1; return n; }
