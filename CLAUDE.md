@@ -123,6 +123,6 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 - Neues bekommt eigene Tests. Am Handy kann Claude nicht testen, das sagen. Nisi spielt auf Android.
 
 ## Offen
-- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 8 (ohne Boutique), Spielzeug, Sofas und Deko sind fertig. Landhaus-Zimmer, Vorhänge, Wände, Böden später.
+- **Reihenfolge** (Nisi, 29.12.): Paket 1 bis 8 (ohne Boutique), Spielzeug, Sofas, Deko fertig. Landhaus-Zimmer, Vorhänge, Wände, Böden später.
 - Auf der Karte blass, bis sie gebaut sind: Boutique, Tierheim, Frisbee-Wiese, Agility-Park. Halterpunkte kommen mit Paket 9.
 - **Spezial-Spielzeug** (Nisi, 30.12., `fund:true` in `waren.js`) gibt es nie im Shop, nur in Geschenkboxen.
