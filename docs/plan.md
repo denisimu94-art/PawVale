@@ -20,7 +20,7 @@ Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Z
 Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 
 ## Pakete
-**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, neun Sofas und die Deko aus acht Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.**
+**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, neun Sofas und die Deko aus acht Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.** Davor kann das Zielen beim Werfen kommen (Nisi, 31.12.), siehe „Werfen: zielen statt wischen“.
 
 | # | Inhalt | Abschnitte |
 |---|---|---|
@@ -119,6 +119,13 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 | Nacht-Leucht-Frisbee | hellgrün, leuchtet | glüht im Dunkeln, perfekt für Abend-Spaziergänge |
 | Regenbogen-Prisma | schillernde Frisbee mit Glitzer | lange Schwebezeit, Glitzer-Effekt und Münz-Bonus |
 
+### Werfen: zielen statt wischen (Nisi, 31.12.: „Klingt gut, das versuchen wir“) – offen
+**Warum:** Jetzt zählt nur die Länge vom Wisch in Bildpunkten (`werfen()` in `spiel.js`: (Länge − 30) / 70 Meter, 0,7 bis 5,5, schneller als 320 ms). Man sieht vor dem Loslassen nichts, die Höhe geht gar nicht. Fürs Frisbee (Paket 10) muss es präzise sein.
+- **Schritt 1, Ball zu Hause:** Finger auf das Mädchen legen (sie hat ein Spielzeug in der Hand) und dahin ziehen, wo es landen soll. Gepunktete Flugbahn und Ring am Boden, beim Loslassen fliegt es genau dorthin. In Metern rechnen, nicht in Bildpunkten, damit es auf jedem Handy gleich ist. Der schnelle Wisch bleibt für „einfach mal werfen“. Dann probiert Nisi es am Handy, bevor es weitergeht.
+- **Schritt 2, Frisbee (Paket 10):** Richtung und Weite genauso. Solange man zielt, wippt die Bahn zwischen flach und hoch, der Moment vom Loslassen bestimmt die Höhe. Flach ist schnell, er muss sprinten. Hoch gibt ihm Zeit zum Springen und bringt mehr Punkte.
+- **Schwerer in höheren Klassen:** Die Bahn wippt schneller, man sieht nur noch ihren Anfang, später kommt Wind dazu.
+- **Aufpassen:** Laufen, Drehen, Antippen und der Wisch über den Hund dürfen dadurch nicht anders werden (`pruefen.py finger`). Erklärung nur beim Fragezeichen (`hilfe.js`).
+
 ### Deko: sechs Sofas (Nisi, 30.12., nach ihren Bildern) – fertig
 - **Skandi 220, Waldhütte 320, Landhaus 380, Botanisch 420, Künstler 460, Retro 550 Münzen**, zusammen 2.350. Mit dem Spielzeug sind das 3.505, also mehr, als bis zum Champion hereinkommt (2.800): Man muss sich entscheiden oder weiter antreten. Eine echte Belohnung ist nur das Aussehen, keins kann mehr als das andere.
 - **Auf allen** kann sie sitzen, der Hund kuschelt und schläft darauf. Auf Waldhütte und Landhaus (Zweisitzer) passt ein Hund neben sie, auf die anderen zwei. Beim Retro schläft er auf der Insel.
@@ -133,6 +140,7 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 - **Näpfe und Kiste** sind immer dieselben Stücke mit anderem Aussehen, man wechselt im Katalog. So kann nichts verloren gehen, was darin ist.
 - **Wie lange es dauert** (grob gerechnet): Bis zum Champion (Tag 20) kommen etwa 2.800 Münzen herein, danach 70 je Sieg, bei zweimal am Tag also rund 250 am Tag. Alles im Shop zu kaufen (rund 20.800 Münzen, mit Strandhaus, Gamer und Boho) dauert damit etwa drei Monate.
 - **Entschieden, ohne zu fragen:** Namen, Texte, Preise. Hängelampen und Pflanzenampel hängen an einem Arm an der Wand, weil das Haus im Spiel keine Decke hat.
+- **Geplant** (Nisi, 31.12.): Möbel für Küche, Bad und Schlafzimmer in jedem Stil. Die Bilder dafür kommen von ihr, also erst danach fragen und nicht selbst ausdenken.
 - **Offen:** Landhaus (braucht ein Bild), Vorhänge, Wände, Böden, Decken (Nisi, 30.12.: erstmal nicht), zweites Pokalregal, Kaminknistern (braucht einen Ton).
 
 ### Deko: Strandhaus, Gamer, Boho (Nisi, 30.12., nach drei Zimmerbildern) – fertig
