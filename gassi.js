@@ -132,4 +132,5 @@ export function draussenAus(h,jetzt=Date.now()){ h.kisten={n:klemm(Math.floor(za
   const wer=Array.isArray(h.wiese?.wer)?h.wiese.wer.filter(n=>NACHBARN.some(q=>q.name===n)).slice(0,WIESE.hunde):[]; h.wiese={tag:String(h.wiese?.tag??''), wer}; h.beutel=[...new Set((Array.isArray(h.beutel)?h.beutel:['ball']).filter(id=>typeof id==='string'))].slice(0,BEUTEL); }
 export {LECKERLI, NACHBARN};
 /* ein Herz, das sich mit der Freundschaft füllt */
-export const herzBild = p => { const y=(27.5-24*klemm(p)).toFixed(1), d='M16 27.500C3 18.500 3 5.500 10 5.500c3 0 5 2 6 4.200 1-2.200 3-4.200 6-4.200 7 0 7 13-6 22z', id='hb'+Math.round(klemm(p)*100); return `<svg class="herzchen" viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}"><path d="M0 ${y}H32V32H0z"/></clipPath><path d="${d}" fill="#f1dfcb"/><path d="${d}" fill="#e8867c" clip-path="url(#${id})"/></svg>`; };
+let herzNr=0;
+export const herzBild = p => { const y=(27.5-24*klemm(p)).toFixed(1), d='M16 27.500C3 18.500 3 5.500 10 5.500c3 0 5 2 6 4.200 1-2.200 3-4.200 6-4.200 7 0 7 13-6 22z', id='hb'+(herzNr++); return `<svg class="herzchen" viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}"><path d="M0 ${y}H32V32H0z"/></clipPath><path d="${d}" fill="#f1dfcb"/><path d="${d}" fill="#e8867c" clip-path="url(#${id})"/></svg>`; };

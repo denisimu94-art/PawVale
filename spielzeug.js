@@ -6,9 +6,10 @@ import {foto} from './foto.js';
 import {FORM,kongFutter,ohneLicht} from './spielbau.js';
 import {SPIELZEUG} from './waren.js';
 
+/* weitWurf(): so weit wirft sie höchstens, zu Hause 5,5 Meter, auf der Spielwiese weiter */
 /* stueck: die Kiste aus moebel.js · kistenOrt: in welchem Zimmer sie steht, null = im Lager · besitzt(id): gehört ihr das schon? · mehr(): den Katalog öffnen · D enthält nur, was ihr gehört */
 export function kistendeckel(t){ for(let i=0;i<4;i++) t(rbox(1.12,0.035,0.146,0.010), i%2?HOLZ_H:HOLZ_T, {p:[0,0.018,0.073+i*0.146]}); for(const a of [-1,1]) t(rbox(0.06,0.018,0.54,0.006), HOLZ, {p:[a*0.38,-0.006,0.29]}); t(rbox(0.12,0.018,0.05,0.008), GOLD, {p:[0,0.012,0.592], m:'glanz'}); }
-export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meldung, rd, haelt, werHat=()=>'dein Welpe', besitzt=()=>true, mehr}){
+export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meldung, rd, haelt, werHat=()=>'dein Welpe', besitzt=()=>true, mehr, weitWurf}){
   const alle=Object.keys(SPIELZEUG).filter(id=>FORM[id]), D={};
   function neu(id){ const o=FORM[id].bau(); o.name='spielzeug_'+id; o.userData.spielzeug=id; return D[id]={id, name:SPIELZEUG[id].name, text:SPIELZEUG[id].text, weit:FORM[id].r, ...FORM[id], i:Object.keys(D).length, obj:o, wo:'kiste', ort:'wohnen', x:0,y:0,z:0, vx:0,vy:0,vz:0, liegt:true, voll:null}; }
   for(const id of ['ball','tau','knochen',...alle.filter(id=>!['ball','tau','knochen'].includes(id)&&besitzt(id))]) neu(id);
@@ -23,6 +24,8 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
   alle.filter(id=>!PLATZ[id]).forEach((id,i)=>{ const f=FORM[id], flach=f.weit>2.5*f.r; PLATZ[id]=flach?[-0.40+(i*0.37)%0.80,0.36,-0.17+(i%3)*0.045,0]:[-0.40+(i*0.29)%0.80,0.32+(i%2)*0.075,[-0.09,0.13,0.02][i%3],0]; });
   function hinein(s){ s.wo='kiste'; const p=PLATZ[s.id]; innen.add(s.obj); s.obj.scale.setScalar(1); s.obj.position.set(p[0],p[1],p[2]); if(s.weit>2.5*s.r&&s.id!=='tau') s.obj.rotation.set(1.25,s.i*0.8,0); else s.obj.rotation.set(0.3,s.i*1.1+0.4,0.2); }
   for(const k in D) hinein(D[k]);
+  /* zurück in die Kiste, egal wo es gerade ist (nach der Spielwiese) */
+  const heim=id=>{ const s=D[id]; if(hand===s) hand=null; Object.assign(s,{liegt:true,vx:0,vy:0,vz:0,ort:'wohnen',wer:null}); s.obj.traverse(q=>{ q.renderOrder=0; }); hinein(s); };
   const dazu=id=>{ if(FORM[id]&&!D[id]) hinein(neu(id)); };      // frisch gekauft: liegt gleich in der Kiste
   // weiches Kissen in der Kiste, damit das Spielzeug nicht im Dunkeln liegt
   { const t=stelle(innen,0,0,0); t(rbox(0.98,0.10,0.46,0.045,3), 0xf4e3cc, {p:[0,0.185,0], m:'stoff'}); fertig(); ohneLicht(innen); }
@@ -49,7 +52,7 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
     for(const a of [0,0.25,-0.25,0.55,-0.55,1.1,-1.1,3.14]){ for(let d=weite; d>=0.55&&!ziel; d*=0.85){ const x=ich.x+Math.sin(richtung+a)*d, z=ich.z+Math.cos(richtung+a)*d; if(!zu(ort,x,z,0.2)) ziel={x,z,d}; } if(ziel) break; }
     ziel??={x:ich.x,z:ich.z,d:0.55}; hand=null; wirf(s,o.x,o.y,o.z,ziel.x,ziel.z,ort,0.4+0.09*ziel.d); return s; }
   /* genau dahin (angetippt, Nisi, 31.12.): in hohem Bogen, und wo es aufkommt, rollt es kaum noch weiter. Zu weit weg: so weit, wie sie kommt */
-  const WEIT=5.5; function wurfNach(p){ if(!hand) return null; const s=hand, ort=ichOrt(), o=s.obj.position, dx=p.x-ich.x, dz=p.z-ich.z, k=Math.min(1,WEIT/Math.hypot(dx,dz)), q={x:ich.x+dx*k,z:ich.z+dz*k}; raeume()[ort].frei(q,s.weit+0.05); hand=null; wirf(s,o.x,o.y,o.z,q.x,q.z,ort,0.5+0.10*Math.hypot(q.x-ich.x,q.z-ich.z)); s.genau=true; return {s,ziel:q}; }
+  const WEIT=()=>weitWurf?.()??5.5; function wurfNach(p){ if(!hand) return null; const s=hand, ort=ichOrt(), o=s.obj.position, dx=p.x-ich.x, dz=p.z-ich.z, k=Math.min(1,WEIT()/Math.hypot(dx,dz)), q={x:ich.x+dx*k,z:ich.z+dz*k}; raeume()[ort].frei(q,s.weit+0.05); hand=null; wirf(s,o.x,o.y,o.z,q.x,q.z,ort,0.5+0.10*Math.hypot(q.x-ich.x,q.z-ich.z)); s.genau=true; return {s,ziel:q}; }
   function raeumWeg(){ if(!hand||kistenOrt()!==ichOrt()) return false; const s=hand; hand=null; oeffne(true); s.wo='flug'; haus().attach(s.obj); s.flug={t:0,von:s.obj.position.clone()}; meldung(s.name+' ist aufgeräumt 🧺'); return true; }
 
   /* ---------- Menü ---------- */
@@ -73,6 +76,6 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
       else if(s.wo==='flug'){ s.flug.t+=dt/0.6; const t=Math.min(1,s.flug.t), a=s.flug.von, K=kiste.position; s.obj.position.set(a.x+(K.x-a.x)*t,a.y+(0.35-a.y)*t+Math.sin(Math.PI*t)*0.55,a.z+(K.z-a.z)*t); if(t>=1) hinein(s); } } }
   /* Leckerli im Kong: man sieht es vorn herausschauen */
   function fuelle(s,id,farbe){ s.voll=id; const alt=s.obj.getObjectByName('futter'); alt?.removeFromParent(); if(id){ const o=kongFutter(farbe); o.name='futter'; s.obj.add(o); s.obj.traverse(q=>{ q.renderOrder=s.wo==='maul'?2:0; }); } }
-  const self={D, dazu, bildVon, fuelle, schritt, tippKiste, tippSpielzeug, wirf, stups, inRaum, nimm, wurf, wurfNach, leg, raeumWeg, oeffne, schliesse, get hand(){ return hand; }, griff, kiste, beimWurf:null, beimLeg:null, beimNimm:null};
+  const self={D, dazu, heim, bildVon, fuelle, schritt, tippKiste, tippSpielzeug, wirf, stups, inRaum, nimm, wurf, wurfNach, leg, raeumWeg, oeffne, schliesse, get hand(){ return hand; }, griff, kiste, beimWurf:null, beimLeg:null, beimNimm:null};
   return self;
 }

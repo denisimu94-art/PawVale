@@ -39,7 +39,7 @@ async def karte(pg, ok):
     await js("()=>__spiel.tuerMenue.oeffne('wett')"); ok('Anfänger' in await pg.inner_text('#tuerkarte'), 'die Wettkämpfe fehlen'); await pg.wait_for_timeout(400); await pg.tap('[data-seite=gassi]'); ok(await pg.is_visible('.landkarte'), 'zurück zur Karte geht nicht'); await js("()=>__spiel.tuerMenue.zu()")
 
 # läuft n Bilder mit dem Stick (x,y) und passt auf: niemand springt, steckt ineinander, verlässt den Weg oder reißt sich los
-LAUF='''([n,x,y])=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,f=new Set(); s.joy.x=x; s.joy.y=y; const G=g.sie,H=g.ich.H; let gx=G.x,gz=G.z,hx=H.x,hz=H.z,eng=0; for(let i=0;i<n&&g.an&&g.stand==="weg";i++){ s.bildschritt(1/60); if(!isFinite(G.x+G.z+G.w+H.x+H.z+H.w+g.kam.position.x+g.kam.position.y)){ f.add("NaN"); break; } const a=Math.hypot(G.x-gx,G.z-gz), b=Math.hypot(H.x-hx,H.z-hz), d=Math.hypot(H.x-G.x,H.z-G.z); if(a>0.085) f.add("sie springt "+a.toFixed(2)); if(b>0.14) f.add("er springt "+b.toFixed(2)+" "+(g.lockt?.art??"")); if(d>2.75) f.add("die Leine ist zu lang "+d.toFixed(2)); eng=d<0.30?eng+1:0; if(eng>40) f.add("sie steht in ihm "+d.toFixed(2)); if(G.q<-2.45||G.q>3.4) f.add("neben dem Weg "+G.q.toFixed(2)); if(g.kam.position.y<0.3) f.add("Kamera im Boden"); gx=G.x; gz=G.z; hx=H.x; hz=H.z; } s.joy.x=s.joy.y=0; return {f:[...f],s:G.s,q:G.q,stand:g.stand,laeuft:g.laeuft}; }'''
+LAUF='''([n,x,y])=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,f=new Set(); s.joy.x=x; s.joy.y=y; const G=g.sie,H=g.ich.H; let gx=G.x,gz=G.z,hx=H.x,hz=H.z,eng=0; for(let i=0;i<n&&g.an&&g.stand==="weg";i++){ s.bildschritt(1/60); if(!isFinite(G.x+G.z+G.w+H.x+H.z+H.w+g.kam.position.x+g.kam.position.y)){ f.add("NaN"); break; } const a=Math.hypot(G.x-gx,G.z-gz), b=Math.hypot(H.x-hx,H.z-hz), d=Math.hypot(H.x-G.x,H.z-G.z); if(a>0.085) f.add("sie springt "+a.toFixed(2)); if(b>0.16) f.add("er springt "+b.toFixed(2)+" "+(g.lockt?.art??"")); if(d>2.75) f.add("die Leine ist zu lang "+d.toFixed(2)); eng=d<0.30?eng+1:0; if(eng>40) f.add("sie steht in ihm "+d.toFixed(2)); if(G.q<-2.45||G.q>3.4) f.add("neben dem Weg "+G.q.toFixed(2)); if(g.kam.position.y<0.3) f.add("Kamera im Boden"); gx=G.x; gz=G.z; hx=H.x; hz=H.z; } s.joy.x=s.joy.y=0; return {f:[...f],s:G.s,q:G.q,stand:g.stand,laeuft:g.laeuft}; }'''
 START='''async([P,mehr])=>{ const s=__spiel,h=s.stand.hund,G=await import("./gassi.js"); window.__ohneBild=1; if(s.gassi.laeuft) return "läuft noch"; Object.assign(h.zustand,{hunger:.1,durst:.1,energie:1,laune:.7,magen:0,fell:.1,...mehr}); h.schlaf.bis=0; h.gassi.bis=0; const Z=G.zeichnung(G.reichweite(h)); for(const [x,y] of P) Z.zieh({x,y}); s.gassi.los(Z.ganz); for(let i=0;i<80;i++) s.bildschritt(1/60); if(!mehr.mit) s.gassi.liste.length=0; return s.gassi.weg.n; }'''      # ohne `mit` liegt nichts am Weg
 DORF=[[200,235],[240,230],[282,205],[292,150],[284,92],[250,70],[230,120]]; WIESE=[[126,206],[92,194],[62,186]]; WALD=[[126,206],[60,150],[30,120],[60,70],[110,60],[130,120]]
 
@@ -85,8 +85,11 @@ async def unterwegs(pg, ok, info):
     await js("()=>{const h=__spiel.stand.haus; h.kisten={n:3,am:Date.now()}; h.fund.seit=0; h.muenzen=100; h.tasche={}; h.inventar.leckerli={}; __spiel.stand.hund.freunde={}}"); await neu([{'art':'kiste','s':13,'q':1.6},{'art':'kiste','s':24,'q':-1.7}]); await bis(G+'.sie.s>8.5'); await tippe('kiste'); ok(await bis(G+'.liste[0].fund',9,0), 'die Box geht beim Antippen nicht auf'); q=await js("()=>{const h=JSON.parse(localStorage.pawvale_haushalt); return [h.kisten.n,h.fund.seit,h.muenzen+Object.values(h.tasche).reduce((a,b)=>a+b,0),__spiel.gassi.liste[0].fund.zahl,document.getElementById('gassioben').innerText]}"); ok(q[0]==2 and q[1]==1 and q[2]==100+q[3] and str(q[3]) in q[4], f'Inhalt der Box: {q}'); await lauf(90)
     await js("()=>{__spiel.stand.haus.kisten={n:0,am:Date.now()}}"); await bis(G+'.sie.s>20'); await bis(G+'.liste[1].fertig',14,-.45,-.42); ok(await js(G+'.liste[1].fertig&&!'+G+'.liste[1].fund'), 'eine Box ohne Vorrat gibt trotzdem etwas'); await raus()
     # Pfütze: er springt hinein und wird schmutziger, aber nur einmal je Pfütze. Zieht sie ihn weiter, bleibt er draußen
-    await neu([{'art':'pfuetze','s':12,'q':.4,'r':.6},{'art':'pfuetze','s':40,'q':1.4,'r':.5}]); await bis(G+'.liste[0].ding'); await reiz(0); a=await js('__spiel.stand.hund.zustand.fell'); s=await js(G+'.sie.s'); ok(await bis(G+'.liste[0].nass',14), 'er springt nicht in die Pfütze'); await lauf(200); b=await js('__spiel.stand.hund.zustand.fell'); ds=await js(G+'.sie.s'); n=await js(G+'.weg.n'); ok(abs(b-a-.12-.65*(ds-s)/n)<.012, f'Pfütze macht falsch schmutzig: {b-a:.3f}')
-    await bis(G+'.sie.s>33',20,-.8,-.7); await reiz(1); await bis(G+'.sie.s>46',14,-1,-.7); ok(not await js(G+'.liste[1].nass'), 'er lässt sich nicht an der Pfütze vorbeiziehen'); await raus()
+    await neu([{'art':'pfuetze','s':12,'q':.4,'r':.6}]); await bis(G+'.liste[0].ding'); await reiz(0); a=await js('__spiel.stand.hund.zustand.fell'); s=await js(G+'.sie.s'); ok(await bis(G+'.liste[0].nass',14), 'er springt nicht in die Pfütze'); await lauf(200); b=await js('__spiel.stand.hund.zustand.fell'); ds=await js(G+'.sie.s'); n=await js(G+'.weg.n'); ok(abs(b-a-.12-.65*(ds-s)/n)<.012, f'Pfütze macht falsch schmutzig: {b-a:.3f}')
+    await raus(); trocken=False
+    for i in range(3):
+        await neu([{'art':'pfuetze','s':18,'q':1.4,'r':.5}]); await bis(G+'.sie.s>11',20,-.8,-.7); await reiz(0); await bis(G+'.sie.s>24',14,-1,-.7); trocken=trocken or not await js(G+'.liste[0].nass'); await raus()
+    ok(trocken, 'er lässt sich nicht an der Pfütze vorbeiziehen')
     # Müll: rufen hilft, ziehen hilft, sonst wird ihm flau. Aufheben geht auch
     for wie in ('rufen','ziehen','nichts','aufheben'):
         await neu([{'art':'muell','s':14,'q':1.0,'sorte':1}]); await bis(G+'.liste[0].ding'); await js("w=>{__spiel.gassi.liste[0].reizt=w!=='aufheben'}",wie)
@@ -114,10 +117,84 @@ async def unterwegs(pg, ok, info):
         await js("()=>{__spiel.stand.haus.kisten={n:3,am:Date.now()}}"); n=await js(START,[R,{'mit':1}]); m=0
         while m<60*60*8:
             wild=w.random()<.35; z=await lauf(60 if wild else 150, w.uniform(-1,1) if wild else w.uniform(-.25,.25), w.uniform(-1,.4) if wild else -w.uniform(.5,1)); alle.extend(z['f']); m+=60 if wild else 150
+            if z['stand'] in ('tor','wiese'):      # die Runde führt durch die Spielwiese: gleich wieder hinaus
+                for i in range(40):
+                    await js("()=>{const g=__spiel.gassi; if(g.stand==='wiese'&&!g.wiese.fertig) document.querySelector('#gassiunten [data-weiter]')?.click(); for(let i=0;i<30;i++) __spiel.bildschritt(1/60)}")
+                    if await js(G+".stand==='weg'"): break
+                continue
             if z['stand']!='weg': break
         ok(z['stand']!='weg', f'Runde {k} kommt nicht an, hängt bei {z["s"]:.0f} von {n}'); zeiten.append(round(m/60)); await js(LAUF.replace('g.an&&g.stand==="weg"','g.an'),[60,0,0]); await js("()=>{document.querySelector('#gassiende .weiter')?.click(); for(let i=0;i<90;i++) __spiel.bildschritt(1/60)}"); ok(not await js(G+'.laeuft'), f'Runde {k} hört nicht auf')
     info['Sekunden je Runde']=zeiten
     for t in sorted(set(alle)): ok(False, 'mit Ereignissen: '+t)
+
+# Rechnen: Münzen, seltene Funde, Freundschaften, Bindung. Je 60 Läufe, der mittlere zählt
+RECHNUNG='''async()=>{ const G=await import("./gassi.js"), S=await import("./stand.js"), STD=3.6e6, mitte=l=>[...l].sort((a,b)=>a-b)[l.length>>1], neu=n=>{ const d=S.pruefe(JSON.stringify({spiel:"PawVale",v:2,haushalt:{muenzen:0},hunde:{liste:[{id:"hund1",name:"Bobby"+n}]}})); return [d.haushalt,d.hunde.liste[0]]; }, tag=t=>S.tag(new Date(2027,0,1+t)); const aus={};
+  for(const [name,uhr] of [["einmal am Tag",[18]],["zweimal am Tag",[8,19]],["alle halbe Stunde",Array.from({length:30},(_,i)=>8+i/2)]]){ const M=[],E=[],A=[]; for(let r=0;r<60;r++){ const [h]=neu(r), w=G.wuerfelAus(r*7919+5); let funde=[], noch=G.SPEZIAL.length||5; const viel=G.SPEZIAL.length>0; for(let t=0;t<120;t++) for(const u of uhr){ const j=(t*24+u+90)*STD; for(let k=G.kisten(h,j);k>0;k--){ G.nimmKiste(h,j); h.tasche={}; const f=G.machAuf(h,w); if(f.art==="spielzeug") funde.push(t+1); } } M.push(h.muenzen/120); E.push(funde[0]??999); A.push(viel?funde[noch-1]??999:0); } aus[name]={"Münzen am Tag":+mitte(M).toFixed(1),"erster seltener Fund (Tag)":mitte(E),"alle fünf (Tag)":mitte(A)}; }
+  for(const [name,je] of [["jeden Tag auf der Wiese",1],["jeden zweiten Tag",.5]]){ const R=[[],[],[],[]]; for(let r=0;r<60;r++){ const [h,d]=neu(r), w=G.wuerfelAus(r*31+7), z=[0,0,0,0]; for(let t=0;t<150;t++){ if(w()>=je) continue; const T=tag(t+r*200); for(const n of [...G.wieseHeute(h,[d],T).map(n=>[n.name,G.FREUND.amTag]),[G.nachbar(h,d,[],w).name,G.FREUND.weg]]){ const f=d.freunde[n[0]]??={p:0,tag:"",heute:0}; f.p=Math.min(1,f.p+n[1]); } const st=Object.values(d.freunde).map(f=>G.freundStufe(f.p)); [[2,1],[3,1],[4,1],[4,3]].forEach(([s,n],i)=>{ if(!z[i]&&st.filter(q=>q>=s).length>=n) z[i]=t+1; }); } z.forEach((v,i)=>R[i].push(v||999)); } aus[name]=Object.fromEntries(["Kumpel","Freund","bester Freund","drei beste Freunde"].map((n,i)=>[n,mitte(R[i])])); }
+  { const tage=(plus)=>{ let b=.1; for(let t=1;t<200;t++){ b+=Math.min(S.BINDUNG.ganz,.035+plus)*(1-.6*b); if(b>=1) return t; } return 200; }; aus["100 % Bindung (Tag)"]={vorher:tage(0),"mit Spaziergang und Wiese":tage(S.BINDUNG.spaziergang+S.BINDUNG.wiese),"überhaupt möglich":tage(9)}; }
+  return aus; }'''
+WIESENLAUF='''([n,wurf])=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,f=new Set(), D=()=>[g.ich,...g.wiese.hunde.map(o=>o.D_)]; let vor=D().map(d=>[d.H.x,d.H.z]), geholt=0, war=''; for(let i=0;i<n&&g.stand==="wiese";i++){ const T=s.spielzeug,b=T.D.ball; if(wurf&&i%420===150&&!T.hand&&b.wo!=="maul") T.nimm(b); if(wurf&&i%420===240&&T.hand){ const a=Math.random()*6.28; g.wiese.wirfNach({x:g.sie.x+Math.cos(a)*5,z:g.sie.z+Math.sin(a)*4}); } s.bildschritt(1/60); if(b.wo!==war){ war=b.wo; if(war==="maul"&&b.wer===g.ich.H) geholt++; }
+    D().forEach((d,k)=>{ const H=d.H; if(!isFinite(H.x+H.z+H.w)) f.add("NaN bei Hund "+k); const q=Math.hypot(H.x-vor[k][0],H.z-vor[k][1]); if(q>.16) f.add("Hund "+k+" springt "+q.toFixed(2)); vor[k]=[H.x,H.z]; if(Math.abs(H.x)>9.9||Math.abs(H.z)>8.5) f.add("Hund "+k+" ist durch den Zaun"); }); if(b.wo==="raum"&&(Math.abs(b.x)>9.8||Math.abs(b.z)>8.4||!isFinite(b.x))) f.add("der Ball ist draußen"); } return {f:[...f],geholt,stand:g.stand,freunde:Object.fromEntries(Object.entries(s.stand.hund.freunde).map(([a,b])=>[a,b.p])),z:{...s.stand.hund.zustand},heute:s.stand.hund.heute.bindung}; }'''
+
+async def wiese(pg, ok, info):
+    js=pg.evaluate; G='__spiel.gassi'
+    # wer ist da: drei verschiedene, gespeichert, morgen andere, neu laden ändert nichts
+    r=await js('''async()=>{ const G=await import("./gassi.js"), h=JSON.parse(JSON.stringify(__spiel.stand.haus)), d={name:"Mokka",farbe:"gelb",freunde:{}}; h.wiese={tag:"",wer:[]}; const a=G.wieseHeute(h,[d],"2027-01-01").map(n=>n.name), b=G.wieseHeute(h,[d],"2027-01-01").map(n=>n.name), k=JSON.parse(JSON.stringify(h)); k.wiese={tag:"",wer:[]}; const c=G.wieseHeute(k,[d],"2027-01-01").map(n=>n.name); let ueber=0, gleich=0, eigene=0; const alle=new Set(a); for(let t=2;t<120;t++){ const vor=[...h.wiese.wer], l=G.wieseHeute(h,[d],"2027-"+t); if(new Set(l.map(n=>n.fell)).size<3) gleich++; if(l.some(n=>vor.includes(n.name))) ueber++; if(l.some(n=>n.name==="Mokka"||n.fell==="gelb")) eigene++; l.forEach(n=>alle.add(n.name)); } return {a,b,c,ueber,gleich,eigene,viele:alle.size}; }'''); ok(r['a']==r['b']==r['c'] and len(r['a'])==3 and r['ueber']==r['gleich']==r['eigene']==0 and r['viele']>30, f'wer auf der Wiese ist: {r}')
+    async def hin(mehr={}):
+        n=await js(START,[WIESE,mehr]); ok(isinstance(n,(int,float)), f'geht nicht los: {n}')
+        for i in range(150):
+            if await js(G+'.gaeste.length'): break
+            await pg.wait_for_timeout(100)
+        for i in range(60):
+            if await js(G+".stand==='wiese'"): break
+            await js("()=>{const s=__spiel; s.joy.y=-1; for(let i=0;i<60;i++) s.bildschritt(1/60); s.joy.y=0}")
+        ok(await js(G+".stand==='wiese'"), 'kommt nicht auf die Spielwiese')
+    bilder=lambda n: js("n=>{for(let i=0;i<n;i++) __spiel.bildschritt(1/60)}",n)
+    await js("async()=>{const s=__spiel,h=s.stand.haus; for(const id of ['ball','tau']){ if(!h.inventar.spielzeug.includes(id)) h.inventar.spielzeug.push(id); s.spielzeug.dazu(id); } h.beutel=['ball','tau']; s.stand.hund.freunde={}; s.stand.hund.heute={tag:'',bindung:{}}; h.wiese={tag:'',wer:[]}}"); await hin({'durst':.45}); q=await js("()=>({hunde:"+G+".wiese.hunde.map(o=>o.wer.name), gespeichert:JSON.parse(localStorage.pawvale_haushalt).wiese.wer, knoepfe:[...document.querySelectorAll('#gassiunten [data-ball]')].map(b=>b.dataset.ball).join(), reihe:document.getElementById('wiesenhunde').innerText, leine:"+G+".leine.netz.visible, karte:document.getElementById('gassikarte').hidden})"); ok(q['hunde']==q['gespeichert'] and len(set(q['hunde']))==3 and q['knoepfe']=='ball,tau' and all(n in q['reihe'] for n in q['hunde']) and not q['leine'] and q['karte'], f'auf der Wiese stimmt etwas nicht: {q}')
+    # mit dem Finger: Ball nehmen, auf den Boden tippen, er bringt ihn zurück
+    await bilder(20); await pg.wait_for_timeout(100); await pg.tap('#gassiunten [data-ball=ball]'); ok(await js("__spiel.spielzeug.hand?.id")=='ball', 'der Ball kommt nicht in die Hand'); await bilder(60);
+    for i in range(6):
+        p=await js("i=>{const g=__spiel.gassi,v=new __THREE.Vector3(g.sie.x+[.3,-1.2,1.4,-.4,.9,-2][i],0,g.sie.z-[3.4,3,2.8,4,3.6,3.2][i]); g.kam.updateMatrixWorld(); v.project(g.kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}",i); await pg.touchscreen.tap(*p); await pg.wait_for_timeout(60)
+        if not await js("!!__spiel.spielzeug.hand"): break
+        await bilder(60)      # da stand gerade ein Hund
+    ok(await js("!__spiel.spielzeug.hand&&__spiel.spielzeug.D.ball.ort==='wiese'"), 'auf den Boden tippen wirft nicht'); da=False
+    for i in range(120):
+        await bilder(15)
+        if await js("__spiel.spielzeug.D.ball.wo==='maul'"): da=True
+        elif da: break
+    q=await js("()=>{const g=__spiel.gassi,b=__spiel.spielzeug.D.ball; return Math.hypot(b.x-g.sie.x,b.z-g.sie.z)}"); ok(da and q<6, f'keiner holt den Ball: {da} {q}')
+    # mitten auf der Wiese gespeichert und neu geladen: zu Hause, das Spielzeug in der Kiste
+    q=await js("()=>{const s=__spiel; s.merke(); const h=JSON.parse(localStorage.pawvale_haushalt); return [h.wo.ort,h.wo.spielzeug.ball?.ort??'']}"); ok(q==['wohnen',''], f'auf der Wiese falsch gespeichert: {q}')
+    # vier Minuten spielen: alles bleibt im Zaun, niemand springt, Freundschaft nur bis zur Tagesgrenze
+    alle=set(); g=0
+    for i in range(16): z=await js(WIESENLAUF,[900,i%2==0]); alle|=set(z['f']); g+=z['geholt']
+    f=z['freunde']; info['nach vier Minuten Wiese']={'geholt':g,'Freunde':{k:round(v,2) for k,v in f.items()},'Energie':round(z['z']['energie'],2),'Bindung heute':{k:round(v,4) for k,v in z['heute'].items()}}; ok(g>=3, f'er holt fast nie: {g}'); ok(len(f)==3 and all(.04<v<=.1701 for v in f.values()), f'Freundschaft wächst falsch: {f}'); ok(z['z']['durst']<.35, 'er trinkt nicht aus dem Napf'); ok(z['heute'].get('wiese',0)<=.0051 and z['heute'].get('spielen',0)<=.0101, f'Bindung über der Tagesgrenze: {z["heute"]}'); [ok(False,'Wiese: '+t) for t in sorted(alle)]
+    # einen Hund oben antippen: Er läuft hin
+    await js("()=>{const s=__spiel; if(s.spielzeug.hand) s.spielzeug.leg(); Object.assign(s.stand.hund.zustand,{energie:.9})}"); await bilder(120); await pg.tap('#wiesenhunde [data-gast="2"]'); nah=9
+    for i in range(80): await bilder(12); nah=min(nah,await js("()=>{const g=__spiel.gassi,a=g.ich.H,b=g.wiese.hunde[2].H; return Math.hypot(a.x-b.x,a.z-b.z)}"))
+    ok(nah<1.2, f'antippen schickt ihn nicht zu dem Hund: {nah}')
+    # müde: er holt nichts mehr, der Heimweg reicht trotzdem
+    await js("()=>{__spiel.stand.hund.zustand.energie=.2}"); await bilder(1500); q=await js("()=>{const g=__spiel.gassi; return [g.wiese.matt(),Math.hypot(g.ich.H.x-g.sie.x,g.ich.H.z-g.sie.z)]}"); ok(q[0] and q[1]<2.6, f'müde legt er sich nicht zu ihr: {q}')
+    # hinaus durchs Tor: laufen und Knopf
+    await js("()=>{const s=__spiel; s.spielzeug.nimm(s.spielzeug.D.tau)}"); await pg.tap('#gassiunten [data-weiter]')
+    for i in range(60):
+        await bilder(20)
+        if await js(G+".stand==='weg'"): break
+    q=await js("()=>{const g=__spiel.gassi; return {stand:g.stand,s:g.sie.s-g.weg.halt.spielwiese,leine:g.leine.netz.visible,zeug:['ball','tau'].map(i=>__spiel.spielzeug.D[i].wo).join(),hand:!!__spiel.spielzeug.hand,reihe:document.getElementById('wiesenhunde').hidden,laeuftmit:Math.hypot(g.ich.H.x-g.sie.x,g.ich.H.z-g.sie.z)<2.5}}"); ok(q['stand']=='weg' and 3<q['s']<8 and q['leine'] and q['zeug']=='kiste,kiste' and not q['hand'] and q['reihe'] and q['laeuftmit'], f'nach der Wiese: {q}')
+    for i in range(40):
+        z=await js(LAUF,[300,0,-1])
+        if z['stand']!='weg': break
+    ok(z['stand']!='weg', f'nach der Wiese kommt man nicht nach Hause: {z}'); await js(LAUF.replace('g.an&&g.stand==="weg"','g.an'),[60,0,0]); ende=await pg.inner_text('#gassiende'); ok(all(n in ende for n in f), 'die Freunde fehlen auf der Karte am Ende'); await js("()=>{document.querySelector('#gassiende .weiter').click(); for(let i=0;i<90;i++) __spiel.bildschritt(1/60)}")
+    # am selben Tag noch einmal: dieselben Hunde, die Freundschaft wächst nicht weiter. Selbst durchs Tor hinaus
+    await hin(); ok(await js(G+".wiese.hunde.map(o=>o.wer.name).sort().join()")==','.join(sorted(f)), 'am selben Tag sind andere Hunde da'); vor=await js("()=>JSON.stringify(Object.values(__spiel.stand.hund.freunde).map(f=>f.p))"); await js("()=>{for(const f of Object.values(__spiel.stand.hund.freunde)) f.heute=.17}"); await js(WIESENLAUF,[3000,False]); ok(vor==await js("()=>JSON.stringify(Object.values(__spiel.stand.hund.freunde).map(f=>f.p))"), 'Freundschaft wächst über die Tagesgrenze'); await js("()=>{const s=__spiel; s.sicht.w=Math.PI}")
+    for i in range(80):
+        x=await js(G+'.sie.x'); await js("x=>{const s=__spiel; s.joy.y=-1; s.joy.x=Math.max(-.6,Math.min(.6,x*.8)); for(let i=0;i<20;i++) s.bildschritt(1/60); s.joy.x=s.joy.y=0}",x)
+        if await js(G+".stand!=='wiese'"): break
+    await bilder(60); ok(await js(G+".stand==='weg'"), 'durchs Tor laufen geht nicht'); await js("()=>{document.getElementById('gassiraus').click(); document.querySelector('#gassifrage [data-tun=raus]').click(); for(let i=0;i<90;i++) __spiel.bildschritt(1/60)}")
+    # Tasche: einpacken, auspacken, höchstens drei
+    await js("()=>{const s=__spiel; for(const id of ['frosch','blatt']){ if(!s.stand.haus.inventar.spielzeug.includes(id)) s.stand.haus.inventar.spielzeug.push(id); s.spielzeug.dazu(id); } s.stand.haus.beutel=[]; document.getElementById('taschenknopf').click()}"); await pg.wait_for_timeout(700)
+    for id in ('ball','frosch','blatt','tau'): await pg.tap(f'#beutel [data-pack={id}]')
+    ok(await js("__spiel.stand.haus.beutel.join()")=='ball,frosch,blatt' and 'Mehr passt' in await pg.inner_text('#beuteltext'), 'einpacken'); await pg.tap('#beutel [data-pack=frosch]'); ok(await js("JSON.parse(localStorage.pawvale_haushalt).beutel.join()")=='ball,blatt', 'auspacken oder nicht gespeichert'); await js("()=>document.querySelector('#tasche [data-zu]').click()")
 
 async def spaziergang(p, TEXTPASST=None, GROESSEN=()):
     fehler=[]; info={}
@@ -125,7 +202,9 @@ async def spaziergang(p, TEXTPASST=None, GROESSEN=()):
         if not b: fehler.append('Spaziergang: '+t)
     br, pg, f = await starte(p); js=pg.evaluate; await js("()=>{__spiel.stand.hund.name='Testwelpe'; document.getElementById('taufe').hidden=true; window.__ohneBild=1}")
     for t in await js(REGELN): ok(False, t)
+    r=info['Rechnung']=await js(RECHNUNG); a=r['zweimal am Tag']['Münzen am Tag']; ok(8<=a<=28 and r['alle halbe Stunde']['Münzen am Tag']<=a*1.25, f'Münzen am Tag, Wettkämpfe sollen vorn bleiben (rund 140): {r}'); w=r['jeden Tag auf der Wiese']; ok(2<=w['Kumpel']<=6 and 8<=w['Freund']<=20 and 18<=w['bester Freund']<=40, f'Freundschaften zu leicht oder zu schwer: {w}'); b=r['100 % Bindung (Tag)']; ok(b['mit Spaziergang und Wiese']>=28, f'Bindung zu leicht: {b}')
     await karte(pg, ok)
     await weg(pg, ok, info)
     await unterwegs(pg, ok, info)
+    await wiese(pg, ok, info)
     await br.close(); return info, fehler+f

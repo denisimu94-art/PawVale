@@ -2,7 +2,8 @@
 import {pruefe, tag, FELL, MAGEN, glaenzt} from './stand.js';
 import {TRICKS, LERNEN, koennen} from './tricks.js';
 import {FELLE} from './felle.js';
-import {hundeReihe, alleNamen} from './hundwahl.js';
+import {hundeReihe, hundBild, alleNamen} from './hundwahl.js';
+import {FREUND, freundeVon, herzBild} from './gassi.js';
 
 const $ = id => document.getElementById(id);
 const WERTE={tempo:'Tempo', sprungkraft:'Sprungkraft', ausdauer:'Ausdauer', lernfreude:'Lernfreude', gelassenheit:'Gelassenheit'};
@@ -35,13 +36,14 @@ export function pfotenMenue({stand, tiere, rufe, waehle, merke, auf}){
     $('muenzen').querySelector('span').textContent=haus.muenzen;
     if(huelle.hidden) return;
     $('zustaende').querySelectorAll('dd').forEach((dd,i)=>{ const [,balken,wort]=ZUSTAENDE[i], v=balken(hund.zustand), b=dd.querySelector('b'); b.style.width=Math.round(v*100)+'%'; b.className=v<0.45?'knapp':''; dd.querySelector('span').textContent=wort(hund.zustand,hund); });
+    { const f=freundeVon(hund), neu=hund.id+f.map(q=>q.name+q.p.toFixed(2)).join(), k=$('freunde'); if(k.dataset.da!==neu){ k.dataset.da=neu; k.hidden=!f.length; const gut=f.filter(q=>q.stufe>=3).length; k.querySelector('b').textContent=gut?(gut===1?'1 Freund':gut+' Freunde'):f.length===1?'1 Bekannter':f.length+' Bekannte'; k.querySelector('ul').innerHTML=f.map(q=>`<li>${hundBild({farbe:q.fell})}<span>${q.name}<small>${FREUND.worte[q.stufe][0].toUpperCase()+FREUND.worte[q.stufe].slice(1)}</small></span>${herzBild(q.p)}</li>`).join(''); } }      // mit wem er sich auf der Spielwiese und unterwegs angefreundet hat
     const l=Object.keys(TRICKS).filter(id=>koennen(hund,id)>=LERNEN.sitzt).map(id=>TRICKS[id].name); $('kann').hidden=!l.length; $('kann').querySelector('span').textContent=l.join(', ');
   }
   const gesichert = () => { text.textContent = haus.gesichert ? 'Zuletzt gesichert: '+wann(haus.gesichert) : 'Noch nie gesichert'; };
   const zeigName = () => { name.textContent=hund.name||'Welpe'; name.hidden=false; feld.hidden=true; reihe(); };
   const zu = () => { feld.blur(); huelle.hidden=true; frage.hidden=true; neu=null; };
 
-  $('pfotenknopf').addEventListener('click', ()=>{ auf(); if(hund!==stand.hund) zeig(stand.hund); zeigName(); klapp.open=false; frage.hidden=true; gesichert(); huelle.hidden=false; male(); });
+  $('pfotenknopf').addEventListener('click', ()=>{ auf(); if(hund!==stand.hund) zeig(stand.hund); zeigName(); klapp.open=$('freunde').open=false; frage.hidden=true; gesichert(); huelle.hidden=false; male(); });
   huelle.addEventListener('click', e=>{ if(e.target===huelle||e.target.closest('[data-zu]')) zu(); });
   $('pfotenhunde').addEventListener('click', e=>{ const h=tiere.find(t=>t.id===e.target.closest('button')?.dataset.hund); if(!h||h===hund) return; feld.blur(); zeig(h); zeigName(); waehle(h); male(); });
   // Name: beim Abholen vergeben, später über den Stift daneben ändern
@@ -52,7 +54,7 @@ export function pfotenMenue({stand, tiere, rufe, waehle, merke, auf}){
   feld.addEventListener('keydown', e=>{ if(e.key==='Enter') feld.blur(); });
   tauf.addEventListener('input', ()=>{ taufe.querySelector('button').disabled=!tauf.value.trim(); });
   taufe.addEventListener('submit', e=>{ e.preventDefault(); if(taufen(tauf.value)){ tauf.blur(); taufe.hidden=true; } });
-  klapp.addEventListener('toggle', ()=>{ if(klapp.open) klapp.scrollIntoView({block:'nearest'}); });
+  for(const k of [klapp,$('freunde')]) k.addEventListener('toggle', ()=>{ if(k.open) k.scrollIntoView({block:'nearest'}); });
   $('rufen').addEventListener('click', ()=>{ zu(); rufe(hund); });
 
   $('sichern').addEventListener('click', async ()=>{

@@ -1,0 +1,102 @@
+// Die Hundespielwiese (Paket 8): ein eingezäuntes Stück Wiese mitten im Spaziergang. Er läuft frei, spielt mit den Hunden, die heute da sind (wieseHeute in gassi.js), und holt das Spielzeug aus ihrer Tasche.
+// Die anderen Hunde sind die Nachbarn aus klassen.js. Wie schnell Freundschaften wachsen, steht in gassi.js. Hinein und hinaus geht es durch das Tor, der Ablauf drumherum ist spaziergang.js.
+import * as THREE from 'three';
+import {GASSI, FREUND, beutel, befreundet, freund, freundStufe, herzBild, ganz, wieseHeute} from './gassi.js';
+import {vomHund, GR} from './aktion.js';
+import {hundBild} from './hundwahl.js';
+import {spass} from './stand.js';
+
+const $=id=>document.getElementById(id), klemm=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), winkel=a=>Math.atan2(Math.sin(a),Math.cos(a)), sicher=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'), zufall=(a,b)=>a+Math.random()*(b-a), wessen=m=>m.replace(/^Herr /,'Herrn '), eins=l=>l[Math.random()*l.length|0];
+export const FELD={B:9.6, T:8.2, rund:3.4, tor:{x:0,z:8.2}};      // halbe Breite und Tiefe, Rundung der Ecken · das Tor ist vorn in der Mitte
+/* wie weit innerhalb vom Zaun, minus = draußen */
+export const drinnen=(x,z)=>{ const a=Math.abs(x)-(FELD.B-FELD.rund), b=Math.abs(z)-(FELD.T-FELD.rund); return FELD.rund-(a>0&&b>0?Math.hypot(a,b):Math.max(a,b)); };
+const WEITER='<path d="M7 27C5 20 12 19 16 16.500S22 9 16 6.500" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-dasharray=".1 5.600"/><path d="M17.500 26.500h7.500M22 22l4.500 4.500L22 31" transform="translate(0 -3)" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>';
+
+/* c: was spaziergang.js dazu gibt (A Landschaft, G sie, ich er, hund, haus, sag, chip, herz, laeuft an der Uhr …) */
+export function spielwiese(c){ const unten=$('gassiunten'), reihe=$('wiesenhunde'), P=new THREE.Vector3();
+  let hunde=[], an=false, wurf=null, wunsch=null, dt=0, t=0, ring=null, ringT=0, warMatt=false, wasserT=0; const feste=[];
+  const {G}=c, H=()=>c.ich.H, S=()=>c.spielzeug, name=()=>c.name();
+  const weit=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), punkt=(m=1.0)=>{ for(let i=0;i<40;i++){ const p={x:zufall(-FELD.B+1,FELD.B-1),z:zufall(-FELD.T+1,FELD.T-1)}; if(drinnen(p.x,p.z)>m&&feste.every(f=>Math.hypot(f.x-p.x,f.z-p.z)>f.r+0.4)&&weit(p,G)>1) return p; } return {x:0,z:0}; };
+  const zuWem=(D,z,h=0.2)=>[klemm(winkel(Math.atan2(z.x-D.H.x,z.z-D.H.z)-D.H.w),-1.15,1.15),h];
+  /* müde: Für den Heimweg muss noch genug Kraft da sein */
+  const matt=()=>c.hund.zustand.energie<c.rest()/ganz(c.hund)*GASSI.kraft+0.05;
+  const mueht=k=>{ const z=c.hund.zustand; z.energie=klemm(z.energie-k,Math.min(z.energie,0.05)); z.durst=klemm(z.durst+k*0.5); };
+
+  /* ---------- Freundschaft ---------- */
+  function zaehlt(D,was){ const f=befreundet(c.hund,D.wer.name,was), T=c.beute.treffen, alt=T.find(q=>q.name===D.wer.name); if(alt) Object.assign(alt,{p:f.p,stufe:f.stufe}); else T.push({...D.wer,p:f.p,stufe:f.stufe}); if(f.p>f.war+1e-6){ c.herz(D,3); c.herz(c.ich,3); } if(f.neu&&f.stufe>1) c.chip(`${hundBild({farbe:D.wer.fell})}${sicher(D.wer.name)}`,'Jetzt '+FREUND.worte[f.stufe],4); male(); c.merke(); return f; }
+
+  /* ---------- Die anderen Hunde: jeder macht, wozu er Lust hat ---------- */
+  function* bummelt(D){ while(true){ const r=Math.random(), schaut=()=>({froh:0.6,blick:[Math.sin(D.uhr*0.8)*0.6,0.12]});
+      if(r<0.34){ yield* D.laufe(punkt(),zufall(0.7,1.2),0.15,()=>({haltung:'schnueffelt',froh:0.5})); yield* D.warte(zufall(1,2.4),()=>D.setz({haltung:'schnueffelt',froh:0.6,blick:[Math.sin(D.uhr*2.3)*0.5,0]})); }
+      else if(r<0.50){ const lg=Math.random()<0.4; yield* D.warte(zufall(3,6),()=>D.setz({haltung:lg?'liegt':'sitzt',froh:0.7,hecheln:0.6,blick:zuWem(D,H()),kipp:Math.sin(D.uhr*0.7)>0.8?0.25:0})); }
+      else if(r<0.60) yield* D.kunst.K[eins(['rolle','drehen','verbeugung'])]({w:D.H.w,schau:0,k:0.9,halt:0.4,seite:1});
+      else if(r<0.74){ for(let i=0;i<3;i++) yield* D.laufe(punkt(),3.1,0.4,()=>({froh:1,maul:0.5})); yield* D.warte(1.6,()=>D.setz({froh:1,hecheln:1})); }
+      else if(r<0.90){ const o=eins(hunde.filter(q=>q!==D&&!q.belegt&&q.frei)); if(o){ o.belegt=D.belegt=true; const T=zufall(5,8); o.D_.tu(jagt(o,D,T,true)); yield* jagt(D,o,T,false); D.belegt=o.belegt=false; } else yield* D.warte(1,()=>D.setz(schaut())); }
+      else { yield* D.laufe({get x(){ return G.x; },get z(){ return G.z; }},1.8,0.85,()=>({froh:1})); yield* D.warte(zufall(1.5,3),()=>{ D.dreheZu(Math.atan2(G.x-D.H.x,G.z-D.H.z),4); D.setz({haltung:'sitzt',froh:1,hecheln:0.8,blick:[0,0.5]}); }); }
+      yield* D.warte(zufall(0.3,1.2),()=>D.setz(schaut())); } }
+  /* Fangen: erst rennt der eine weg, dann der andere, am Ende verbeugen sich beide */
+  function* jagt(D,o,T,vorn){ let u=0, z=punkt(); yield* D.warte(0.35,()=>{ D.setz({haltung:'bogen',froh:1,schnell:1}); }); while(u<T){ const flieht=vorn===(u%5<2.6); if(weit(z,D.H)<0.7) z=punkt(); const ziel=flieht?z:{x:o.H.x,z:o.H.z}, d=weit(ziel,D.H), ab=D.dreheZu(Math.atan2(ziel.x-D.H.x,ziel.z-D.H.z),8), soll=(flieht?3.0:d<0.75?0.6:3.25)*Math.max(0.3,1-ab*0.5); D.H.v+=(soll-D.H.v)*Math.min(1,D.dt*6); D.H.x+=Math.sin(D.H.w)*D.H.v*D.dt; D.H.z+=Math.cos(D.H.w)*D.H.v*D.dt; D.H.geh=D.H.v; D.setz({froh:1,maul:0.45,bellt:!flieht&&d<0.9&&D.uhr%1.7<0.10?1:0}); u+=D.dt; yield; }
+    yield* D.warte(0.8,()=>{ D.dreheZu(Math.atan2(o.H.x-D.H.x,o.H.z-D.H.z),8); D.setz({haltung:'bogen',froh:1,schnell:1}); }); }
+  const wartetAuf=(D,sek)=>D.warte(sek,()=>{ D.dreheZu(Math.atan2(H().x-D.H.x,H().z-D.H.z),5); const n=weit(H(),D.H)<0.95; D.setz(n?{haltung:'schnueffelt',froh:1,blick:[Math.sin(D.uhr*3)*0.3,0]}:{froh:1,blick:zuWem(D,H())}); });
+
+  /* ---------- Er ---------- */
+  const ich=()=>c.ich, frohZu=(h=0.5)=>({froh:1,blick:zuWem(ich(),G,h)});
+  function* meiner(){ let ruhe=0; while(true){ const D=ich();
+      if(wurf){ const s=wurf; wurf=null; yield* holt(s); continue; } if(wunsch){ const o=wunsch; wunsch=null; yield* spieltMit(o,true); continue; }
+      if(matt()){ if(!warMatt){ warMatt=true; c.sag(name()+' ist müde vom Toben'); } if(weit(D.H,G)>1.6) yield* D.laufe({get x(){ return G.x; },get z(){ return G.z; }},1.3,1.0,()=>({froh:0.6,hecheln:1})); yield* D.warte(1.5,()=>D.setz({haltung:'liegt',froh:0.5,hecheln:1,blick:zuWem(D,G,0.3)})); continue; }
+      if(S().hand){ yield* erwartet(); continue; }
+      if(c.hund.zustand.durst>0.35&&wasserT<=0){ wasserT=60; const n=NAPF; yield* D.laufe({x:n.x+0.50,z:n.z},2.0,0.08); for(let i=0;i<60&&D.dreheZu(-Math.PI/2,6)>0.06;i++){ D.setz({froh:0.7}); yield; } const d0=c.hund.zustand.durst; yield* D.warte(3,(u,T)=>{ c.hund.zustand.durst=klemm(d0-0.35*u/T); D.setz({haltung:'frisst',trinken:1,froh:0.7}); }); continue; }
+      const neu=hunde.filter(o=>!o.gruss&&!o.belegt); if(neu.length&&(ruhe>0.5||t>1.2)){ neu.sort((a,b)=>weit(a.H,D.H)-weit(b.H,D.H)); yield* begruesst(neu[0]); ruhe=0; continue; }
+      const r=Math.random(); if(ruhe>1&&r<0.62){ const l=hunde.filter(o=>!o.belegt&&t-(o.zuletzt??-99)>12); if(l.length){ const g=l.map(o=>0.4+freund(c.hund,o.wer.name)*2), s=g.reduce((a,b)=>a+b,0); let q=Math.random()*s, o=l[0]; for(let i=0;i<l.length;i++){ q-=g[i]; if(q<=0){ o=l[i]; break; } } yield* spieltMit(o); ruhe=0; continue; } }
+      if(weit(D.H,G)>3.2||r<0.45){ yield* unterbrechbar(D.laufe({get x(){ return G.x; },get z(){ return G.z; }},2.6,1.0,()=>({froh:1}))); yield* unterbrechbar(D.warte(zufall(1.5,3),()=>{ if(weit(D.H,G)>0.5) D.dreheZu(Math.atan2(G.x-D.H.x,G.z-D.H.z),4); D.setz({haltung:'sitzt',hecheln:0.8,...frohZu()}); })); }
+      else { yield* unterbrechbar(D.laufe(punkt(),1.1,0.15,()=>({haltung:'schnueffelt',froh:0.6}))); yield* unterbrechbar(D.warte(1.4,()=>D.setz({haltung:'schnueffelt',froh:0.7,blick:[Math.sin(D.uhr*2.4)*0.5,0]}))); } ruhe+=2; yield; } }
+  /* bricht ab, sobald sie etwas wirft, einen Hund antippt oder Spielzeug in die Hand nimmt */
+  function* unterbrechbar(g){ const hatte=!!S().hand; while(!wurf&&!wunsch&&(hatte||!S().hand)){ if(g.next().done) return; yield; } }
+  function* begruesst(o){ const D=ich(); o.gruss=o.belegt=true; o.D_.tu(wartetAuf(o,9)); yield* unterbrechbar(D.laufe({get x(){ return o.H.x; },get z(){ return o.H.z; }},2.7,0.80,()=>({froh:1}))); if(weit(o.H,D.H)>1.1){ o.gruss=o.belegt=false; o.D_.tu(bummelt(o)); return; } if(!c.chipDa()) c.chip(`${hundBild({farbe:o.wer.fell})}${sicher(o.wer.name)}`,freundStufe(freund(c.hund,o.wer.name))>1?'Ihr kennt euch schon':'von '+sicher(wessen(o.wer.mensch)),3);
+    yield* D.warte(2.3,()=>{ D.dreheZu(Math.atan2(o.H.x-D.H.x,o.H.z-D.H.z),6); D.setz({haltung:'schnueffelt',froh:1,blick:[Math.sin(D.uhr*3)*0.35,0]}); }); zaehlt(o,'hallo'); o.D_.tu(hopst(o)); yield* D.warte(0.7,()=>D.setz({haltung:'bogen',froh:1,schnell:1})); o.belegt=false; }
+  function* hopst(D){ yield* D.kunst.hopp(1,0.08); yield* bummelt(D); }
+  function* spieltMit(o,gewollt){ const D=ich(); if(o.belegt&&gewollt) o.belegt=false; if(o.belegt) return; o.belegt=true; o.zuletzt=t; o.D_.tu(wartetAuf(o,8)); yield* unterbrechbar(D.laufe({get x(){ return o.H.x; },get z(){ return o.H.z; }},3.0,1.0,()=>({froh:1}))); if(weit(o.H,D.H)>1.5||wurf){ o.belegt=false; o.D_.tu(bummelt(o)); return; } const T=zufall(6.5,9); o.D_.tu(jagt(o,D,T,true)); const g=jagt(D,o,T,false); let u=0; while(u<T+1.5&&!wurf){ if(g.next().done) break; u+=D.dt; yield; }
+    o.belegt=false; o.D_.tu(bummelt(o)); if(u>4){ o.gruss=true; zaehlt(o,'spiel'); mueht(0.012); c.freut(0.05,'wiese',0.0012); } if(!wurf) yield* unterbrechbar(D.warte(2,()=>D.setz({froh:1,hecheln:1,blick:zuWem(D,o.H)}))); }
+  /* sie hat Spielzeug in der Hand: Er kommt und kann es kaum erwarten */
+  function* erwartet(){ const D=ich(); let u=0, hatGebellt=false; while(S().hand&&!wunsch&&!matt()){ if(weit(D.H,G)>1.7) yield* unterbrechbar(D.laufe({get x(){ return G.x; },get z(){ return G.z; }},3.2,1.1,()=>frohZu())); if(!S().hand||wurf) return; u+=dt; D.H.v=0; D.dreheZu(Math.atan2(G.x-D.H.x,G.z-D.H.z),6); const b=(u%3.2)<1.4; D.setz({haltung:b?'bogen':'steht',schnell:1,hecheln:b?0:0.7,bellt:!hatGebellt&&u>0.8&&u<0.92?1:0,...frohZu(0.45)}); if(u>1) hatGebellt=true; yield; } }
+
+  /* ---------- Holen: Er rennt los, manchmal auch ein anderer. Wer zuerst da ist, hat es ---------- */
+  const imMaul=D=>Object.values(S().D).find(s=>s.wo==='maul'&&s.wer===D.H);
+  function schnapp(D,s){ s.wo='maul'; s.wer=D.H; s.liegt=true; D.K.kopf.add(s.obj); s.obj.scale.setScalar(1/GR); s.obj.position.set(...s.biss.p); s.obj.rotation.set(...s.biss.r); s.obj.traverse(q=>{ q.renderOrder=2; }); }
+  function lass(D,v=0.3){ const s=imMaul(D); if(!s) return; const p={x:D.H.x+Math.sin(D.H.w)*0.45,z:D.H.z+Math.cos(D.H.w)*0.45}; frei(p,s.weit+0.05); S().wirf(s,D.H.x+Math.sin(D.H.w)*0.36,0.38,D.H.z+Math.cos(D.H.w)*0.36,p.x,p.z,'wiese',v); }
+  function* greift(D,s,v,ab=()=>false){ for(let i=0;i<900;i++){ if(s.wo!=='raum'||ab()) return false; const d=weit(s,D.H); if(d<0.46&&s.y<0.55){ yield* D.warte(0.22,()=>{ D.dreheZu(Math.atan2(s.x-D.H.x,s.z-D.H.z),9); D.setz({haltung:'frisst',schnell:1,maul:1,froh:1}); }); if(s.wo!=='raum') return false; if(weit(s,D.H)>0.95) continue; schnapp(D,s); return true; } const w=D.dreheZu(Math.atan2(s.x-D.H.x,s.z-D.H.z),9), soll=Math.min(v,0.6+d*3.2)*Math.max(0.2,1-w*0.7); D.H.v+=(soll-D.H.v)*Math.min(1,D.dt*7); const q=Math.min(d,D.H.v*D.dt); D.H.x+=(s.x-D.H.x)/d*q; D.H.z+=(s.z-D.H.z)/d*q; D.H.geh=q/Math.max(D.dt,1e-3); D.setz({froh:1}); yield; } return false; }
+  function* holt(s){ const D=ich(); yield* D.warte(0.28,()=>{ D.dreheZu(Math.atan2(s.x-D.H.x,s.z-D.H.z),9); D.setz({haltung:'bogen',schnell:1,froh:1}); }); const ok=yield* greift(D,s,3.7);
+    if(!ok){ const dieb=hunde.find(o=>s.wo==='maul'&&s.wer===o.H); if(dieb){ c.sag(`${dieb.wer.name} war schneller`); let u=0; while(s.wo==='maul'&&s.wer===dieb.H&&u<9&&!wurf){ u+=D.dt; const d=weit(dieb.H,D.H), ab=D.dreheZu(Math.atan2(dieb.H.x-D.H.x,dieb.H.z-D.H.z),8), v=d<0.9?0.8:3.1; D.H.v+=(v*Math.max(0.3,1-ab*0.5)-D.H.v)*Math.min(1,D.dt*6); D.H.x+=Math.sin(D.H.w)*D.H.v*D.dt; D.H.z+=Math.cos(D.H.w)*D.H.v*D.dt; D.H.geh=D.H.v; D.setz({froh:1,maul:0.4}); yield; } dieb.gruss=true; zaehlt(dieb,'spiel'); mueht(0.012); c.freut(0.05,'wiese',0.0012); } return; }
+    mueht(0.011); c.freut(0.10*spass(c.hund,s.id),'spielen',0.0015); c.geholt?.(s,D); if(s.art==='tau') yield* D.warte(0.8,()=>D.setz({zerren:1,froh:1}));
+    yield* D.laufe({get x(){ return G.x; },get z(){ return G.z; }},2.9,0.95,()=>({froh:1,blick:[0,0.15]})); yield* D.warte(0.25,()=>{ D.dreheZu(Math.atan2(G.x-D.H.x,G.z-D.H.z),7); D.setz(frohZu()); }); lass(D); yield* unterbrechbar(D.warte(2.4,()=>{ if(weit(D.H,G)>0.5) D.dreheZu(Math.atan2(G.x-D.H.x,G.z-D.H.z),5); D.setz({hecheln:1,...frohZu()}); })); }
+  function* klaut(D,s){ D.belegt=true; const ok=yield* greift(D,s,3.35); if(ok){ const T=zufall(4.5,7.5); let u=0, z=punkt(1.6); while(u<T){ u+=D.dt; if(weit(z,D.H)<0.8) z=punkt(1.6); const ab=D.dreheZu(Math.atan2(z.x-D.H.x,z.z-D.H.z),7); D.H.v+=(2.9*Math.max(0.3,1-ab*0.5)-D.H.v)*Math.min(1,D.dt*6); D.H.x+=Math.sin(D.H.w)*D.H.v*D.dt; D.H.z+=Math.cos(D.H.w)*D.H.v*D.dt; D.H.geh=D.H.v; D.setz({froh:1,blick:[0,0.2]}); yield; } yield* D.laufe({x:G.x*0.75,z:G.z*0.75},2.4,1.2,()=>({froh:1})); lass(D); yield* D.warte(0.8,()=>D.setz({haltung:'bogen',froh:1,schnell:1})); } D.belegt=false; }
+  function geworfen(s){ wurf=s; for(const o of hunde) if(!o.belegt&&Math.random()<0.30){ o.D_.tu(function*(){ yield* o.warte(zufall(0.25,0.7),()=>o.setz({froh:1,blick:zuWem(o,s)})); yield* klaut(o,s); }()); break; } }
+
+  /* ---------- Finger: Boden (werfen, hinlegen), Spielzeug, Hunde, Tor ---------- */
+  function frei(p,r=0.3){ for(let i=0;i<8;i++){ const d=drinnen(p.x,p.z)-r-0.12; if(d<0){ const l=Math.hypot(p.x,p.z)||1; p.x-=p.x/l*Math.min(0.4,-d+0.02); p.z-=p.z/l*Math.min(0.4,-d+0.02); } for(const f of feste){ const x=p.x-f.x, z=p.z-f.z, q=Math.hypot(x,z), s=f.r+r; if(q<s){ const k=q>1e-4?s/q:1; p.x=f.x+(q>1e-4?x*k:s); p.z=f.z+z*k; } } } return p; }
+  const zu=(x,z,r=0)=>drinnen(x,z)<r+0.10||feste.some(f=>Math.hypot(x-f.x,z-f.z)<f.r+r);
+  function zeigRing(p){ ring??=(()=>{ const m=new THREE.Mesh(new THREE.RingGeometry(0.17,0.23,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xfffbe9,transparent:true,depthWrite:false,toneMapped:false,fog:false})); m.renderOrder=3; c.A().szene.add(m); return m; })(); ring.position.set(p.x,0.03,p.z); ring.visible=true; ringT=1.1; }
+  function wirfNach(p){ const s=S().hand, dx=p.x-G.x, dz=p.z-G.z, d=Math.hypot(dx,dz); if(!s) return; c.halt(); if(d<1){ frei(p,s.weit+0.05); S().leg(p); return; } G.w=Math.atan2(dx,dz); const q=S().wurfNach(p); if(q){ zeigRing(q.ziel); geworfen(q.s); } }
+  function tipp(strahl,kugel){ const o=hunde.map(q=>({q,d:kugel(q.objekt.position)})).filter(q=>q.d!==null).sort((a,b)=>a.d-b.d)[0], ichD=kugel(ich().objekt.position);
+    let best=null, bd=1e9; for(const id in S().D){ const s=S().D[id]; if(s.wo!=='raum'||s.ort!=='wiese') continue; const d=strahl.ray.distanceToPoint(P.set(s.x,s.y,s.z)), r=0.12+0.024*c.kam.position.distanceTo(P); if(d<r&&d<bd){ bd=d; best=s; } } if(best&&!S().hand){ c.geheZu(best,0.45,ok=>{ if(best.wo==='raum'&&Math.hypot(best.x-G.x,best.z-G.z)<1.3) S().nimm(best); }); return true; }
+    if(o&&(ichD===null||o.d<ichD)){ const f=freund(c.hund,o.q.wer.name); c.chip(`${hundBild({farbe:o.q.wer.fell})}${sicher(o.q.wer.name)}`,`von ${sicher(wessen(o.q.wer.mensch))}${f>0?' · '+FREUND.worte[freundStufe(f)]:''}`,3); if(!matt()) wunsch=o.q; return true; } if(ichD!==null&&!S().hand){ c.lobe(); return true; }
+    { const T=FELD.tor; const y=1, d=strahl.ray.distanceToPoint(P.set(T.x,y,T.z)); if(d<1.15&&!S().hand){ hinaus(); return true; } }
+    const {origin:a,direction:b}=strahl.ray; if(b.y>-0.03) return false; const p={x:a.x-b.x*a.y/b.y,z:a.z-b.z*a.y/b.y}; if(!S().hand||drinnen(p.x,p.z)<-2.5) return false; wirfNach(frei(p,0.2)); return 'still'; }
+  function wisch(richtung,l){ if(!S().hand) return; c.halt(); G.w=richtung; const s=S().wurf(richtung,klemm((l-30)/45,1.2,9)); if(s) geworfen(s); }
+  const hinaus=()=>{ if(S().hand) S().leg(); c.geheZu({x:FELD.tor.x,z:FELD.tor.z-0.2},0.35,()=>{ fertig=true; }); }; let fertig=false;
+
+  /* ---------- Oben die Hunde von heute, unten das Spielzeug aus der Tasche ---------- */
+  function male(){ reihe.innerHTML=hunde.map((o,i)=>{ const p=freund(c.hund,o.wer.name); return `<button type="button" data-gast="${i}" aria-label="${sicher(o.wer.name)}, ${FREUND.worte[freundStufe(p)]}"><i>${hundBild({farbe:o.wer.fell})}</i>${herzBild(p)}<small>${sicher(o.wer.name)}</small></button>`; }).join(''); const l=beutel(c.haus).filter(id=>S().D[id]); unten.innerHTML=`<button type="button" data-weiter aria-label="Weiterlaufen"><svg viewBox="0 0 32 32" aria-hidden="true">${WEITER}</svg></button><span>${l.map(id=>`<button type="button" data-ball="${id}" aria-label="${sicher(S().D[id].name)}" aria-pressed="${S().hand?.id===id}"><img src="${S().bildVon(id)}" alt=""></button>`).join('')}</span>`; }
+  reihe.addEventListener('click',e=>{ const b=e.target.closest('button'), o=hunde[b?.dataset.gast]; if(!o||!an) return; if(matt()) return c.sag(name()+' ist zu müde'); if(S().hand) S().leg(); wunsch=o; });
+  unten.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!an) return; if(b.hasAttribute('data-weiter')) return hinaus(); const s=S().D[b.dataset.ball]; if(!s) return; if(s.wo==='maul') return c.sag((hunde.find(o=>o.H===s.wer)?.wer.name??name())+' hat es gerade'); if(S().hand===s) S().leg(); else S().nimm(s); });
+
+  let NAPF={x:-7.0,z:1.2}, handWar='';
+  return {get an(){ return an; }, get fertig(){ return fertig; }, zu, frei, tipp, wisch, wirfNach, get hunde(){ return hunde; }, hinaus, matt, feste, male, get raum(){ return {haus:c.A().szene, B:FELD.B-0.4, T:FELD.T-0.4, frei:(p,r)=>frei(p,r)}; }, get wurf(){ return wurf; }, set wunsch(o){ wunsch=o; },
+    /* gaeste: geladene Hunde (darsteller), so viele wie heute da sind */
+    rein(gaeste,wer,orte){ an=true; fertig=false; t=0; wurf=wunsch=null; warMatt=false; wasserT=0; handWar=''; feste.length=0; feste.push(...orte.feste); NAPF=orte.napf; hunde=wer.map((w,i)=>{ const D=gaeste[i]; const o=Object.create(D,{wer:{value:w},D_:{value:D},gruss:{value:false,writable:true},belegt:{value:false,writable:true},zuletzt:{value:-99,writable:true}}); Object.defineProperty(o,'uhr',{get:()=>D.uhr}); Object.defineProperty(o,'dt',{get:()=>D.dt}); Object.defineProperty(o,'frei',{get:()=>!o.belegt}); D.wird(w.fell); const p=[{x:-3.5,z:-2.5},{x:3.8,z:-1.5},{x:0.6,z:-4.6}][i]; D.stelle(p.x,p.z,Math.random()*6.28); D.tu(bummelt(o)); D.objekt.visible=true; c.A().szene.add(D.objekt); return o; });
+      c.ich.tu(meiner()); reihe.hidden=unten.hidden=false; male(); document.body.classList.add('aufwiese'); },
+    raus(){ an=false; reihe.hidden=unten.hidden=true; document.body.classList.remove('aufwiese'); for(const o of hunde){ o.D_.still(); o.D_.objekt.removeFromParent(); } for(const id in S().D){ const s=S().D[id]; if(s.wo==='hand'||s.ort==='wiese'||s.wo==='maul') S().heim(id); } hunde=[]; if(ring) ring.visible=false; },
+    schritt(d){ dt=d; t+=d; wasserT-=d; for(const o of hunde){ if(o.D_.fertig){ o.belegt=false; o.D_.tu(bummelt(o)); } o.D_.schritt(d); }      // Spiel zu Ende: wieder das, wozu er Lust hat
+      const alle=[c.ich,...hunde.map(o=>o.D_)]; for(let i=0;i<alle.length;i++){ const a=alle[i].H; for(let j=i+1;j<alle.length;j++){ const b=alle[j].H, x=b.x-a.x, z=b.z-a.z, q=Math.hypot(x,z); if(q<0.58&&q>1e-3){ const m=Math.min((0.58-q)*0.5,d*1.6)/q; a.x-=x*m; a.z-=z*m; b.x+=x*m; b.z+=z*m; } } const v=vomHund(a,G); if(v.d<0.34&&v.d>1e-3){ const m=Math.min(0.34-v.d,d*1.4)/v.d; a.x-=v.x*m; a.z-=v.z*m; } const r=0.32, e=drinnen(a.x,a.z)-r; if(e<0){ const l=Math.hypot(a.x,a.z)||1, m=Math.min(-e+0.01,d*3.5)/l; a.x-=a.x*m; a.z-=a.z*m; } for(const f of feste){ const x=a.x-f.x, z=a.z-f.z, q=Math.hypot(x,z), s=f.r+0.24; if(q<s&&q>1e-4){ const m=Math.min(s-q,d*3)/q; a.x+=x*m; a.z+=z*m; } } }
+      for(const D of alle){ const s=imMaul(D); D.traegt=s?s.biss.auf:0; } S().schritt(d); const h=S().hand?.id??''; if(h!==handWar){ handWar=h; for(const b of unten.querySelectorAll('[data-ball]')) b.setAttribute('aria-pressed',b.dataset.ball===h); } if(ringT>0&&ring){ ringT-=d; ring.visible=ringT>0; const u=1-ringT/1.1; ring.scale.setScalar(1.35-0.35*Math.min(1,u*3)); ring.material.opacity=Math.min(1,ringT*3)*0.9; } if(G.z>FELD.tor.z-0.35&&Math.abs(G.x-FELD.tor.x)<0.75) fertig=true; }}; }
+export {wieseHeute};
