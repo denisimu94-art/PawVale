@@ -7,6 +7,7 @@ import {klassenAus, starts, WETTKAMPF} from './klassen.js';
 import {FELLE} from './felle.js';
 import {agilityAus} from './hindernis.js';
 import {pokaleAus} from './pokale.js';
+import {gassiAus, freundeAus, draussenAus} from './gassi.js';
 export const VERSION = 2, RUDEL = 3;      // VERSION 2: Siege statt Punkte im Wettkampf · RUDEL: so viele Hunde leben höchstens gleichzeitig in der Wohnung (Nisi, 30.12.)
 const HAUS='pawvale_haushalt', HUNDE='pawvale_hunde', OFFEN='pawvale_offen', KEINE='Das ist keine PawVale-Sicherung.';
 export const MATTE_FASST = 3;      // so viele Leckerli passen in die Schnüffelmatte
@@ -21,11 +22,12 @@ const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:
   pokale:null,      // {profi:{am, hund}}, null: Stand von vor den Pokalen (pokale.js)
   matte:null,      // in der Schnüffelmatte versteckt: {sorte, n}
   fleck:null, wanne:{wasser:0, schaum:0, laeuft:0, benutzt:0}, outfit:{},      // laeuft: 1 Wasser läuft ein, -1 läuft ab · benutzt: darin wurde schon gebadet, jetzt kann man es nur noch ablassen
+  kisten:{n:3, am:0}, fund:{seit:0, tag:'', prisma:0}, wiese:{tag:'', wer:[]}, beutel:['ball'],      // Spaziergang (gassi.js): Geschenkboxen auf Vorrat, Boxen seit dem letzten Spezial-Fund, wer heute auf der Spielwiese ist, Spielzeug für unterwegs
   rotation:{boutique:'', tierheim:''}, wo:null});
 const neuerHund = () => ({id:'hund1', name:'', rasse:'labrador', farbe:'gelb', persoenlichkeit:null, petDislikeZones:null, discoveredPetDislikeZones:[], seit:tag(), kleidung:[],
   werte:{tempo:6, sprungkraft:6, ausdauer:7, lernfreude:5, gelassenheit:6},
   zustand:{hunger:0.4, durst:0.35, fell:0.25, energie:0.8, laune:0.7, bindung:0.1, magen:0, glanz:0},        // hunger, durst, fell: 0 = gut · energie, laune, bindung: 1 = gut
-  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, uebelBis:0, tricks:[], training:{}, agility:{}, gespielt:{}, klassen:{}, wettkampf:{starts:WETTKAMPF.vorrat, am:0}, wo:null});
+  heute:{tag:'', bindung:{}}, mahl:'basis', pflege:{staub:1, matt:1}, schmuse:{satt:0, am:0}, schlaf:{seit:0, bis:0, von:0, wach:0}, uebelBis:0, tricks:[], training:{}, agility:{}, gespielt:{}, klassen:{}, wettkampf:{starts:WETTKAMPF.vorrat, am:0}, gassi:{bis:0, mal:0}, freunde:{}, wo:null});      // gassi.bis: bis dahin ruht er sich nach dem Spaziergang aus · freunde: {Mokka:{p, tag, heute}}
 
 const objekt = o => !!o && typeof o==='object' && !Array.isArray(o);
 /* was fehlt oder nicht passt, kommt aus dem Muster; Unbekanntes bleibt erhalten */
@@ -39,12 +41,12 @@ export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.na
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI],['pflege',PFLEGE]]) for(const id in waren) if(waren[id].preis&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(waren[id].einmal?1:HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
   { const t=h.tasche, alt=t.sorte?{[t.sorte]:t.zahl}:t; let platz=TASCHE; h.tasche={}; for(const id in LECKERLI){ const n=Math.max(0, Math.min(platz, Math.floor(Number(alt[id])||0))); if(n){ h.tasche[id]=n; platz-=n; } } }      // bis 29.12. war es {sorte, zahl}
   h.inventar.spielzeug=[...new Set(['ball','tau','knochen',...h.inventar.spielzeug.filter(id=>typeof id==='string')])]; h.deko=[...new Set(h.deko.filter(id=>typeof id==='string'))]; h.figur=gueltig(h.figur); h.spiegel=Array.isArray(h.spiegel)?[...new Set(h.spiegel.filter(id=>typeof id==='string'))]:[]; for(const k in h.look) if(DEKO[h.look[k]]?.look!==k||!h.deko.includes(h.look[k])) delete h.look[k]; { const m=h.matte, n=Math.max(0,Math.min(MATTE_FASST,Math.floor(Number(m?.n)||0))); h.matte=n&&LECKERLI[m.sorte]?{sorte:m.sorte,n}:null; }
-  h.pokale=pokaleAus(h.pokale); if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
+  h.pokale=pokaleAus(h.pokale); draussenAus(h); if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {
   const liste=(Array.isArray(roh?.liste)&&roh.liste.length ? roh.liste : [null]).map(x=>{ const h=fuelle(neuerHund(), x); h.name=h.name.trim().slice(0,16); if(!Object.hasOwn(FELLE,h.farbe)) h.farbe='gelb';
     for(const k in h.zustand) if(typeof h.zustand[k]==='number') h.zustand[k]=klemm(h.zustand[k]);
-    h.training=trainingAus(h.training); h.agility=agilityAus(h.agility); for(const id in h.gespielt) if(!Number.isFinite(h.gespielt[id])) delete h.gespielt[id]; h.klassen=klassenAus(h.klassen); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(WETTKAMPF.vorrat,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
+    h.training=trainingAus(h.training); h.agility=agilityAus(h.agility); for(const id in h.gespielt) if(!Number.isFinite(h.gespielt[id])) delete h.gespielt[id]; h.klassen=klassenAus(h.klassen); h.gassi=gassiAus(h.gassi); h.freunde=freundeAus(h.freunde); h.uebelBis=Math.min(h.uebelBis,Date.now()+MAGEN.krank*60000); { const w=h.wettkampf; h.wettkampf={starts:Math.max(0,Math.min(WETTKAMPF.vorrat,w.starts)), am:Math.min(Date.now(),w.am)}; } const s=h.schlaf; if(!(s.bis>s.seit&&s.bis-s.seit<=SCHLAF.lang*MIN+1000)) s.bis=0; return h; });
   liste.forEach((h,i)=>{ if(liste.findIndex(q=>q.id===h.id)<i){ let n=2; while(liste.some(q=>q.id==='hund'+n)) n++; h.id='hund'+n; } }); teileStarts(liste);      // jeder braucht seine eigene id
   return {v:VERSION, aktiv: liste.some(h=>h.id===roh?.aktiv) ? roh.aktiv : liste[0].id, liste};
 };
@@ -55,7 +57,7 @@ export function teileStarts(liste){ const w=liste.map(h=>h.wettkampf).reduce((a,
 
 /* Bindung wächst langsam (Nisi, 28.12.: nichts zu leicht, das Spiel soll lange Spaß machen). Jede Beschäftigung zählt am Tag nur bis zu ihrer Grenze, alles zusammen nur bis `ganz`,
    und je mehr Bindung schon da ist, desto zäher geht es. Von 10 auf 100 % dauert es so mindestens vier Wochen, auch wenn man jeden Tag alles ausschöpft. */
-export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004, baden:0.008, buersten:0.006, wettkampf:0.01, lob:0.002};
+export const BINDUNG = {ganz:0.05, streicheln:0.03, kuscheln:0.01, spielen:0.01, tricks:0.005, fuettern:0.004, leckerli:0.004, baden:0.008, buersten:0.006, wettkampf:0.01, lob:0.002, spaziergang:0.008, wiese:0.005};
 export function binde(hund, was, wert){ const h=hund.heute; if(h.tag!==tag()){ h.tag=tag(); h.bindung={}; }
   const war=k=>Number(h.bindung[k])||0, summe=Object.keys(h.bindung).reduce((s,k)=>s+war(k),0), zaehlt=Math.max(0, Math.min(wert, (BINDUNG[was]||0)-war(was), BINDUNG.ganz-summe));
   h.bindung[was]=war(was)+zaehlt; const plus=zaehlt*(1-0.6*hund.zustand.bindung); hund.zustand.bindung=klemm(hund.zustand.bindung+plus); return plus; }
@@ -91,7 +93,7 @@ const dreckig = z => z.fell>=FELL.schmutzig;
 export const glaenzt = z => z.fell<FELL.glanz&&z.glanz>=0.5;
 const staubt = (hund, h, wann) => { const z=hund.zustand; if(z.fell<FELL.zuhause) z.fell=Math.min(FELL.zuhause, z.fell+h*ZEHRT[wann].fell*Math.min(hund.pflege.staub, z.glanz>=0.5?GLATT:1)); z.glanz=klemm(z.glanz-h*ZEHRT[wann].glanz*hund.pflege.matt); };
 export function schmutzig(hund, was, mal=1){ const z=hund.zustand, d=(SCHMUTZ[was]||0)*mal; z.fell=klemm(z.fell+d); z.glanz=klemm(z.glanz-d*1.6); }
-/* Warum er gerade nicht raus will, '' = er kommt mit. Für den Spaziergang (Paket 8); die halbe Stunde Pause danach kommt dort noch dazu */
+/* Warum er gerade nicht raus will, '' = er kommt mit. Die halbe Stunde Pause nach dem Spaziergang kommt in gassi.js dazu (`bleibtDa`) */
 export const LAUNE = {schlecht:0.4, dreck:0.38, sinkt:600};      // unter `schlecht` hat er keine Lust · schmutzig kommt sie durch Streicheln und Leckerli nicht über `dreck` · sinkt: in so vielen Sekunden zieht sie der Schmutz herunter
 export const keineLust = hund => { const z=hund.zustand; return schlaeft(hund)?'schläft tief':z.magen>=1?'ist schlecht':z.hunger>0.85?'hat zu großen Hunger':z.durst>0.85?'hat zu großen Durst':z.energie<0.15?'ist zu müde':z.laune<LAUNE.schlecht?(dreckig(z)?'fühlt sich schmutzig nicht wohl und mag nicht raus':'hat gerade keine Lust'):''; };
 /* so viel zählt gute Laune gerade: je besser sie schon ist, desto weniger, und schmutzig fast nichts */

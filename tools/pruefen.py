@@ -11,6 +11,7 @@
 #                                 python3 tools/pruefen.py laden    nur Katalog, Näpfe und die Rechnung, wie lange Münzen und Futter reichen
 #                                 python3 tools/pruefen.py hunde    nur drei Hunde zusammen: alter Stand, Ausweichen, Näpfe, Schlafplätze, Menüs, Speichern (hunde.py)
 #                                 python3 tools/pruefen.py spielzeug  gekauftes Spielzeug, Schnüffelmatte, Kong, Stoffröhre, wie lange er dafür übt (in tools/spielsachen.py)
+#                                 python3 tools/pruefen.py spaziergang  Karte, Spaziergang, Spielwiese, Freundschaften, Funde, die Rechnung dazu (in tools/spaziergang.py)
 #                                 python3 tools/pruefen.py bilder   Übersichtsbild je Zimmer nach tools/bilder/
 import asyncio, json, pathlib, sys
 import subprocess
@@ -21,6 +22,7 @@ from spielsachen import spielsachen
 from sofas import sofas
 from umkleide import umkleide
 from deko import deko
+from spaziergang import spaziergang
 
 PRUEF = '''async()=>{const s=__spiel; window.__ohneBild=1; const aus={tueren:[],verhalten:{},spielzeug:[],leben:{},fehler:[]}, f=x=>{ if(aus.fehler.length<40) aus.fehler.push(x) }; let z=11;
  const zuf=()=>(z=z*16807%2147483647)/2147483647, k=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c})), V=new __THREE.Vector3(), H=s.HUND, wach=()=>{ Object.assign(s.stand.hund.zustand,{energie:0.9,magen:0}); s.stand.hund.schlaf.bis=0; };      // ausgeschlafen: sonst legt er sich irgendwann richtig hin und macht nichts anderes mehr
@@ -1094,18 +1096,18 @@ async def wettkampf(pg):      # der Gehorsams-Wettkampf: Haustür, Bühne, Siege
     ok(r=={'eng':5,'viele':35,'alle':42,'Q':[20,'Mokka','Luna'],'leer':0,'voll':5}, f'Gegner: {r}')
 
     # Haustür: antippen (sie geht hin) und dagegenlaufen, das Menü geht dabei nicht gleich wieder auf
-    await bereit(); await js('()=>{const s=__spiel; s.nahAn(false); s.betrete("wohnen"); s.hunde.mach("sitz"); Object.assign(s.HUND,{ort:"wohnen",...s.zimmerAlle.wohnen.punkt(2.2,1.6,3)}); s.zimmerAlle.wohnen.haus.add(s.welpe.objekt); const p=s.zimmerAlle.wohnen.punkt(0.2,0.6,2); Object.assign(s.ich,p); s.sicht.w=0; s.sicht.h=0.4; s.sicht.d=5}'); await lauf(60)
+    await bereit(); await js('()=>{const s=__spiel; s.nahAn(false); s.betrete("wohnen"); s.hunde.mach("sitz"); Object.assign(s.HUND,{ort:"wohnen",...s.zimmerAlle.wohnen.punkt(2.2,1.6,3)}); s.zimmerAlle.wohnen.haus.add(s.welpe.objekt); const p=s.zimmerAlle.wohnen.punkt(0.2,0.6,2); Object.assign(s.ich,p); s.sicht.w=0; s.sicht.h=0.4; s.sicht.d=5; s.tuerMenue.oeffne("wett"); s.tuerMenue.zu()}'); await lauf(60)      # die Karte merkt sich, was zuletzt offen war
     P=await js('()=>{const t=__hier().haustuer, v=new __THREE.Vector3(t.x+0.2,1.5,t.z); __kam.updateMatrixWorld(); v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); await pg.touchscreen.tap(*P); ok(await bis('__spiel.tuerMenue.offen',10), f'Antippen der Haustür öffnet nichts {P}'); ok(await js('()=>{const t=__hier().haustuer; return Math.hypot(t.x-__spiel.ich.x,t.z-__spiel.ich.z)<0.95}'), 'sie steht nicht an der Tür'); await pg.wait_for_timeout(420)
-    g=await js('()=>[...document.querySelectorAll("#tuerkarte button")].map(b=>{const r=b.getBoundingClientRect(); return [r.width>=36&&r.height>=34,r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1]})'); ok(all(a and b for a,b in g) and len(g)==10, f'Knöpfe im Menü: {g}')
+    g=await js('()=>[...document.querySelectorAll("#tuerkarte button")].map(b=>{const r=b.getBoundingClientRect(); return [r.width>=36&&r.height>=34,r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight+1]})'); ok(all(a and b for a,b in g) and len(g)==12, f'Knöpfe im Menü: {g}')
     q=await js('()=>({an:[...document.querySelectorAll(".klassen button")].map(b=>!b.disabled), bald:[...document.querySelectorAll("#tuerkarte nav .bald")].every(b=>b.disabled), los:!document.querySelector("[data-los]").disabled, text:document.getElementById("tuerkarte").innerText})'); ok(q['an']==[True]+[False]*4 and q['bald'] and q['los'] and '2 Starts übrig' in q['text'] and '0 von 3 Siegen' in q['text'], f'Menü falsch: {q}')
     await pg.tap('#tuer [data-zu]'); ok(not await js('__spiel.tuerMenue.offen'), 'Menü geht nicht zu'); await js('()=>{const t=__hier().haustuer; Object.assign(__spiel.ich,{x:t.x-t.n[0]*0.6,z:t.z-t.n[1]*0.6}); __spiel.joy.y=-1}'); await lauf(40); ok(not await js('__spiel.tuerMenue.offen'), 'Menü geht nach dem Schließen gleich wieder auf'); await js('()=>{__spiel.joy.y=1}'); await lauf(70); await js('()=>{__spiel.joy.y=-1}'); offen=await bis('__spiel.tuerMenue.offen',5); await js('()=>{__spiel.joy.y=0}'); ok(offen, 'gegen die Haustür laufen öffnet nichts'); await js('__spiel.tuerMenue.zu()')
     for d,w in ((dict(durst=0.8),'richtig gut geht'),(dict(),'Pause'),(dict(),'Übt vorher noch: Sitz')):
         await bereit(starts=0 if w=='Pause' else 2); await setz(d)
         if 'Sitz' in w: await js('()=>{delete __spiel.stand.hund.training.sitz}')
-        await js('__spiel.tuerMenue.oeffne()'); q=await js('()=>[document.querySelector("[data-los]").disabled,document.getElementById("tuerkarte").innerText]'); ok(q[0] and w in q[1], f'startet, obwohl nicht erlaubt ({w}): {q}'); await js('__spiel.tuerMenue.zu()')
+        await js('__spiel.tuerMenue.oeffne("wett")'); q=await js('()=>[document.querySelector("[data-los]").disabled,document.getElementById("tuerkarte").innerText]'); ok(q[0] and w in q[1], f'startet, obwohl nicht erlaubt ({w}): {q}'); await js('__spiel.tuerMenue.zu()')
 
     # Ein ganzer Wettkampf. Zu Hause steht so lange alles still, das Radio schweigt
-    await bereit(0,2); await js('()=>{const s=__spiel; s.stand.hund.name="Bob<b>by"; s.stand.haus.muenzen=100; s.radio.wecke("rug"); s.radio.spiel("rug"); s.hunde.mach("umschauen"); s.tuerMenue.oeffne()}'); await pg.wait_for_timeout(420); await pg.tap('[data-los]'); ok(await js('__spiel.wett.laeuft&&__spiel.stand.hund.wettkampf.starts===1'), 'Start zählt nicht oder es geht nicht los'); ok(await bis('__spiel.wett.an',3), 'die Bühne kommt nicht'); await bis('document.getElementById("wettoben").innerText',2)
+    await bereit(0,2); await js('()=>{const s=__spiel; s.stand.hund.name="Bob<b>by"; s.stand.haus.muenzen=100; s.radio.wecke("rug"); s.radio.spiel("rug"); s.hunde.mach("umschauen"); s.tuerMenue.oeffne("wett")}'); await pg.wait_for_timeout(420); await pg.tap('[data-los]'); ok(await js('__spiel.wett.laeuft&&__spiel.stand.hund.wettkampf.starts===1'), 'Start zählt nicht oder es geht nicht los'); ok(await bis('__spiel.wett.an',3), 'die Bühne kommt nicht'); await bis('document.getElementById("wettoben").innerText',2)
     q=await js('()=>{const s=__spiel; return {koerper:document.body.classList.contains("wettet"), szene:s.welpe.objekt.parent===s.wett.buehne.szene, lied:s.wett.musik.jetzt, datei:s.wett.musik.datei, radio:s.radio.an, podest:s.wett.buehne.podest.visible, name:document.getElementById("wettoben").innerText, unten:s.wett.ich.H.z>4}}'); ok(q['koerper'] and q['szene'] and q['lied']=='buehne' and 'a_ribbon_in_the_grass' in q['datei'] and not q['radio'] and not q['podest'] and q['unten'] and 'Bob<b>by tritt an' in q['name'], f'Auftritt falsch: {q}')
     zuhause=await js('JSON.stringify([__spiel.HUND.x,__spiel.HUND.z,__spiel.ich.x,__spiel.ich.z])'); hoch=[]
     for i in range(24): await lauf(10); hoch.append(await js('()=>{const w=__spiel.wett,o=w.ich.objekt; return [o.position.y-w.buehne.hoehe(o.position.x,o.position.z),w.kam.position.distanceTo(o.position)]}'))
@@ -1429,8 +1431,9 @@ async def passt(pg):      # alle Menüs auf fünf Bildschirmgrößen, mit langem
     await js(ZU); await js("()=>{document.getElementById('hilfeknopf').click(); }"); await schau('Hilfe'); n=await js("document.querySelectorAll('#hilfeliste details').length")
     for i in range(n): await js("i=>{document.querySelectorAll('#hilfeliste details').forEach((d,j)=>d.open=i===j)}",i); await schau('Hilfe')
     await js(ZU); await js("()=>{document.getElementById('taufe').hidden=false}"); await schau('Taufe'); await js(ZU)
-    for i in range(5): await js('()=>__spiel.tuerMenue.oeffne()'); await js('i=>document.querySelector(`#tuerkarte [data-klasse="${i}"]`)?.click()',i); await schau('Haustür')
-    await js("()=>{const h=__spiel.stand.hund; h.klassen={}; for(const q in h.training) delete h.training[q]; h.wettkampf={starts:0,am:Date.now()-1e6}; __spiel.tuerMenue.zu(); __spiel.tuerMenue.oeffne()}"); await schau('Haustür, keine Starts'); await js("()=>{const h=__spiel.stand.hund; h.wettkampf={starts:3,am:0}; __spiel.tuerMenue.zu(); __spiel.tuerMenue.oeffne()}"); await schau('Haustür, noch üben')
+    await js("()=>{ __spiel.tuerMenue.oeffne('gassi'); const Z=__spiel.plan.zeichnung; for(const [x,y] of [[126,206],[64,186],[56,130]]) Z.zieh({x,y}); __spiel.plan.male(); }"); await schau('Haustür, Spaziergang'); await js("()=>{const h=__spiel.stand.hund; h.gassi.bis=Date.now()+27*6e4; __spiel.plan.male()}"); await schau('Haustür, Spaziergang, Pause'); await js("()=>{__spiel.stand.hund.gassi.bis=0}")
+    for i in range(5): await js('()=>__spiel.tuerMenue.oeffne("wett")'); await js('i=>document.querySelector(`#tuerkarte [data-klasse="${i}"]`)?.click()',i); await schau('Haustür')
+    await js("()=>{const h=__spiel.stand.hund; h.klassen={}; for(const q in h.training) delete h.training[q]; h.wettkampf={starts:0,am:Date.now()-1e6}; __spiel.tuerMenue.zu(); __spiel.tuerMenue.oeffne('wett')}"); await schau('Haustür, keine Starts'); await js("()=>{const h=__spiel.stand.hund; h.wettkampf={starts:3,am:0}; __spiel.tuerMenue.zu(); __spiel.tuerMenue.oeffne('wett')}"); await schau('Haustür, noch üben')
     # Pinsel: Lager mit allem, was hineinpasst, und das ausgewählte Stück mit dem längsten Namen
     await js(ZU); await js("()=>{const s=__spiel,m=s.moebel; window.__lagen=JSON.stringify(Object.fromEntries(Object.entries(m.alle).map(([k,q])=>[k,q.lage]))); for(const id in m.alle){ const q=m.alle[id]; if(!q.lage.auf&&!q.lage.lager&&q.d.koerper){ q.lage={lager:true}; m.setze(q); } } s.betrete('wohnen'); document.getElementById('pinselknopf').click()}"); await lauf(20); await schau('Pinsel'); await js("()=>document.getElementById('lagerknopf').click()"); await schau('Lager'); await js("()=>{document.querySelector('#lager [data-zu]').click(); const a=document.getElementById('auswahl'); document.getElementById('leer').hidden=true; a.hidden=false; a.querySelector('b').textContent=Object.values(__spiel.moebel.alle).map(q=>q.name).sort((a,b)=>b.length-a.length)[0]}"); await schau('Pinsel, Auswahl')
     await js("()=>{document.getElementById('auswahl').hidden=true; document.getElementById('leer').hidden=false; document.getElementById('pinselfertig').click(); const s=__spiel,m=s.moebel,l=JSON.parse(__lagen); for(const k in l){ m.alle[k].lage=l[k]; m.setze(m.alle[k]); } for(const z of Object.values(s.zimmerAlle)) m.ordne(z)}"); await lauf(20)
@@ -1465,6 +1468,7 @@ async def main():
             aus = {'bilder':'tools/bilder/', 'fehler':fehler}
         elif 'hunde' in sys.argv: info, f2 = await hunde(p, TEXTPASST, GROESSEN); aus = {'hunde':info, 'fehler':f2+fehler}
         elif 'spielzeug' in sys.argv: info, f2 = await spielsachen(p); aus = {'spielzeug':info, 'fehler':f2+fehler}
+        elif 'spaziergang' in sys.argv: info, f2 = await spaziergang(p, TEXTPASST, GROESSEN); aus = {'spaziergang':info, 'fehler':f2+fehler}
         elif 'deko' in sys.argv: info, f2 = await deko(p); aus = {'deko':info, 'fehler':f2+fehler}
         elif 'umkleide' in sys.argv: info, f2 = await umkleide(p); aus = {'umkleide':info, 'fehler':f2+fehler}
         elif 'sofas' in sys.argv: info, f2 = await sofas(p); aus = {'sofas':info, 'fehler':f2+fehler}
