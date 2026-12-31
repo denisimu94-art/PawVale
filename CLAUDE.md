@@ -86,7 +86,7 @@ Knöpfe im Bild (Nisi, 28.12.): cremefarbener Kreis, ein schlichtes braunes SVG-
 | `tricks.js`, `kunst.js`, `trickbild.js` | Tricks: Lernregeln und Zahlen · Bewegungen · Symbole für die Knöpfe |
 | `gassi.js`, `karte.js` | Spaziergang: alle Regeln und Zahlen (Strecke, Kisten, Funde, Freundschaft) · Karte zum Einzeichnen |
 | `spaziergang.js`, `landschaft.js`, `unterwegs.js`, `leine.js` | Ablauf (`#gassi`) · Weg, Bäume, Häuser, Abendlicht · Kiste, Müll, Häufchen, Pfütze · Leine |
-| `spielwiese.js`, `zauber.js` | die anderen Hunde, holen und toben · Seifenblasen, Glitzer |
+| `spielwiese.js`, `wiesenbau.js`, `zauber.js` | die anderen Hunde, holen und toben · Aussehen der Wiese · Seifenblasen, Glitzer |
 | `klassen.js`, `wettkampf.js` | Wettkampf: Regeln, Noten, Preisgeld, Gegner · Menü an der Haustür (`#tuer`) und Ablauf (`#wett`) |
 | `pokale.js`, `pokalbau.js` | Pokale: Regeln und Plätze · Aussehen, Regal füllen |
 | `buehne.js`, `darsteller.js`, `musik.js` | Holzbühne und Podest · ein Hund darauf · die zwei Songs |
