@@ -14,7 +14,7 @@ export const klemm = v => Math.max(0, Math.min(1, v));
 
 const neuerHaushalt = () => ({v:VERSION, stand:Date.now(), gesichert:0, muenzen:100, halterpunkte:0, hundeplaetze:1,
   inventar:{futter:{basis:'immer'}, leckerli:{}, spielzeug:['ball','tau','knochen'], pflege:{}},     // Basis-Futter ist immer gratis
-  kleidung:[], deko:[], look:{}, zimmer:{},      // look: Aussehen von Näpfen und Spielzeugkiste, {naepfe:'re_naepfe'}
+  kleidung:[], deko:[], look:{}, spiegel:[], zimmer:{},      // spiegel: ids der Ecksofas, deren lange Seite auf der anderen Seite ist · look: Aussehen von Näpfen und Spielzeugkiste, {naepfe:'re_naepfe'}
   napf:{futter:'basis', menge:1, wasser:1},      // was im Futternapf liegt und wie voll beide Näpfe sind
   tasche:{},      // Leckerli, die sie dabeihat: {keks:3, lachs:2}
   pokale:null,      // {profi:{am, hund}}, null: Stand von vor den Pokalen (pokale.js)
@@ -37,7 +37,7 @@ function fuelle(muster, roh){
 export const haushaltAus = roh => { const h=fuelle(neuerHaushalt(), roh), n=h.napf; h.muenzen=Math.max(0, Math.floor(h.muenzen)); h.v=VERSION; h.inventar.futter.basis='immer';
   for(const [fach,waren] of [['futter',FUTTER],['leckerli',LECKERLI],['pflege',PFLEGE]]) for(const id in waren) if(waren[id].preis&&id in h.inventar[fach]) h.inventar[fach][id]=Math.max(0, Math.min(waren[id].einmal?1:HOECHSTENS, Math.floor(Number(h.inventar[fach][id])||0)));
   { const t=h.tasche, alt=t.sorte?{[t.sorte]:t.zahl}:t; let platz=TASCHE; h.tasche={}; for(const id in LECKERLI){ const n=Math.max(0, Math.min(platz, Math.floor(Number(alt[id])||0))); if(n){ h.tasche[id]=n; platz-=n; } } }      // bis 29.12. war es {sorte, zahl}
-  h.inventar.spielzeug=[...new Set(['ball','tau','knochen',...h.inventar.spielzeug.filter(id=>typeof id==='string')])]; h.deko=[...new Set(h.deko.filter(id=>typeof id==='string'))]; for(const k in h.look) if(DEKO[h.look[k]]?.look!==k||!h.deko.includes(h.look[k])) delete h.look[k]; { const m=h.matte, n=Math.max(0,Math.min(MATTE_FASST,Math.floor(Number(m?.n)||0))); h.matte=n&&LECKERLI[m.sorte]?{sorte:m.sorte,n}:null; }
+  h.inventar.spielzeug=[...new Set(['ball','tau','knochen',...h.inventar.spielzeug.filter(id=>typeof id==='string')])]; h.deko=[...new Set(h.deko.filter(id=>typeof id==='string'))]; h.spiegel=Array.isArray(h.spiegel)?[...new Set(h.spiegel.filter(id=>typeof id==='string'))]:[]; for(const k in h.look) if(DEKO[h.look[k]]?.look!==k||!h.deko.includes(h.look[k])) delete h.look[k]; { const m=h.matte, n=Math.max(0,Math.min(MATTE_FASST,Math.floor(Number(m?.n)||0))); h.matte=n&&LECKERLI[m.sorte]?{sorte:m.sorte,n}:null; }
   h.pokale=pokaleAus(h.pokale); if(!FUTTER[n.futter]) n.futter='basis'; n.menge=klemm(n.menge); n.wasser=klemm(n.wasser);
   if(!(['wohnen','kueche','schlaf','bad'].includes(h.fleck?.ort)&&Number.isFinite(h.fleck.x+h.fleck.z))) h.fleck=null; return h; };
 const hundeAus = roh => {

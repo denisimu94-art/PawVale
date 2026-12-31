@@ -39,14 +39,15 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
   const farbe=gut=>{ for(const k of ['f','l','h']) rahmen[k].material.color.set((gut?GUT:SCHLECHT)[k==='f'?0:1]); };
 
   /* ---------- auswählen ---------- */
-  function waehle(s){ if(wahl===s) return; ruhe(); wahl=s; heb=0; umrahme(s); auswahl.hidden=!s; leer.hidden=!!s; if(s){ auswahl.querySelector('b').textContent=s.name; for(const b of auswahl.querySelectorAll('[data-dreh]')) b.hidden=s.d.art==='wand'; } male(); }
+  function waehle(s){ if(wahl===s) return; ruhe(); wahl=s; heb=0; umrahme(s); auswahl.hidden=!s; leer.hidden=!!s; if(s){ auswahl.querySelector('b').textContent=s.name; for(const b of auswahl.querySelectorAll('[data-dreh]')) b.hidden=s.d.art==='wand'; auswahl.querySelector('[data-spiegel]').hidden=!moebel.eckig(s); } male(); }
   const imLager=()=>moebel.liste.filter(s=>moebel.ortVon(s)===null&&!s.fehlt);
   function male(){ const n=imLager().length; $('lagerknopf').querySelector('i').textContent=n; $('lagerknopf').querySelector('i').hidden=!n; zurueckKnopf.disabled=!verlauf.length; for(const b of tabs.children) b.setAttribute('aria-pressed',b.dataset.zimmer===ort()); }
 
   /* ---------- merken, übernehmen, rückgängig ---------- */
   const abzug=()=>Object.fromEntries(moebel.liste.map(s=>[s.id,{...s.lage}]));
-  function uebernimm(vorher){ moebel.merke(); verlauf.push({ort:ort(),vorher}); if(verlauf.length>40) verlauf.shift(); moebel.ordne(z()); neuesLicht(z()); merke(); male(); }
-  function rueckgaengig(){ const v=verlauf.pop(); if(!v) return; waehle(null); if(v.ort!==ort()) wechsleZu(v.ort,true); for(const s of moebel.liste) if(JSON.stringify(s.lage)!==JSON.stringify(v.vorher[s.id])){ s.lage={...v.vorher[s.id]}; moebel.setze(s); } moebel.ordne(z()); neuesLicht(z()); moebel.merke(); merke(); male(); }
+  const seiten=()=>moebel.liste.filter(s=>s.spiegel).map(s=>s.id);
+  function uebernimm(vorher,davor=seiten()){ moebel.merke(); verlauf.push({ort:ort(),vorher,seiten:davor}); if(verlauf.length>40) verlauf.shift(); moebel.ordne(z()); neuesLicht(z()); merke(); male(); }
+  function rueckgaengig(){ const v=verlauf.pop(); if(!v) return; waehle(null); if(v.ort!==ort()) wechsleZu(v.ort,true); for(const s of moebel.liste) if(!!s.spiegel!==v.seiten.includes(s.id)){ moebel.spiegle(s); s.lage={...v.vorher[s.id]}; moebel.setze(s); } else if(JSON.stringify(s.lage)!==JSON.stringify(v.vorher[s.id])){ s.lage={...v.vorher[s.id]}; moebel.setze(s); } moebel.ordne(z()); neuesLicht(z()); moebel.merke(); merke(); male(); }
   /* stellt ein Stück um; das Auge sieht es dorthin gleiten */
   function stelle(s,l){ const g=s.g, w0=g.rotation.y, alt=g.parent?g.getWorldPosition(new THREE.Vector3()):null; s.lage=l; moebel.setze(s); if(alt&&g.parent){ g.parent.updateWorldMatrix(true,false); rest.copy(g.parent.worldToLocal(alt)).sub(g.position); if(rest.length()>2.5) rest.set(0,0,0); if(s.d.art!=='wand') wRest=winkel(w0-g.rotation.y); } }
 
@@ -75,6 +76,9 @@ export function pinselModus({rd, kamera, sicht, ziel, moebel, raeume, ort, wechs
     b.addEventListener('pointerdown',e=>{ if(!wahl||zug) return; b.setPointerCapture(e.pointerId); halt={r,t:0,vorher:abzug()}; });
     for(const n of ['pointerup','pointercancel']) b.addEventListener(n,()=>{ const h=halt; halt=null; if(!h||!wahl) return; const w=wahl.lage.w; dreheUm(h.frei?w:(r>0?Math.floor(w/ACHTEL+0.001)+1:Math.ceil(w/ACHTEL-0.001)-1)*ACHTEL,h.vorher); }); }
   function halteDrehen(dt){ halt.t+=dt; if(halt.t<0.32) return; if(!halt.frei){ halt.frei=true; neuesLicht(z(),wahl.g); } const l=moebel.klemme(wahl,{...wahl.lage,w:winkel(wahl.lage.w+halt.r*1.5*dt)}); wahl.lage=l; moebel.setze(wahl); if((pruefT-=dt)<0){ pruefT=0.10; farbe(!moebel.passt(wahl,l)); } }
+
+  /* ---------- Ecksofa: die lange Seite nach links oder rechts ---------- */
+  auswahl.querySelector('[data-spiegel]').addEventListener('click',()=>{ const s=wahl; if(!s||zug||!moebel.eckig(s)) return; const v=abzug(), davor=seiten(), alt={...s.lage}; rahmen.g.removeFromParent(); moebel.spiegle(s); const l=moebel.naechste(s,s.lage,0.9); if(!l){ moebel.spiegle(s); s.lage=alt; moebel.setze(s); umrahme(s); neuesLicht(z()); return meldung('Andersherum ist hier kein Platz'); } stelle(s,l); umrahme(s); uebernimm(v,davor); });
 
   /* ---------- Lager ---------- */
   function insLager(s){ const q=[s,...moebel.inhalt(s)].find(o=>o.d.bleibt); if(q) return meldung(q.d.bleibt); const v=abzug(); waehle(null); s.lage={lager:true}; moebel.setze(s); uebernimm(v); meldung(s.name+' ist im Lager 📦'); }

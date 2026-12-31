@@ -57,7 +57,7 @@ const garten = draussen(); szene.add(garten);          // statt eines leeren Ran
 
 /* ---------- Zimmer: das Wohnzimmer sofort, die anderen nach und nach im Hintergrund ---------- */
 const SCHAU = new THREE.Vector3();
-const stand = spielstand(); Object.assign(GILT, stand.haus.look); const moebel = einrichtung({raeume:()=>zimmerAlle, gemerkt:stand.haus.zimmer.moebel ??= {}, hat:id=>vorrat(stand.haus,'spielzeug',id)>0||vorrat(stand.haus,'deko',id)>0, kopien:stand.haus.deko.filter(id=>id.includes('~'))});
+const stand = spielstand(); Object.assign(GILT, stand.haus.look); const moebel = einrichtung({raeume:()=>zimmerAlle, gemerkt:stand.haus.zimmer.moebel ??= {}, hat:id=>vorrat(stand.haus,'spielzeug',id)>0||vorrat(stand.haus,'deko',id)>0, kopien:stand.haus.deko.filter(id=>id.includes('~')), spiegel:stand.haus.spiegel??=[]});
 const BAUER = {wohnen:baueRaum, kueche:baueKueche, schlaf:baueSchlaf, bad:baueBad}, zimmerAlle = {}, backen = [];
 function baue(n){ if(zimmerAlle[n]) return zimmerAlle[n]; const z=BAUER[n](szene); z.name=n; z.haus.visible=false; z.frei=(p,r)=>frei(z,p,r);
   for(const g of Object.values(z.wand)) g.traverse(m => { if(m.isMesh) m.castShadow = false; });       // Wände werfen keine Schatten, sonst liegt das halbe Zimmer im Dunkeln
@@ -372,7 +372,8 @@ function machtPlatz(z,s,l,alt){ if(alt&&(lage?.id===alt.id||gang?.id===alt.id)){
 const NAH_ORTE = () => ['wohnen',ort].filter((o,i,l)=>l.indexOf(o)===i&&zimmerAlle[o]);
 /* Es kommt dahin, wo das alte steht (statt: Sofa gegen Sofa, Tisch gegen Tisch), das alte ins Lager. Was auf dem alten stand, steht danach auf dem neuen. Passt es dort nicht, bleibt alles, wie es ist */
 function tausche(s){ const art=s.d.statt; if(!art) return null; const stehen=moebel.liste.filter(q=>q!==s&&q.d.statt===art&&!q.lage.lager&&zimmerAlle[q.lage.ort]), alt=stehen.find(q=>q.lage.ort==='wohnen')??stehen[0], war=alt?.lage, z=zimmerAlle[war?.ort??'wohnen']; if(!z) return null;
-  if(alt) alt.lage={lager:true}; const drauf=alt?moebel.inhalt(alt):[], ziel={...war??moebel.liste.find(q=>q.d.statt===art&&!q.d.ware).d.start}; let l=moebel.naechste(s,ziel,0.2);
+  if(alt){ alt.lage={lager:true}; if(moebel.eckig(s)&&moebel.eckig(alt)) moebel.spiegle(s,!!alt.spiegel); }      // die lange Seite bleibt, wo sie war
+  const drauf=alt?moebel.inhalt(alt):[], ziel={...war??moebel.liste.find(q=>q.d.statt===art&&!q.d.ware).d.start}; let l=moebel.naechste(s,ziel,0.2);
   if(!l&&art==='sofa'){ const T=moebel.liste.find(q=>q.d.statt==='tisch'&&q.lage.ort===z.name), t0=T?.lage; if(T){ for(let d=0.1;d<=1.41&&!l;d+=0.1){ T.lage=moebel.klemme(T,{...t0,x:t0.x+Math.sin(ziel.w)*d,z:t0.z+Math.cos(ziel.w)*d}); if(!moebel.passt(T,T.lage)) l=moebel.naechste(s,ziel,0.2); } if(l) moebel.setze(T); else T.lage=t0; } }      // Ecksofas ragen nach vorn: lieber rückt der Couchtisch als das Sofa
   l??=moebel.naechste(s,ziel,1.2); if(!l){ if(alt) alt.lage=war; return null; }
   machtPlatz(z,s,l,alt); s.lage=l; if(alt) moebel.setze(alt); moebel.setze(s);
@@ -478,7 +479,7 @@ function wechseln(dt){ wechsel.t += dt;
 /* ---------- Badewanne: gibt es erst, wenn das Bad geladen ist ---------- */
 const WANNE = moebel.alle.badewanne, SOFAS = moebel.sammle(s=>s.d.tipp?.[0].art==='sofa'), KAMINE = moebel.sammle(s=>s.d.plaetze?.[0].art==='kamin');
 /* Lose Kissen rutschen weg, wenn dort ein Hund liegt oder gerade hinspringt (raum.js, sofas.js). l: wo auf dem Sofa, nach links minus, von links nach rechts. Das erste Sofa achtet nur auf den, der bei ihr kuschelt */
-function kissen(dt){ for(const s of SOFAS){ const k=s.g?.userData.kissen, l=s.lage; if(!k||l.ort!==ort) continue; k(pinsel.an?9:dt, pinsel.an?[]:rudel.filter(({HUND:{platz:P},hunde})=>P?.id===s.id&&P.auf&&(s.id!=='sofa'||hunde?.name==='kuscheln')).map(({HUND:{platz:P}})=>(P.auf.x-l.x)*Math.cos(l.w)-(P.auf.z-l.z)*Math.sin(l.w)).sort((a,b)=>a-b)); } }
+function kissen(dt){ for(const s of SOFAS){ const k=s.g?.userData.kissen, l=s.lage; if(!k||l.ort!==ort) continue; k(pinsel.an?9:dt, pinsel.an?[]:rudel.filter(({HUND:{platz:P},hunde})=>P?.id===s.id&&P.auf&&(s.id!=='sofa'||hunde?.name==='kuscheln')).map(({HUND:{platz:P}})=>((P.auf.x-l.x)*Math.cos(l.w)-(P.auf.z-l.z)*Math.sin(l.w))*(s.spiegel?-1:1)).sort((a,b)=>a-b)); } }
 function wanne(dt){ const w=WANNE.g?.userData.wanne; if(!w) return null; const z=stand.haus.wanne; if(w.z!==z) w.z=z; const o=moebel.ortVon(WANNE); if(!o) z.wasser=z.schaum=z.laeuft=z.benutzt=0; if(dt!==undefined) w.schritt(dt, zimmerAlle[o]?.fensterLicht); return w; }
 
 /* ---------- Ein Schritt. Der Hund ist fest: sie bleibt vor ihm stehen und läuft dann um ihn herum. Kommt sie nicht vorbei, macht er selbst Platz ---------- */

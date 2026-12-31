@@ -6,6 +6,7 @@
 //   teppich  {w,d,y,rundF}: liegt am Boden, darf unter Möbel · wandmass [links,unten,rechts,oben]: hängt an der Wand
 //   ware     gibt es erst, wenn man es gekauft hat (waren.js), start ist dann das Lager
 //   deko, statt  aus dem Katalog · statt: diese Stücke ersetzen sich beim Kaufen gegenseitig (sofa, sessel, tisch, lampe, teppich, koerbchen) · hoehe: so hoch hängt es an der Wand
+//   L-Form (ein Sofa mit zwei koerper): lässt sich spiegeln, s.spiegel, siehe spiegle(). Das geht bei jedem neuen Ecksofa von selbst
 //   klein    darf auch auf Möbel und Fensterbänke · ablage [[x,z,breite,tiefe,höhe]]: darauf dürfen kleine Sachen stehen
 //   luftig   lockeres Geflecht: so stark (0 bis 1) verdunkelt das Raumlicht es, sonst gilt es als dichte Wand
 //   plaetze  für den Hund · tipp: was beim Antippen passiert (sitze: wo sie davorsteht und wie sie sitzt; ziehen: Maße der Lehne, damit sie den Stuhl erst vom Tisch wegziehen kann; offen: halbe Breite eines Hockers ohne Lehne, da geht es auch von der Seite; kuschel: wo der Hund neben ihr liegt) · bleibt: Satz, warum es nicht ins Lager darf
@@ -27,7 +28,7 @@ const klemm=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v)), winkel=a=>Math.atan2
 const RI=0.26, G=0.1;                 // so viel Platz brauchen Mädchen und Hund · Feinheit der Wegekarte
 
 /* ---------- Formen am Boden: Kreis {x,z,r} oder gedrehter Kasten {x,z,hx,hz,c,s} ---------- */
-const dreh=(l,a,b)=>{ const c=Math.cos(l.w), s=Math.sin(l.w); return {x:l.x+a*c+b*s, z:l.z-a*s+b*c}; };
+const dreh=(l,a,b)=>{ if(l.m) a*=l.m; const c=Math.cos(l.w), s=Math.sin(l.w); return {x:l.x+a*c+b*s, z:l.z-a*s+b*c}; };
 const form=(l,k)=>k.length===3 ? {...dreh(l,k[0],k[1]), r:k[2]} : {...dreh(l,k[0],k[1]), hx:k[2]/2, hz:k[3]/2, c:Math.cos(l.w), s:Math.sin(l.w)};
 const weite=f=>f.r!==undefined ? [f.r,f.r] : [Math.abs(f.c)*f.hx+Math.abs(f.s)*f.hz, Math.abs(f.s)*f.hx+Math.abs(f.c)*f.hz];
 export const abstand=(f,x,z)=>{ const dx=x-f.x, dz=z-f.z; if(f.r!==undefined) return Math.hypot(dx,dz)-f.r; const a=Math.abs(dx*f.c-dz*f.s)-f.hx, b=Math.abs(dx*f.s+dz*f.c)-f.hz; return a>0||b>0 ? Math.hypot(Math.max(a,0),Math.max(b,0)) : Math.max(a,b); };
@@ -62,7 +63,7 @@ function punkt(q,x,z,such=1.2,gut){       // die nächste freie Stelle, die man 
 
 /* hat(id): gehört ihr das? Stücke mit `ware` muss man erst kaufen (waren.js), vorher gibt es sie nicht, auch nicht im Lager: s.fehlt
    kopien: ids mit Nummer ('sofa_boho~2'), jede ist ein eigenes Stück mit demselben Bauplan. dazu(id): noch eins, gleich nach dem Kauf. beiNeu: wer eine eigene Liste führt, erfährt davon */
-export function einrichtung({raeume, gemerkt, hat=()=>true, kopien=[]}){
+export function einrichtung({raeume, gemerkt, hat=()=>true, kopien=[], spiegel=[]}){
   const alle={}, beiNeu=[], neu=id=>{ const d=STUECKE[sorte(id)]; return alle[id]={id, d, name:d.name, g:null, lage:null, get fehlt(){ return !!this.d.ware&&!hat(sorte(id)); }}; }; for(const id in STUECKE) neu(id); for(const id of kopien) if(STUECKE[sorte(id)]?.deko&&!alle[id]) neu(id);
   const zahlen=(...l)=>l.every(Number.isFinite), ORTE=['wohnen','kueche','schlaf','bad'];
   const gueltig=(s,l)=>!!l && (l.lager ? !s.d.bleibt : l.auf ? s.d.klein&&!!alle[l.auf]?.d.ablage&&zahlen(l.x,l.y,l.z,l.w) : ORTE.includes(l.ort)&&(s.d.art==='wand' ? ['hinten','vorne','links','rechts'].includes(l.wand)&&zahlen(l.u,l.y) : !l.wand&&(!l.sims||s.d.klein)&&zahlen(l.x,l.z,l.w)));
@@ -73,15 +74,18 @@ export function einrichtung({raeume, gemerkt, hat=()=>true, kopien=[]}){
   const ortVon=s=>s.lage.lager ? null : s.lage.auf ? ortVon(alle[s.lage.auf]) : s.lage.ort;
   const inhalt=s=>liste.filter(q=>q.lage.auf===s.id);                                    // was darauf steht
   const amBoden=(s,l=s.lage)=>!l.lager&&!l.auf&&!l.sims&&!l.wand&&s.d.art!=='teppich';
-  const formen=(s,l=s.lage)=>s.d.koerper.map(k=>form(l,k));
+  /* ---------- Ecksofas: Sie sucht aus, auf welcher Seite die lange Seite ist (Nisi, 31.12.). Gebaut wird immer mit der langen Seite rechts, gespiegelt wird die ganze Gruppe (scale.x), und mit() dreht alle Maße um: Körper, Sitze, Hundeplatz ---------- */
+  const eckig=s=>s.d.statt==='sofa'&&s.d.koerper.length>1, mit=(s,l=s.lage)=>s.spiegel?{...l,m:-1}:l; for(const s of liste) if(spiegel.includes(s.id)&&eckig(s)) s.spiegel=true;
+  function spiegle(s,an=!s.spiegel){ if(!eckig(s)||!!s.spiegel===an) return; s.spiegel=an; umbauen(s); s.kasten=s.bild=null; if(s.g) s.g.scale.x=an?-1:1; }
+  const formen=(s,l=s.lage)=>s.d.koerper.map(k=>form(mit(s,l),k));
   const teppichForm=(s,l=s.lage)=>form(l, s.d.teppich.rundF ? [0,0,s.d.teppich.w/2] : [0,0,s.d.teppich.w,s.d.teppich.d]);
   const wandBreite=z=>({hinten:2*z.B,vorne:2*z.B,links:2*z.T,rechts:2*z.T});
 
   /* ---------- bauen und aufstellen ---------- */
-  function hol(s,l){ if(s.g&&(!s.d.ganzeWand||!l||s.breit===l)) return s.g; const g=s.g??=new THREE.Group(); g.name=s.id; g.userData.stueck=s.id; g.clear(); s.breit=l;
+  function hol(s,l){ if(s.g&&(!s.d.ganzeWand||!l||s.breit===l)) return s.g; const g=s.g??=new THREE.Group(); g.name=s.id; g.userData.stueck=s.id; g.userData.spiegel=!!s.spiegel; g.scale.x=s.spiegel?-1:1; g.clear(); s.breit=l;
     baueIn(g,(t,G)=>s.d.bau(t,G,l??6.4)); fertig(); if(s.d.art==='wand') g.traverse(m=>{ m.castShadow=false; }); if(s.d.luftig) g.traverse(m=>{ m.userData.staerke=s.d.luftig; }); return g; }      // Wand-Sachen werfen keine Schatten, wie die Wand selbst
   /* baut ein Stück neu, wenn es ein anderes Aussehen bekommt (look.js). Was userData.bleibt hat, gehört dem Spiel und bleibt dran (Deckel, Spielzeug) */
-  function umbauen(s){ const g=s.g; if(!g) return; const bleibt=g.children.filter(c=>c.userData.bleibt); delete g.userData.fuellung; delete g.userData.napf; s.g=null; const alt=[...g.children]; g.clear(); for(const c of alt) if(!bleibt.includes(c)) c.traverse(m=>m.geometry?.dispose()); s.g=g; baueIn(g,(t,G)=>s.d.bau(t,G,6.4)); fertig(); if(bleibt.length) g.add(...bleibt); s.kasten=null; s.bild=null; }
+  function umbauen(s){ const g=s.g; if(!g) return; const bleibt=g.children.filter(c=>c.userData.bleibt); g.userData.spiegel=!!s.spiegel; delete g.userData.fuellung; delete g.userData.napf; s.g=null; const alt=[...g.children]; g.clear(); for(const c of alt) if(!bleibt.includes(c)) c.traverse(m=>m.geometry?.dispose()); s.g=g; baueIn(g,(t,G)=>s.d.bau(t,G,6.4)); fertig(); if(bleibt.length) g.add(...bleibt); s.kasten=null; s.bild=null; }
   /* was gerade nur im Lager oder im Katalog liegt, muss nicht im Speicher bleiben: beim Aufstellen entsteht es neu */
   function vergiss(s){ if(!s.g||!s.d.deko||ortVon(s)!==null||inhalt(s).length) return; s.g.removeFromParent(); s.g.traverse(m=>{ if(!m.isMesh||m.userData.fleck) return; m.geometry.dispose(); if(!m.name) m.material.map?.dispose(); }); s.g=null; s.kasten=null; }
   function setze(s){ const l=s.lage, z=raeume()[ortVon(s)];
@@ -101,15 +105,15 @@ export function einrichtung({raeume, gemerkt, hat=()=>true, kopien=[]}){
     const q=wege(z,da.flatMap(s=>formen(s))); z.hindernisse=q.hindernisse; z.karte=q.karte;
     z.punkt=(x,zz,such,gut)=>punkt(z,x,zz,such,gut);
     z.plaetze=[]; for(const p of z.fest??[]){ const v=punkt(z,p.x,p.z,p.such); if(v) z.plaetze.push({art:p.art, id:p.art, vor:v, w:p.w}); }
-    z.tipp=[]; for(const s of [...da,...matten]) { const l=s.lage;
+    z.tipp=[]; for(const s of [...da,...matten]) { const l=mit(s), sp=l.m??1;
       for(const p of s.d.plaetze??[]){ const vor=p.muss ? [p.vor,...(p.auch??[])].map(v=>dreh(l,...v)).find(o=>erreicht(z,o.x,o.z)) : punkt(z,...Object.values(dreh(l,...p.vor)),1.3,s.d.teppich&&((f)=>(x,zz)=>abstand(f,x,zz)<-0.1)(teppichForm(s)));
-        if(!vor) continue; const P={art:p.art, id:s.id, wo:p.wo, vor, w:winkel(l.w+p.w), seite:p.seite}; if(p.auf) P.auf={...dreh(l,p.auf[0],p.auf[2]), y:p.auf[1]}; if(p.nah) P.nah=dreh(l,...p.nah); z.plaetze.push(P); } }
-    for(const s of liste) if(s.d.tipp&&ortVon(s)===z.name) for(const t of s.d.tipp){ const q={art:t.art, id:s.id, s, box:t.box}, l=s.lage;
-        if(t.sitze){ q.sitz=true; const welt=p=>({...p, ...dreh(l,p.x,p.z), w:winkel(l.w+p.w)}), nimm=k=>{ const o=dreh(l,...k.steh), v=punkt(z,o.x,o.z,0.25); if(!v) return false; q.steh=v; q.pose=welt(k.pose); if(k.kante) q.kante=welt(k.kante); return true; };
+        if(!vor) continue; const P={art:p.art, id:s.id, wo:p.wo, vor, w:winkel(l.w+sp*p.w), seite:p.seite&&sp*p.seite}; if(p.auf) P.auf={...dreh(l,p.auf[0],p.auf[2]), y:p.auf[1]}; if(p.nah) P.nah=dreh(l,...p.nah); z.plaetze.push(P); } }
+    for(const s of liste) if(s.d.tipp&&ortVon(s)===z.name) for(const t of s.d.tipp){ const q={art:t.art, id:s.id, s, box:t.box}, l=mit(s), sp=l.m??1;
+        if(t.sitze){ q.sitz=true; const welt=p=>({...p, ...dreh(l,p.x,p.z), w:winkel(l.w+sp*p.w)}), nimm=k=>{ const o=dreh(l,...k.steh), v=punkt(z,o.x,o.z,0.25); if(!v) return false; q.steh=v; q.pose=welt(k.pose); if(k.kante) q.kante=welt(k.kante); return true; };
           // Stuhl am Tisch: zurückziehen, wenn dahinter und auf einer Seite Platz ist
           const zieh=()=>{ const k=stuhlMasse(t), d={B:z.B,T:z.T,hindernisse:stehend(z.name,s).flatMap(o=>formen(o))}, offen=(a,b,r)=>{ const o=dreh(l,a,b); return !zu(d,o.x,o.z,r); }, o=dreh(l,0,k.dahinter-0.04), v=punkt(z,o.x,o.z,0.14), seite=[1,-1].find(e=>[k.dahinter,k.dahinter/2,0.02].every(b=>offen(e*(k.neben-0.02),b,0.18))); if(!v||!seite||!offen(0,k.dahinter-k.weit,0.2)) return false; q.masse=k; q.steh=v; q.seite=seite; q.ziehen=true; q.pose=welt(t.sitze[0].pose); return true; };
           const [erst,...rest]=t.sitze; nimm(erst)||(t.ziehen&&zieh())||rest.some(nimm)||(t.offen&&[1,-1].some(e=>t.sitze.some(k=>nimm({...k,steh:[k.pose.x+e*(t.offen+0.29),k.pose.z]})))); }      // offen: Hocker, da rutscht sie von der Seite drauf
-        if(t.kuschel&&q.pose){ const k=t.kuschel, p=dreh({x:0,z:0,w:-l.w},q.pose.x-l.x,q.pose.z-l.z); q.kuschel=[1,-1].map(e=>({e, x:p.x+e*k.weit})).filter(o=>Math.abs(o.x)<=k.breit).sort((a,b)=>Math.abs(a.x)-Math.abs(b.x)).map(({e,x})=>{ const v=dreh(l,x,k.vor), u=k.seite&&dreh(l,e*k.seite,k.tief+0.15), vor=(u&&punkt(z,u.x,u.z,0.25))||punkt(z,v.x,v.z,0.5); return vor&&{art:t.art, id:s.id, haltung:k.haltung, vor, auf:{...dreh(l,x,k.tief), y:k.hoch}, w:winkel(l.w-e*(Math.PI/2-k.dreh)), seite:e}; }).filter(Boolean); }      // neben ihr ist Platz: er liegt etwas schräg, der Kopf zeigt zu ihr. Hoch springt er von vorn, beim Bett (`seite`) lieber von seiner Seite aus
+        if(t.kuschel&&q.pose){ const l=s.lage, k=t.kuschel, p=dreh({x:0,z:0,w:-l.w},q.pose.x-l.x,q.pose.z-l.z); q.kuschel=[1,-1].map(e=>({e, x:p.x+e*k.weit})).filter(o=>Math.abs(o.x)<=k.breit).sort((a,b)=>Math.abs(a.x)-Math.abs(b.x)).map(({e,x})=>{ const v=dreh(l,x,k.vor), u=k.seite&&dreh(l,e*k.seite,k.tief+0.15), vor=(u&&punkt(z,u.x,u.z,0.25))||punkt(z,v.x,v.z,0.5); return vor&&{art:t.art, id:s.id, haltung:k.haltung, vor, auf:{...dreh(l,x,k.tief), y:k.hoch}, w:winkel(l.w-e*(Math.PI/2-k.dreh)), seite:e}; }).filter(Boolean); }      // neben ihr ist Platz: er liegt etwas schräg, der Kopf zeigt zu ihr. Hoch springt er von vorn, beim Bett (`seite`) lieber von seiner Seite aus
         z.tipp.push(q); } }
   function richteEin(z){ z.name??=''; for(const s of liste) if(ortVon(s)===z.name) setze(s); ordne(z); }
   /* wo man sich hinstellt, um etwas zu benutzen, und wohin man dabei schaut */
@@ -148,7 +152,7 @@ export function einrichtung({raeume, gemerkt, hat=()=>true, kopien=[]}){
     for(let d=0.06;d<=weit;d+=0.06) for(let i=0,n=Math.max(8,d*36|0);i<n;i++){ const a=i/n*Math.PI*2, p=klemme(s, wand ? {...l,u:l.u+Math.sin(a)*d,y:l.y+Math.cos(a)*d} : {...l,x:l.x+Math.sin(a)*d,z:l.z+Math.cos(a)*d}); if(l.sims&&d>0.5) return null; if(passt(s,p,true)) continue; if(!passt(s,p)) return p; if(++voll>40) return null; } return null; }
 
   /* gespeichert wird nur, was nicht mehr am Anfangsplatz steht */
-  function merke(){ for(const s of liste){ const l=s.lage, a=s.d.start; if(['ort','x','z','w','auf','y','wand','u','sims','lager'].every(k=>typeof l[k]==='number'&&typeof a[k]==='number' ? Math.abs(l[k]-a[k])<0.002 : l[k]===a[k])) { delete gemerkt[s.id]; continue; }
+  function merke(){ spiegel.length=0; for(const s of liste) if(s.spiegel) spiegel.push(s.id); for(const s of liste){ const l=s.lage, a=s.d.start; if(['ort','x','z','w','auf','y','wand','u','sims','lager'].every(k=>typeof l[k]==='number'&&typeof a[k]==='number' ? Math.abs(l[k]-a[k])<0.002 : l[k]===a[k])) { delete gemerkt[s.id]; continue; }
       for(const k in l) if(typeof l[k]==='number') l[k]=rund(l[k]); gemerkt[s.id]={...l}; } }
-  return {alle, liste, dazu, sammle, hol, umbauen, vergiss, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
+  return {alle, liste, dazu, sammle, eckig, spiegle, hol, umbauen, vergiss, setze, ordne, richteEin, bei, ortVon, inhalt, amBoden, formen, teppichForm, passt, klemme, naechste, merke, abstand};
 }

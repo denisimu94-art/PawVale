@@ -100,6 +100,7 @@ const THEMEN = [
   [vom('#pinselknopf'), 'Zimmer umstellen', [
     ['Verschieben','Tipp auf den Pinsel, dann auf ein Möbel, und zieh es dahin, wo du es haben willst.'],
     ['Drehen','Einmal tippen dreht ein Stück, gedrückt halten dreht frei.'],
+    ['Ecksofa','Tipp es im Pinsel-Modus an, dann wechselst du mit „Lange Seite wechseln“ von links nach rechts und zurück.'],
     ['Lager','Was du ins Lager legst, kannst du in jedem Zimmer wieder aufstellen.'],
     ['Neue Möbel und Deko','Gibt es im Katalog unter Deko, oben suchst du dir einen Stil aus. Von jedem Stück kannst du so viele kaufen, wie du willst.'],
     ['Tauschen oder dazustellen','Steht schon ein Sofa da, suchst du beim Kaufen aus: Entweder kommt das neue an seinen Platz und das alte ins Lager, oder beide bleiben stehen. Genauso bei Sessel, Tisch, Stehlampe, Teppich und Körbchen.'],
