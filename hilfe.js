@@ -12,6 +12,8 @@ const FINGER='<path d="M12.300 17.500V6.200a2.300 2.300 0 0 1 4.600 0v7.600l6.90
   POKAL='<path d="M10 4.500h12v8.300c0 4-2.500 6.800-6 6.800s-6-2.800-6-6.800zM14.300 19h3.400v4.500h-3.400zM10 23.500h12v4H10z"/><path d="M10 7H5.300c0 4.600 1.800 7.300 5.400 7.900M22 7h4.700c0 4.600-1.800 7.300-5.400 7.900" fill="none" stroke="currentColor" stroke-width="2.300"/>',
   DISKETTE='<path fill-rule="evenodd" d="M7 4.500h15.500l5 5V25a2.500 2.500 0 0 1-2.500 2.500H7A2.500 2.500 0 0 1 4.500 25V7A2.500 2.500 0 0 1 7 4.500zM10 6.800v6h11v-6zM16 16.500a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>';
 
+const ROUTE='<path d="M7 27C5 20 12 19 16 16.500S22 9 16 6.500" fill="none" stroke="currentColor" stroke-width="3.200" stroke-linecap="round" stroke-dasharray=".1 5.600"/><path d="M24 3.500c-3.100 0-5.500 2.400-5.500 5.400 0 3.700 5.500 9.100 5.500 9.100s5.500-5.400 5.500-9.100c0-3-2.400-5.400-5.500-5.400zm0 7.400a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>';
+
 /* [Symbol, Überschrift, [[Wort, Erklärung], …]] */
 const THEMEN = [
   [()=>bild(FINGER), 'Laufen und schauen', [
@@ -20,7 +22,7 @@ const THEMEN = [
     ['Antippen','Fast alles kannst du antippen: deinen Hund, Möbel, Näpfe. Sie geht dann von selbst hin.']]],
   [()=>bild(HAUS), 'Was ist was in der Wohnung', [
     ['Buch auf dem Bücherregal','Der Katalog. Hier kaufst du Futter, Leckerli, Spielzeug, Pflege und Deko.'],
-    ['Haustür','Hier geht es zu den Wettkämpfen.'],
+    ['Haustür','Hier geht es zum Spaziergang und zu den Wettkämpfen.'],
     ['Näpfe in der Küche','Futter aussuchen und Wasser auffüllen.'],
     ['Glas auf dem Futterschränkchen','Hier steckst du Leckerli in die Tasche.'],
     ['Badewanne','Baden. Tippst du sie danach noch einmal an, läuft das Wasser ab.'],
@@ -33,9 +35,9 @@ const THEMEN = [
     ['Körbchen','Schickt ihn in sein Körbchen.']]],
   [vom('#pfotenknopf'), 'Die Knöpfe oben', [
     ['Münzen','So viel hast du gerade.'],
-    ['Tasche','Was du dabeihast. Die Zahl zeigt, wie viele Leckerli es sind.'],
+    ['Tasche','Was du dabeihast. Die Zahl zeigt, wie viele Leckerli es sind. Hier packst du auch Spielzeug für unterwegs ein.'],
     ['Pinsel','Das Zimmer umstellen.'],
-    ['Pfote','Wie es ihm geht, ihn rufen, seinen Namen ändern, Spielstand sichern.']]],
+    ['Pfote','Wie es ihm geht, seine Freunde, ihn rufen, seinen Namen ändern, Spielstand sichern.']]],
   [()=>bild(TRICKBILD.sitz), 'Dein Hund', [
     ['Antippen','Dann kannst du ihn streicheln, mit ihm trainieren, ihn ansehen oder ihm ein Leckerli geben, wenn du welche dabeihast.'],
     ['Ansehen','Die Kamera bleibt nah bei ihm, auch wenn er in ein anderes Zimmer läuft, bis du auf „Zurück“ tippst.'],
@@ -47,7 +49,7 @@ const THEMEN = [
     ['Energie','Sinkt beim Spielen und Trainieren und steigt, wenn er schläft: im Körbchen am schnellsten, auf Sofa oder Bett langsamer, auf dem Teppich am langsamsten. Ist das Spiel zu, ruht er sich aus: Nach spätestens 2 Stunden ist sie voll.'],
     ['Laune','Steigt, wenn ihr etwas zusammen macht. Hungrig, durstig oder schmutzig hat er schlechte Laune.'],
     ['Bindung','Wächst langsam über viele Tage, durch alles, was ihr zusammen macht. Sie hilft euch auch im Wettkampf.'],
-    ['In Echtzeit, wenn das Spiel zu ist','<ul><li>Pause beim Tricklernen: etwa 3½ Stunden</li><li>Streichel-Pause nach zweimal: 3 Stunden</li><li>Neue Starts im Wettkampf: alle 8 Stunden zwei</li><li>Schlaf: 10 bis 15 Minuten</li><li>Übelkeit: höchstens 10 Minuten</li><li>Leckerli verdauen</li></ul>'],
+    ['In Echtzeit, wenn das Spiel zu ist','<ul><li>Pause beim Tricklernen: etwa 3½ Stunden</li><li>Streichel-Pause nach zweimal: 3 Stunden</li><li>Neue Starts im Wettkampf: alle 8 Stunden zwei</li><li>Pause nach dem Spaziergang: 30 Minuten</li><li>Schlaf: 10 bis 15 Minuten</li><li>Übelkeit: höchstens 10 Minuten</li><li>Leckerli verdauen</li></ul>'],
     ['Langsamer, wenn das Spiel zu ist','<ul><li>Hunger und Durst: dreimal so langsam, höchstens bis „hungrig“ und „durstig“</li><li>Schmutz: fünfmal so langsam</li><li>Glanz: hält dreimal so lang</li><li>Laune: ändert sich gemächlicher, außer er ist schmutzig</li></ul>'],
     ['Gar nicht, wenn das Spiel zu ist','Er frisst und trinkt nicht, auch wenn der Napf voll ist. Tricks und Bindung gehen dabei nicht verloren.']]],
   [()=>symbol('futter'), 'Futter und Wasser', [
@@ -82,6 +84,22 @@ const THEMEN = [
     ['Trick ist blass','Davon hat er genug geübt, das muss jetzt sacken. Tipp ihn an, dann steht da, wie lange noch. Die Zeit läuft auch, wenn das Spiel zu ist.'],
     ['Trainieren ist blass','Gerade geht es nicht: Alle Tricks müssen sacken, oder er ist müde, hat keine Lust oder braucht erst etwas. Tipp trotzdem drauf, dann steht da, warum.'],
     ['Neue Tricks','Kommen dazu, wenn die leichteren gut klappen.']]],
+  [()=>bild(ROUTE), 'Spaziergang', [
+    ['Route einzeichnen','Tipp die Haustür an und zieh auf der Karte mit dem Finger los, vom Haus weg. Den Heimweg findet ihr von selbst. Wie weit es gehen kann, hängt von seiner Ausdauer und seiner Energie ab.'],
+    ['Laufen','Wie zu Hause: links ziehen. Er läuft an der Leine mit. Bleibst du stehen, schnüffelt er herum.'],
+    ['Geschenkboxen','Tipp sie an. Meistens sind Münzen oder Leckerli darin. Alle fünf Stunden kommt eine neue dazu, höchstens drei warten auf euch. Ganz selten steckt etwas darin, das es im Katalog nicht gibt.'],
+    ['Pfützen','Er liebt sie. Danach ist er richtig schmutzig. Willst du das nicht, zieh ihn vorbei.'],
+    ['Müll','Schnüffelt er daran, tipp den Müll an oder lauf schnell weiter. Frisst er ihn, wird ihm flau.'],
+    ['Häufchen','Tipp es an, dann räumt sie es weg. Lässt du es liegen, kostet das 5 Münzen.'],
+    ['Andere Hunde','Bleib stehen, dann lernen sie sich kennen.'],
+    ['Pause','Danach ist er eine halbe Stunde müde. Schmutzig ist er auch.'],
+    ['Abends','Wird es bei dir Abend, wird es draußen auch Abend.']]],
+  [()=>bild(HERZ), 'Spielwiese und Freunde', [
+    ['Hinkommen','Zeichne die Route über die Hundespielwiese. Ihr geht dann von selbst durchs Tor.'],
+    ['Spielzeug mitnehmen','Tipp vorher auf die Tasche und such bis zu drei Spielsachen aus. Auf der Wiese liegen sie unten im Bild. Danach sind sie wieder in der Kiste.'],
+    ['Mit wem er spielt','Jeden Tag sind andere Hunde da. Tipp einen an, dann läuft er hin.'],
+    ['Freundschaft','Wächst langsam, jeden Tag nur ein Stück. Ein Hund, den er schon kennt, kommt öfter wieder. Seine Freunde siehst du im Pfoten-Menü.'],
+    ['Weiterlaufen','Der Knopf unten links, oder du läufst einfach durchs Tor.']]],
   [()=>bild(TRICKBILD.maennchen), 'Wettkampf', [
     ['Mitmachen','Tipp die Haustür an. Er startet nur, wenn es ihm gut geht und er alle Tricks der Klasse schon geübt hat. Jede Disziplin hat höchstens drei Starts, alle acht Stunden kommen zwei dazu.'],
     ['Pflicht','Oben steht ein Trick. Tipp ihn unten so schnell wie möglich an.'],
@@ -96,7 +114,7 @@ const THEMEN = [
     ['Krone','Wenn ihr den Titel zehnmal verteidigt habt.'],
     ['Beste Freunde','Bei 100 % Bindung.']]],
   [()=>bild(BUCH), 'Münzen und Katalog', [
-    ['Verdienen','Mit Wettkämpfen.'],
+    ['Verdienen','Vor allem mit Wettkämpfen. Ein paar Münzen stecken auch in den Geschenkboxen beim Spaziergang.'],
     ['Ausgeben','Tipp das Buch auf dem Bücherregal an, such dir ein Fach und etwas daraus aus.']]],
   [vom('#pinselknopf'), 'Zimmer umstellen', [
     ['Verschieben','Tipp auf den Pinsel, dann auf ein Möbel, und zieh es dahin, wo du es haben willst.'],
@@ -121,6 +139,7 @@ const MEHRERE = [()=>bild(TRICKBILD.sitz), 'Mehrere Hunde', [
   ['Jeder für sich','Zustände, Tricks, Bindung und Klassen hat jeder Hund selbst. Münzen, Futter, Leckerli und Pokale gehören euch allen.'],
   ['Füttern','Ein voller Napf reicht für einen. Wer am meisten Hunger hat, kommt zuerst, dann füllst du nach.'],
   ['Baden und Bürsten','Tipp Wanne oder Pflegeschrank an und such aus, wer drankommt.'],
+  ['Spaziergang','Einer kommt mit. Wer, suchst du über der Karte aus. Jeder hat seine eigene Pause und seine eigenen Freunde.'],
   ['Wettkampf','An der Haustür suchst du aus, wer antritt. Die Starts gelten für alle zusammen.'],
   ['Kuscheln','Setzt du dich in die Mitte vom Sofa, haben zwei neben dir Platz.']]];
 export function hilfe({auf, mehrere=false}){ const huelle=$('hilfe'), karte=huelle.querySelector('.karte'), liste=$('hilfeliste'); let seit=0;

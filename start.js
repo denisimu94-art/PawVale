@@ -41,6 +41,10 @@
     'Sicher deinen Spielstand ab und zu, dann geht er nicht verloren.',
     'Lass deinen Hund ausschlafen. Wecken drückt seine Laune.',
     'Mit zwei Fingern holst du das Bild näher heran.',
+    'Tipp die Haustür an und zeichne eine Runde ein, dann geht ihr spazieren.',
+    'Pack Spielzeug in die Tasche, bevor es zur Hundespielwiese geht.',
+    'In Geschenkboxen steckt ganz selten etwas, das es im Katalog nicht gibt.',
+    'Hundefreundschaften brauchen Zeit. Schaut oft auf der Spielwiese vorbei!',
     'Für euren ersten Sieg gibt es einen Pokal. Er kommt ins Regal im Schlafzimmer.',
   ];
   let nr=Math.random()*TIPPS.length|0; try{ const alt=parseInt(localStorage.getItem('pawvale_tipp')); if(alt>=0) nr=alt+1; }catch{}

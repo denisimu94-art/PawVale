@@ -9,7 +9,6 @@ import {ladeHund} from './hund.js';
 import {schmutzig, MAGEN} from './stand.js';
 import {LECKERLI, SPIELZEUG, symbol} from './waren.js';
 import {FORM,gluehe} from './spielbau.js';
-import {foto} from './foto.js';
 import {baueLeine, LEINE} from './leine.js';
 import {darsteller} from './darsteller.js';
 import {funkeln} from './streicheln.js';
