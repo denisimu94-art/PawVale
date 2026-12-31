@@ -265,12 +265,14 @@ function geheZu(spot, w, dann, id){ schenk.ab(); gebe.ab(); wisch.ab(); streu.ab
 function setzHin(q){ geheZu(q.steh, (q.kante??q.pose).w, ()=>{ lage=q; if(q.ziehen) stuhl=stuhlAblauf(q,ich,{einhaendig:()=>!!spielzeug.hand}); else letzte=q; }, q.id); for(const h of rudel) h.hunde?.weiche(q.id); }
 /* wo er bei ihr liegen kann: die erste Seite, auf der noch kein anderer liegt oder hinwill. Auf dem Sofa sind es zwei, wenn sie in der Mitte sitzt */
 const kuschelPlatz = q => lage?.kuschel?.find(P=>!q.andere.some(o=>o.HUND.spot===P.id+P.seite));
-/* ---------- Spielzeug: wischen wirft (je länger, desto weiter), auf den Boden tippen legt hin ---------- */
+/* ---------- Spielzeug: auf den Boden tippen wirft genau dahin (Nisi, 31.12.), vor ihre Füße tippen legt hin, wischen wirft einfach mal los (je länger, desto weiter) ---------- */
+const VORFUESSE=1.0, zielring=(()=>{ const m=new THREE.Mesh(new THREE.RingGeometry(0.15,0.20,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xfffbe9,transparent:true,depthWrite:false,toneMapped:false})); m.visible=false; m.renderOrder=3; m.userData.fleck=true; szene.add(m); let t=0; return {zeig(p,y){ m.position.set(p.x,y+0.03,p.z); t=1.1; m.visible=true; }, schritt(dt){ if(t<=0) return; t-=dt; m.visible=t>0; const u=1-t/1.1; m.scale.setScalar(1.35-0.35*Math.min(1,u*3)+0.05*Math.sin(u*19)); m.material.opacity=Math.min(1,t*3)*0.9; }}; })();
 function werfen(wx,wy,l){ const c=Math.cos(sicht.w), s=Math.sin(sicht.w), w=Math.atan2(wx*c+wy*s, -wx*s+wy*c); gang=null; ich.w=w;
   const t=spielzeug.wurf(w, THREE.MathUtils.clamp((l-30)/70, 0.7, 5.5)); if(t) spielzeug.beimWurf?.(t); }
 function ablegen(){ const t=spielzeug.hand, {origin:o, direction:r}=strahl.ray; if(!t||nah||r.y>-0.05) return; const p={x:o.x-r.x*o.y/r.y, z:o.z-r.z*o.y/r.y};
   if(Math.abs(p.x)>hier.B-0.05||Math.abs(p.z)>hier.T-0.05) return; hier.frei(p,t.r+0.05);
   const dx=p.x-ich.x, dz=p.z-ich.z, d=Math.hypot(dx,dz), w=Math.atan2(dx,dz), tu=()=>{ if(spielzeug.hand!==t) return; spielzeug.leg(p); spielzeug.beimLeg?.(); };
+  if(d>VORFUESSE){ gang=null; ich.w=w; const q=spielzeug.wurfNach(p); if(q){ zielring.zeig(q.ziel,hier.hoeheBei(q.ziel.x,q.ziel.z)); spielzeug.beimWurf?.(q.s); } return; }
   if(!lage && d<0.9){ if(d>0.1) ich.w=w; tu(); } else geheZu({x:p.x-dx/d*0.45, z:p.z-dz/d*0.45}, w, tu); }      // weiter weg: sie geht hin
 function getippt(x,y,menueWar,napfWar,radioWar){ const q=treffer(x,y); if(!q) return ablegen(); if(!q.art) return;
   if(q.art==='kiste'){ los(); spielzeug.tippKiste(); }
@@ -535,7 +537,7 @@ function bildschritt(dt){
   if(figur){ const t=hier.hoeheBei(ich.x,ich.z), gi=schenk.schritt(dt,figur,ich)??wisch.schritt(dt,ich,figur)??streu.schritt(dt,figur,ich)??(welpe&&gebe.schritt(dt,figur,ich,(gebe.wem??dran).welpe)); { const {HUND}=gebe.wem??dran; if(gebe.an&&!gebe.holt&&HUND.ort===ort) ich.w+=winkel(Math.atan2(HUND.x-ich.x,HUND.z-ich.z)-ich.w)*Math.min(1,dt*7); } figur.objekt.position.set(fx,figur.objekt.position.y+(t*(1-weit)-figur.objekt.position.y)*Math.min(1,dt*14),fz); figur.objekt.rotation.y=fw; figur.animiere(dt,tempo,fw,{haelt:!!spielzeug.hand, haltung:lage?.pose.haltung, sitz:P?.sitz, knie:E?1:P?.knie, setzen, legen, schau, greif:kraulen(dt), ...gi, ...St?.o}); if(!ego()) drin=false; else if(uebrig()<=0.45) drin=true; figur.objekt.visible = ego() ? !drin : !nah && !(rest?.vonNah && uebrig()>0.55); }
   if(P && !lage && weit<0.002) letzte=null;
   spielzeug.schritt(dt); roehreWoelben(dt); for(const q of rudel) if(q.hunde){ const z=q.tier.zustand; q.streichel.schritt(dt); q.hunde.schritt(dt); q.fell.schritt(dt,z.fell,z.glanz,rd.domElement.height); q.bade.schritt(dt); q.buerste.schritt(dt); q.training.schritt(dt); }
-  flecken.schritt(dt,wisch.rest); for(const {hunde,tier,HUND,welpe,zzz} of rudel) zzz.schritt(dt, !!hunde&&hunde.name==='tief'&&schlaeft(tier)&&HUND.ort===ort&&hunde.text.startsWith('schläft'), welpe?welpe.K.kopf.getWorldPosition(ZK):ZK);
+  zielring.schritt(dt); flecken.schritt(dt,wisch.rest); for(const {hunde,tier,HUND,welpe,zzz} of rudel) zzz.schritt(dt, !!hunde&&hunde.name==='tief'&&schlaeft(tier)&&HUND.ort===ort&&hunde.text.startsWith('schläft'), welpe?welpe.K.kopf.getWorldPosition(ZK):ZK);
   if(nah && HUND.ort!==ort){ if(!schaut()) nahAn(false); else if(!wechsel) wechsel={t:0, nach:HUND.ort}; }      // beim Ansehen geht sie mit ihm mit
   if(zuschau && (l>0.12 || lage || (gang&&!gang.napf) || ((zuschau.t+=dt)>0.5 && !rudel.some(q=>['fressen','trinken'].includes(q.hunde?.name))))) zuschau=null; else if(zuschau){ ZU.x=zuschau.x; ZU.z=zuschau.z; }
   zuschauT+=((zuschau?1:0)-zuschauT)*(1-Math.exp(-2.5*dt)); const zk=0.45*krault, zn=0.6*zuschauT;

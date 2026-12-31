@@ -123,8 +123,21 @@ async def beruehrung(pg):
     await stell('wohnen', 1.2, 2.0, 0.0); await nimm(); await lauf(30); a=await stand()
     await finger('touchStart', (0,300,400)); await finger('touchMove', (0,360,400)); await finger('touchEnd'); b=await stand(); t=await wo()
     ok(abs(a['w']-b['w'])>0.2 and t['wo']=='hand', 'mit Spielzeug seitlich wischen dreht die Kamera nicht')
-    await stell('wohnen', 1.2, 2.2, 0.0); await hund('wohnen', -2.5, -2.0); await nimm(); await lauf(30); await tippe(2.0,0.0,0.9); await lauf(200); t=await wo()
-    ok(t['wo']!='hand' and ((t['x']-2.0)**2+(t['z']-0.9)**2)**0.5<0.35, f'auf den Boden tippen legt es nicht dorthin: {t}')
+    # auf den Boden tippen wirft genau dahin, jedes Spielzeug, direkt vor ihre Füße legt es hin, zu weit weg fliegt es so weit, wie sie kommt
+    daneben={}
+    for id in ('tau','ball','knochen'):
+        for x,z in ((2.0,0.9),(0.6,-0.6),(1.6,-1.4)):
+            await stell('wohnen', 1.2, 2.2, 0.0); await hund('wohnen', -2.5, -2.0); await js('id=>{const s=__spiel; s.spielzeug.beimWurf_??=s.spielzeug.beimWurf; s.spielzeug.beimWurf=null; for(const o in s.spielzeug.D) if(o!==id&&s.spielzeug.D[o].wo==="raum") s.spielzeug.inRaum(s.spielzeug.D[o],"bad",0,.2,0); const t=s.spielzeug.D[id]; s.spielzeug.nimm(t)}', id); await lauf(30); a=await stand(); await tippe(x,0.0,z); await lauf(5); fliegt=await js('id=>__spiel.spielzeug.D[id].wo==="raum"&&__spiel.spielzeug.D[id].y>0.3', id); await lauf(235); b=await stand(); q=await js('id=>{const t=__spiel.spielzeug.D[id]; return [t.wo,t.x,t.z,t.liegt]}', id)
+            d=((q[1]-x)**2+(q[2]-z)**2)**0.5; daneben[id]=max(daneben.get(id,0),round(d,2)); ok(fliegt and q[0]=='raum' and q[3] and d<0.35, f'{id} landet nicht, wo man hintippt ({x},{z}): {q}'); ok(weg(a,b)<0.15, 'beim Werfen läuft sie los')
+            await js('()=>{const s=__spiel.spielzeug; s.beimWurf=s.beimWurf_; delete s.beimWurf_}')
+    info['so weit landet es höchstens daneben (m)']=daneben
+    await stell('wohnen', 1.2, 2.2, 0.0); await hund('wohnen', -2.5, -2.0); await nimm(); await lauf(30); await tippe(1.5,0.0,1.5); await lauf(5); y=await js('()=>__spiel.spielzeug.D.tau.sanft'); await lauf(195); t=await wo(); ok(y and t['wo']!='hand' and ((t['x']-1.5)**2+(t['z']-1.5)**2)**0.5<0.35, f'vor ihre Füße tippen legt es nicht hin: {t}')
+    r=await js('()=>{const s=__spiel, z=s.zimmerAlle.wohnen; Object.assign(s.ich,z.punkt(3.8,3.0,2)); s.spielzeug.nimm(s.spielzeug.D.tau); const v={x:s.ich.x,z:s.ich.z}, q=s.spielzeug.wurfNach({x:-4.2,z:-3.4}); return [Math.hypot(q.ziel.x-v.x,q.ziel.z-v.z), z.hindernisse.every(h=>s.moebel.abstand(h,q.ziel.x,q.ziel.z)>0)]}'); ok(4.5<r[0]<6.3 and r[1], f'zu weit getippt: {r}')
+    await stell('wohnen', 1.2, 2.2, 0.0); await hund('wohnen', 0.4, 1.4); await js('()=>{Object.assign(__spiel.stand.hund.zustand,{energie:.9,laune:.9,magen:0}); __spiel.hunde.mach("umschauen")}'); await nimm(); await lauf(30); await tippe(0.6,0.0,-0.6); geholt=False
+    for _ in range(40):
+        await lauf(15); geholt=geholt or await js('()=>__spiel.spielzeug.D.tau.wo==="maul"')
+        if geholt: break
+    ok(geholt, 'er holt es nicht, wenn man auf den Boden tippt'); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(60)
     ok(not await pg.is_visible('#kiste') and await js('()=>!document.getElementById("hand")'), 'da ist noch ein Menü fürs Spielzeug')
     # Hund antippen: Menü, Ansehen, Zurück (Trainieren hat seinen eigenen Test)
     await stell('wohnen', 0.2, 1.4); await hund('wohnen', 1.2, 0.2); await js('()=>__spiel.hunde.mach("umschauen")'); await lauf(30)

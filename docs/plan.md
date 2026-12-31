@@ -20,7 +20,7 @@ Paket 2: Speichern mit Sicherung/Einspielen, Münzanzeige, Pfoten-Menü (Name, Z
 Fehlt komplett: Spaziergang, Frisbee und Agility, Tierheim.
 
 ## Pakete
-**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, neun Sofas und die Deko aus acht Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.** Davor kann das Zielen beim Werfen kommen (Nisi, 31.12.), siehe „Werfen: zielen statt wischen“.
+**Reihenfolge (Nisi, 29.12.): erst Paket 6, dann 7, danach die kaufbaren Sachen (Spielzeug, neun Sofas und die Deko aus acht Zimmern sind fertig, Rest siehe unten), dann weiter mit 8.** Zum Frisbee-Wurf siehe „Werfen: zielen statt wischen“.
 
 | # | Inhalt | Abschnitte |
 |---|---|---|
@@ -119,9 +119,9 @@ Gehört zu Paket 8, die Frisbees wirken vor allem in Paket 10. Das Bild liegt ni
 | Nacht-Leucht-Frisbee | hellgrün, leuchtet | glüht im Dunkeln, perfekt für Abend-Spaziergänge |
 | Regenbogen-Prisma | schillernde Frisbee mit Glitzer | lange Schwebezeit, Glitzer-Effekt und Münz-Bonus |
 
-### Werfen: zielen statt wischen (Nisi, 31.12.: „Klingt gut, das versuchen wir“) – offen
-**Warum:** Jetzt zählt nur die Länge vom Wisch in Bildpunkten (`werfen()` in `spiel.js`: (Länge − 30) / 70 Meter, 0,7 bis 5,5, schneller als 320 ms). Man sieht vor dem Loslassen nichts, die Höhe geht gar nicht. Fürs Frisbee (Paket 10) muss es präzise sein.
-- **Zu Hause, Ball und alles andere: einfach antippen** (Nisi, 31.12.: Zu Hause ist es nur Beschäftigung und muss nicht schwer sein). Hat sie ein Spielzeug in der Hand und man tippt auf den Boden, wirft sie es genau dahin, kurz blinkt dort ein Ring. Bisher legt derselbe Tipp es hin (`ablegen()` in `spiel.js`): Das bleibt für Tipps direkt vor ihren Füßen (bis etwa 1 m), weiter weg heißt werfen. Zu weit: so weit, wie sie kommt. Beide Zeilen in `hilfe.js` anpassen. Hund, Möbel und liegendes Spielzeug antippen geht weiter wie immer. Der schnelle Wisch bleibt.
+### Werfen: zielen statt wischen (Nisi, 31.12.: „Klingt gut, das versuchen wir“) – zu Hause fertig, Frisbee offen
+**Warum:** Beim Wisch zählt nur die Länge in Bildpunkten (`werfen()` in `spiel.js`: (Länge − 30) / 70 Meter, 0,7 bis 5,5, schneller als 320 ms). Man sieht vor dem Loslassen nichts, die Höhe geht gar nicht. Fürs Frisbee (Paket 10) muss es präzise sein.
+- **Zu Hause: einfach antippen** ✓ (Nisi, 31.12.: Zu Hause ist es nur Beschäftigung und muss nicht schwer sein). Auf den Boden tippen wirft genau dahin, direkt vor ihre Füße legt es hin. Der schnelle Wisch bleibt.
 - **Frisbee (erst mit Paket 10), da muss man zielen:** Finger auf das Mädchen legen und dahin ziehen, wo es landen soll, mit gepunkteter Flugbahn und Ring am Boden. In Metern rechnen, nicht in Bildpunkten, damit es auf jedem Handy gleich ist. Solange man zielt, wippt die Bahn zwischen flach und hoch, der Moment vom Loslassen bestimmt die Höhe. Flach ist schnell, er muss sprinten. Hoch gibt ihm Zeit zum Springen und bringt mehr Punkte.
 - **Schwerer in höheren Klassen:** Die Bahn wippt schneller, man sieht nur noch ihren Anfang, später kommt Wind dazu.
 - **Aufpassen:** Laufen, Drehen, Antippen und der Wisch über den Hund dürfen dadurch nicht anders werden (`pruefen.py finger`). Erklärung nur beim Fragezeichen (`hilfe.js`).

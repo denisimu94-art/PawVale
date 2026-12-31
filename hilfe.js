@@ -68,8 +68,8 @@ const THEMEN = [
     ['Kuscheln','Setz dich aufs Sofa oder leg dich ins Bett. Dann ruf ihn oder tipp ihn an. Am Anfang ist er schüchtern. Je mehr er an dir hängt, desto eher kommt er von allein.']]],
   [()=>symbol('spielzeug'), 'Spielen', [
     ['Spielzeug holen','Aus der Kiste, oder du tippst an, was herumliegt. Neues gibt es im Katalog auf dem Bücherregal.'],
-    ['Werfen','Wisch nach oben. Je länger du wischst, desto weiter fliegt es. Er bringt es dir zurück.'],
-    ['Hinlegen','Tipp auf den Boden.'],
+    ['Werfen','Tipp auf den Boden, wo es landen soll. Oder wisch schnell nach oben: je länger, desto weiter. Er bringt es dir zurück.'],
+    ['Hinlegen','Tipp direkt vor deine Füße.'],
     ['Abwechslung','Ein neues Spielzeug macht ihm mehr Spaß, wenn er eine Weile nicht damit gespielt hat.'],
     ['Kong','Nimm ihn aus der Kiste und such ein Leckerli aus deiner Tasche aus. Dann wirf ihn oder leg ihn hin. Er nagt, bis es herauskommt.'],
     ['Schnüffelmatte','Tipp sie an, dann versteckst du bis zu drei Leckerli aus deiner Tasche darin. Er sucht sie.'],

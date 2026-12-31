@@ -31,11 +31,11 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
   const ALT=new Set(['ball','tau','knochen']);      // die drei vom Anfang bewegen sich genau wie immer
   const inRaum=(s,ort,x,y,z)=>{ s.wo='raum'; s.obj.traverse(q=>{ q.renderOrder=0; }); s.ort=ort; raeume()[ort].haus.add(s.obj); s.obj.scale.setScalar(1); Object.assign(s,{x,y,z}); s.obj.position.set(x,y,z); };
   /* Scheiben segeln: weniger Schwerkraft, dafür länger unterwegs */
-  function wirf(s,x0,y0,z0,x1,z1,ort,T=0.72){ inRaum(s,ort,x0,y0,z0); s.g=9; if(s.art==='scheibe'&&Math.hypot(x1-x0,z1-z0)>1){ s.g=3.2; T*=1.35; } s.vx=(x1-x0)/T; s.vz=(z1-z0)/T; s.vy=(s.r-y0)/T+0.5*s.g*T; s.liegt=false; s.dreh=6; s.sanft=false; }
+  function wirf(s,x0,y0,z0,x1,z1,ort,T=0.72){ inRaum(s,ort,x0,y0,z0); s.g=9; if(s.art==='scheibe'&&Math.hypot(x1-x0,z1-z0)>1){ s.g=3.2; T*=1.35; } s.vx=(x1-x0)/T; s.vz=(z1-z0)/T; s.vy=(s.r-y0)/T+0.5*s.g*T; s.liegt=false; s.dreh=6; s.sanft=s.genau=false; }
   function stups(s,w,v){ s.vx=Math.sin(w)*v; s.vz=Math.cos(w)*v; s.vy=v*0.35; s.liegt=false; }
   function physik(s,dt){ if(s.liegt) return; const R=raeume()[s.ort]; s.vy-=(s.g??9)*dt; let nx=s.x+s.vx*dt, nz=s.z+s.vz*dt; s.y+=s.vy*dt;
     if(s.y<0.45){ if(zu(s.ort,nx,s.z,s.weit+0.02)){ s.vx*=-0.45; nx=s.x; } if(zu(s.ort,nx,nz,s.weit+0.02)){ s.vz*=-0.45; nz=s.z; } } else { nx=Math.max(-R.B+0.2,Math.min(R.B-0.2,nx)); nz=Math.max(-R.T+0.2,Math.min(R.T-0.2,nz)); }
-    s.x=nx; s.z=nz; const boden=s.r+0.024; if(s.y<boden){ s.y=boden; if(s.sanft) s.vx=s.vz=0; if(s.vy<-0.7) s.vy*=-(s.huepf??(s.rollt?0.52:0.18)); else s.vy=0; const b=Math.exp(-dt*(s.rollt===1?1.5:s.rollt?4:s.art==='scheibe'?5:9)); s.vx*=b; s.vz*=b; }
+    s.x=nx; s.z=nz; const boden=s.r+0.024; if(s.y<boden){ s.y=boden; if(s.sanft) s.vx=s.vz=0; if(s.genau){ s.vx*=0.045; s.vz*=0.045; s.genau=false; } if(s.vy<-0.7) s.vy*=-(s.huepf??(s.rollt?0.52:0.18)); else s.vy=0; const b=Math.exp(-dt*(s.rollt===1?1.5:s.rollt?4:s.art==='scheibe'?5:9)); s.vx*=b; s.vz*=b; }
     if(zu(s.ort,s.x,s.z,s.weit)){ const p={x:s.x,z:s.z}; R.frei(p,s.weit+0.03); s.x+=(p.x-s.x)*Math.min(1,dt*10); s.z+=(p.z-s.z)*Math.min(1,dt*10); }
     const v=Math.hypot(s.vx,s.vz); if(v<0.05&&s.y<=boden+0.002&&Math.abs(s.vy)<0.05&&!zu(s.ort,s.x,s.z,s.weit-0.01)){ s.liegt=true; s.vx=s.vz=s.vy=0; }
     s.obj.position.set(s.x,s.y,s.z); if(s.rollt===1&&v>0.01){ const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(s.vz/v,0,-s.vx/v),v*dt/s.r); s.obj.quaternion.premultiply(q); } else if(!s.liegt){ const h=s.y-boden, w=s.obj.rotation; if(!ALT.has(s.id)){ s.wy=(s.wy??w.y)+dt*(h>0.03?(s.art==='scheibe'?15:3):v*2); const k=Math.min(1,Math.max(0,h)/0.35); w.set(s.art==='scheibe'?0.16*k:Math.sin(s.wy*2.1)*0.9*k,s.wy,s.art==='scheibe'?0:Math.cos(s.wy*1.7)*0.6*k); }      // Neues taumelt nur in der Luft und kommt richtig herum auf
@@ -48,6 +48,8 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
   function wurf(richtung=ich.w, weite=2.7){ if(!hand) return null; const s=hand, ort=ichOrt(), o=s.obj.position; let ziel=null;
     for(const a of [0,0.25,-0.25,0.55,-0.55,1.1,-1.1,3.14]){ for(let d=weite; d>=0.55&&!ziel; d*=0.85){ const x=ich.x+Math.sin(richtung+a)*d, z=ich.z+Math.cos(richtung+a)*d; if(!zu(ort,x,z,0.2)) ziel={x,z,d}; } if(ziel) break; }
     ziel??={x:ich.x,z:ich.z,d:0.55}; hand=null; wirf(s,o.x,o.y,o.z,ziel.x,ziel.z,ort,0.4+0.09*ziel.d); return s; }
+  /* genau dahin (angetippt, Nisi, 31.12.): in hohem Bogen, und wo es aufkommt, rollt es kaum noch weiter. Zu weit weg: so weit, wie sie kommt */
+  const WEIT=5.5; function wurfNach(p){ if(!hand) return null; const s=hand, ort=ichOrt(), o=s.obj.position, dx=p.x-ich.x, dz=p.z-ich.z, k=Math.min(1,WEIT/Math.hypot(dx,dz)), q={x:ich.x+dx*k,z:ich.z+dz*k}; raeume()[ort].frei(q,s.weit+0.05); hand=null; wirf(s,o.x,o.y,o.z,q.x,q.z,ort,0.5+0.10*Math.hypot(q.x-ich.x,q.z-ich.z)); s.genau=true; return {s,ziel:q}; }
   function raeumWeg(){ if(!hand||kistenOrt()!==ichOrt()) return false; const s=hand; hand=null; oeffne(true); s.wo='flug'; haus().attach(s.obj); s.flug={t:0,von:s.obj.position.clone()}; meldung(s.name+' ist aufgeräumt 🧺'); return true; }
 
   /* ---------- Menü ---------- */
@@ -71,6 +73,6 @@ export function spielzeugKiste({raeume, stueck, kistenOrt, ich, ichOrt, zu, meld
       else if(s.wo==='flug'){ s.flug.t+=dt/0.6; const t=Math.min(1,s.flug.t), a=s.flug.von, K=kiste.position; s.obj.position.set(a.x+(K.x-a.x)*t,a.y+(0.35-a.y)*t+Math.sin(Math.PI*t)*0.55,a.z+(K.z-a.z)*t); if(t>=1) hinein(s); } } }
   /* Leckerli im Kong: man sieht es vorn herausschauen */
   function fuelle(s,id,farbe){ s.voll=id; const alt=s.obj.getObjectByName('futter'); alt?.removeFromParent(); if(id){ const o=kongFutter(farbe); o.name='futter'; s.obj.add(o); s.obj.traverse(q=>{ q.renderOrder=s.wo==='maul'?2:0; }); } }
-  const self={D, dazu, bildVon, fuelle, schritt, tippKiste, tippSpielzeug, wirf, stups, inRaum, nimm, wurf, leg, raeumWeg, oeffne, schliesse, get hand(){ return hand; }, griff, kiste, beimWurf:null, beimLeg:null, beimNimm:null};
+  const self={D, dazu, bildVon, fuelle, schritt, tippKiste, tippSpielzeug, wirf, stups, inRaum, nimm, wurf, wurfNach, leg, raeumWeg, oeffne, schliesse, get hand(){ return hand; }, griff, kiste, beimWurf:null, beimLeg:null, beimNimm:null};
   return self;
 }
