@@ -7,21 +7,22 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {teil, fertig, rbox, zyl, kugel, schlauch, bild, zeit, relief, MAT} from './bau.js';
 import {himmel} from './garten.js';
 import {stelle as aufWeg, wuerfelAus, gegend} from './gassi.js';
+import {wiesenbau, KARTE} from './wiesenbau.js';
 
-const PI=Math.PI, klemm=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), F=x=>new THREE.Color(x);
+const PI=Math.PI, Q_=PI/2, HAEUSER=[[-9.5,-17.5,0.30],[8.5,-18.5,-0.25],[17.5,-4.0,-1.45]], klemm=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), F=x=>new THREE.Color(x);
 const HINTEN=10, VORN=56, FELD=2;      // so viele Meter hinter und vor den beiden steht etwas · so lang ist ein Feld (ein Zaunstück)
 export const RAND={links:-2.35, rechts:3.3}, WEG=1.25;      // so weit neben die Mitte darf sie · halbe Breite vom Gehweg
 
 /* ---------- Oberflächen ---------- */
-const uM={value:new THREE.Vector2()}, abend={value:0};
-const BIEGE='{ float dB=max(0.,distance(wP.xz,uM)-7.); wP.y-=dB*dB*.0021; }';
-export const senke=d=>{ const e=Math.max(0,d-7); return e*e*0.0021; };      // dieselbe Senke für alles, was einzeln steht
+const uM={value:new THREE.Vector2()}, abend={value:0}, uAb={value:7};      // uAb: ab hier senkt sich der Boden. Auf der Spielwiese erst weit hinter dem Zaun, dort steht alles auf ebenem Boden
+const BIEGE='{ float dB=max(0.,distance(wP.xz,uM)-uAb); wP.y-=dB*dB*.0021; }';
+export const senke=d=>{ const e=Math.max(0,d-uAb.value); return e*e*0.0021; };      // dieselbe Senke für alles, was einzeln steht
 const PROJ=`vec4 mvPosition=vec4(transformed,1.);
 #ifdef USE_INSTANCING
 mvPosition=instanceMatrix*mvPosition;
 #endif
 vec4 wP=modelMatrix*mvPosition; ${BIEGE} mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`;
-const biegt=s=>{ s.uniforms.uM=uM; s.uniforms.uZeit=zeit; s.uniforms.uAbend=abend; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 uM; uniform float uZeit;').replace('#include <project_vertex>',PROJ); };
+const biegt=s=>{ s.uniforms.uM=uM; s.uniforms.uAb=uAb; s.uniforms.uZeit=zeit; s.uniforms.uAbend=abend; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform vec2 uM; uniform float uZeit,uAb;').replace('#include <project_vertex>',PROJ); };
 /* Bäume, Büsche, Blumen und Gras: Kärtchen aus einem einzigen Bild, die Farbe steckt in den Ecken. Unten rechts im Bild ist es voll deckend, das nehmen Stamm und Kern */
 const LAUB=()=>bild(512,512,c=>{ const w=wuerfelAus('laub'); c.clearRect(0,0,512,512); const blatt=(x,y,l,b,a,h)=>{ c.save(); c.translate(x,y); c.rotate(a); c.fillStyle=`rgb(${h},${h},${h})`; c.beginPath(); c.moveTo(-l,0); c.quadraticCurveTo(-l*0.1,-b,l,0); c.quadraticCurveTo(-l*0.1,b,-l,0); c.fill(); c.restore(); };
     for(const [ox,n,l,b] of [[0,64,34,20],[256,80,27,19]]){ c.save(); c.beginPath(); c.rect(ox+3,3,250,250); c.clip(); for(let i=0;i<n;i++){ const a=w()*6.28, r=Math.sqrt(w())*84; blatt(ox+128+Math.cos(a)*r,128+Math.sin(a)*r,l*(0.75+w()*0.5),b*(0.75+w()*0.5),a+(w()-0.5)*2.2,(196+i/n*52+w()*7)|0); } c.restore(); }
@@ -29,20 +30,29 @@ const LAUB=()=>bild(512,512,c=>{ const w=wuerfelAus('laub'); c.clearRect(0,0,512
     for(let i=0;i<13;i++){ const x=150+i*7.6+w()*4, h=70+w()*78, n=(w()-0.5)*46, g=205+w()*50|0; c.fillStyle=`rgb(${g},${g},${g})`; c.beginPath(); c.moveTo(x-5,509); c.quadraticCurveTo(x+n*0.2-3,509-h*0.6,x+n,509-h); c.quadraticCurveTo(x+n*0.3+4,509-h*0.6,x+5,509); c.fill(); }      // Grasbüschel
     c.fillStyle='#fff'; c.fillRect(384,384,128,128); });
 const UV={blattA:[0.01,0.505,0.49,0.99], blattB:[0.51,0.505,0.99,0.99], bluete:[0.01,0.26,0.24,0.49], gras:[0.27,0.005,0.51,0.30], voll:[0.85,0.10,0.90,0.15]};
-const WIND={baum:'vec3 oP=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float wi=sin(uZeit*.9+oP.x+oP.z*.7)+.5*sin(uZeit*2.1+position.x*3.+position.y*2.); transformed.x+=wi*.014*max(0.,position.y-.6); transformed.z+=wi*.008*max(0.,position.y-.6);', klein:'vec3 oP=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float wi=sin(uZeit*1.3+oP.x*1.7+oP.z)+.4*sin(uZeit*3.1+oP.z*3.); transformed.x+=wi*.10*position.y; transformed.z+=wi*.05*position.y;'};
+const WIND={baum:'\n#ifdef USE_INSTANCING\nvec3 oP=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\n#else\nvec3 oP=vec3(3.);\n#endif\nfloat wi=sin(uZeit*.9+oP.x+oP.z*.7)+.5*sin(uZeit*2.1+position.x*3.+position.y*2.); transformed.x+=wi*.014*max(0.,position.y-.6); transformed.z+=wi*.008*max(0.,position.y-.6);', klein:'vec3 oP=(instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float wi=sin(uZeit*1.3+oP.x*1.7+oP.z)+.4*sin(uZeit*3.1+oP.z*3.); transformed.x+=wi*.10*position.y; transformed.z+=wi*.05*position.y;'};
+/* Ein Baum oder Busch, in dem die Kamera fast steckt, verschwindet als Ganzes. Kleines Zeug (Gras, Blumen) nur, wenn es der Kamera wirklich nah ist */
+const NAH={baum:'\n#ifdef USE_INSTANCING\n{ vec3 nP=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; vNah=smoothstep(1.7,2.9,distance(nP.xz,cameraPosition.xz)); }\n#else\nvNah=1.;\n#endif\n', klein:'\n#ifdef USE_INSTANCING\n{ vec3 nP=(modelMatrix*instanceMatrix*vec4(0.,.5,0.,1.)).xyz; vNah=smoothstep(1.2,2.2,distance(nP,cameraPosition)); }\n#else\nvNah=1.;\n#endif\n'};
+const boden_={karte:{value:null},da:{value:0}};      // die Bodenkarte der Spielwiese (wiesenbau.js)
 let stoffe=null;
 function materialien(){ if(stoffe) return stoffe; const laub=LAUB(), M={}; laub.anisotropy=4;
-  for(const k of ['baum','klein']){ const m=M[k]=new THREE.MeshBasicMaterial({map:laub, vertexColors:true, alphaTest:0.45, side:THREE.DoubleSide}); m.onBeforeCompile=s=>{ biegt(s); nahWeg(s); s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+WIND[k]); s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb/=clamp(diffuseColor.a,.35,1.); diffuseColor.a*=1.+.35*max(0.,log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*512.));'); }; m.customProgramCacheKey=()=>'draussen'+k; }      // weit weg würden die Blätter sonst durchsichtig
+  for(const k of ['baum','klein']){ const m=M[k]=new THREE.MeshBasicMaterial({map:laub, vertexColors:true, alphaTest:0.45, side:THREE.DoubleSide}); m.onBeforeCompile=s=>{ biegt(s); nahWeg(s); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vNah;').replace('#include <begin_vertex>','#include <begin_vertex>\n'+NAH[k]+WIND[k]); s.fragmentShader=s.fragmentShader.replace('void main() {','varying float vNah;\nvoid main() { if(vNah<.98&&vNah<siebN()) discard;').replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb/=clamp(diffuseColor.a,.35,1.); diffuseColor.a*=1.+.35*max(0.,log2(max(length(dFdx(vMapUv)),length(dFdy(vMapUv)))*512.));'); }; m.customProgramCacheKey=()=>'draussen'+k; }      // weit weg würden die Blätter sonst durchsichtig
   M.tiefe=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, map:laub, alphaTest:0.45, side:THREE.DoubleSide});
   const st=(o,key)=>{ const m=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0,...o}); m.onBeforeCompile=biegt; m.customProgramCacheKey=()=>key; return m; };
   M.matt=st({roughness:0.86},'drmatt'); M.matt.onBeforeCompile=s=>{ biegt(s); nahWeg(s); s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uAbend;').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   { vec3 fa=vColor.rgb/max(.01,max(vColor.r,max(vColor.g,vColor.b))); float fe=step(.35,vColor.b)*(1.-smoothstep(.10,.16,min(distance(fa,vec3(.59,.90,1.)),distance(fa,vec3(.82,.98,1.))))), la=1.-smoothstep(.03,.06,distance(vColor.rgb,vec3(1.,.88,.55))); diffuseColor.rgb*=1.-.7*fe*uAbend; totalEmissiveRadiance+=uAbend*(fe*vec3(1.0,.56,.18)+la*vec3(1.1,.70,.26)); }`); };      // abends ist in den Fenstern und Laternen Licht
   function biegtHolz(s){ biegt(s); nahWeg(s); } M.holz=relief(new THREE.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:0.66,map:MAT.holz.map,color:MAT.holz.color.clone()}),0.0035,0,biegtHolz);
   /* Wiese: dieselben Farben wie im Garten, gerechnet nach dem Ort auf der Welt, darum wandert nichts mit */
-  M.wiese=new THREE.MeshStandardMaterial({roughness:1,metalness:0}); M.wiese.onBeforeCompile=s=>{ biegt(s); s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace(PROJ,PROJ+'\nvW=(modelMatrix*vec4(transformed,1.)).xz;'); s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-    varying vec2 vW; float hz(vec2 p){ p=mod(p,611.); return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); } float wo(vec2 p){ return ra(p)*.5+ra(p*2.1+7.)*.3+ra(p*4.3+3.)*.2; }`).replace('#include <map_fragment>',`{ float t=vFogDepth, n=wo(vW*.42), k=wo(vW*vec2(3.1,2.7)+5.), naeh=smoothstep(19.,6.,t); vec3 g=mix(vec3(.50,.68,.33),vec3(.70,.83,.46),n*.7+k*.3); float halm=ra(vW*vec2(31.,23.))*.6+ra(vW*vec2(13.,17.)+3.)*.4; g*=mix(1.,.84+.30*halm,naeh);
+  M.wiese=new THREE.MeshStandardMaterial({roughness:1,metalness:0}); M.wiese.onBeforeCompile=s=>{ biegt(s); s.uniforms.uKarte=boden_.karte; s.uniforms.uDa=boden_.da; s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace(PROJ,PROJ+'\nvW=(modelMatrix*vec4(transformed,1.)).xz;'); s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+    varying vec2 vW; uniform sampler2D uKarte; uniform float uDa; float hz(vec2 p){ p=mod(p,611.); return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); } float ra(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y); } float wo(vec2 p){ return ra(p)*.5+ra(p*2.1+7.)*.3+ra(p*4.3+3.)*.2; }`).replace('#include <map_fragment>',`{ float t=vFogDepth, n=wo(vW*.42), k=wo(vW*vec2(3.1,2.7)+5.), naeh=smoothstep(19.,6.,t); vec3 g=mix(vec3(.50,.68,.33),vec3(.70,.83,.46),n*.7+k*.3); float halm=ra(vW*vec2(31.,23.))*.6+ra(vW*vec2(13.,17.)+3.)*.4; g*=mix(1.,.84+.30*halm,naeh); { float ganz=smoothstep(10.,5.,t); vec2 h1=vec2(dot(vW,vec2(.82,.57))*78.,dot(vW,vec2(-.57,.82))*17.), h2=vec2(dot(vW,vec2(.42,-.91))*83.,dot(vW,vec2(.91,.42))*19.); float hb=mix(ra(h1),ra(h2),smoothstep(.40,.60,ra(vW*5.3+2.))); g*=mix(1.,.86+.27*hb,ganz); }      // aus der Nähe einzelne Halme
+     
       vec2 z=floor(vW*2.3), r=vec2(hz(z),hz(z+7.3)), q=fract(vW*2.3)-.25-.5*r; float l=length(q), gr=.075+.035*r.y, da=step(.84,hz(z+3.1))*smoothstep(.40,.62,wo(vW*.30+9.)+.06)*smoothstep(30.,12.,t); float bl=.74+.26*cos(atan(q.x,q.y)*5.); vec3 bf=r.x<.5?vec3(1.,.99,.94):r.x<.76?vec3(.98,.74,.79):vec3(.99,.85,.47); g=mix(g,g*.80,da*smoothstep(gr*1.9,gr,l)*.6); g=mix(g,bf,da*smoothstep(gr*bl+.02,gr*bl-.01,l)); g=mix(g,vec3(.96,.76,.30),da*smoothstep(gr*.38,gr*.28,l));
-      diffuseColor.rgb=pow(g,vec3(2.2)); }`); }; M.wiese.customProgramCacheKey=()=>'drwiese';
+      if(uDa>.5){ vec2 kO=vW/${KARTE.mass.toFixed(1)}+.5; vec3 m=texture2D(uKarte,kO).rgb*step(0.,kO.x)*step(kO.x,1.)*step(0.,kO.y)*step(kO.y,1.); float ra1=ra(vW*7.)*.6+ra(vW*17.+4.)*.4;
+        float st=.5+.5*sin(dot(vW,vec2(.62,.78))*3.3); g*=mix(1.,mix(.975,1.03,smoothstep(.35,.65,st)),smoothstep(10.2,9.2,abs(vW.x))*smoothstep(8.8,7.8,abs(vW.y)));      // sachte Mähstreifen
+        float e=smoothstep(.30,.52,m.r+(ra1-.5)*.42), sa=smoothstep(.30,.46,m.g+(ra1-.5)*.30); float ko=ra(vW*43.), kl=ra(vW*3.3+8.); vec3 erde=mix(vec3(.60,.46,.32),vec3(.76,.61,.44),kl*.6+ko*.4); vec2 kz=floor(vW*13.), kq=fract(vW*13.)-.5-.5*(vec2(hz(kz),hz(kz+5.))-.5); float ks=step(.72,hz(kz+2.))*(1.-smoothstep(.13,.20,length(kq)))*naeh; erde=mix(erde,vec3(.80,.74,.65)*(.86+.3*hz(kz+8.)),ks); erde*=mix(1.,.90+.2*ko,naeh);
+        vec3 sand=mix(vec3(.90,.80,.60),vec3(.97,.90,.73),kl*.7+.3*ko); sand*=1.+.045*sin(vW.x*17.+3.*ra(vW*2.)+vW.y*9.)*naeh; { vec2 sz=floor(vW*31.), sq=fract(vW*31.)-.5-.45*(vec2(hz(sz),hz(sz+3.))-.5); sand=mix(sand,mix(vec3(.72,.60,.42),vec3(1.,.97,.88),step(.5,hz(sz+6.))),step(.74,hz(sz+1.))*(1.-smoothstep(.16,.26,length(sq)))*.55*naeh); }
+        g=mix(g,g*vec3(.83,.86,.70),smoothstep(.12,.36,max(m.r,m.g))); g=mix(g,erde,e*.94); g=mix(g,sand,sa); g*=1.-.46*m.b*vec3(.86,.96,1.05); }
+      diffuseColor.rgb=pow(clamp(g,0.,1.),vec3(2.2)); }`); }; M.wiese.customProgramCacheKey=()=>'drwiese';
   M.weg=new THREE.MeshStandardMaterial({map:pflaster(), color:new THREE.Color(0.90,0.88,0.85), roughness:0.92, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1}); M.weg.onBeforeCompile=biegt; M.weg.customProgramCacheKey=()=>'drweg';
   return stoffe=M; }
 /* Gehweg: warme, runde Steine, dazwischen ein bisschen Gras. Ein Stück ist 2,8 × 2,8 Meter und passt oben und unten aneinander */
@@ -105,7 +115,7 @@ function haus(wand,dach,dach2,laden){ return form(t=>{ const B=4.4, T=3.6, H=2.4
 
 /* ---------- Szene ---------- */
 /* Was der Kamera zu nah kommt (Laterne, Baum), wird durchlässig, sonst steht es vor den beiden */
-const nahWeg=s=>{ s.fragmentShader=s.fragmentShader.replace('void main() {',`float bay(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
+const nahWeg=s=>{ s.fragmentShader=s.fragmentShader.replace('void main() {',`float bay(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); } float siebN(){ return bay(.25*gl_FragCoord.xy)*.0625+bay(.5*gl_FragCoord.xy)*.25+bay(gl_FragCoord.xy); }
 void main() { { float tiefe=1./gl_FragCoord.w; if(tiefe<3.1){ float g=bay(.25*gl_FragCoord.xy)*.0625+bay(.5*gl_FragCoord.xy)*.25+bay(gl_FragCoord.xy); if(smoothstep(1.9,3.1,tiefe)<g*.78+.02) discard; } }`); };
 export function baueLandschaft(){ const M=materialien(), G=formen(), szene=new THREE.Scene(); szene.background=F(0xcfe3ea); szene.fog=new THREE.Fog(0xd3e2bd,20,66); szene.add(himmel(abend));
   const rundum=new THREE.HemisphereLight(0xf8faff,0xe4d6b4,2.35); szene.add(rundum); const sonne=new THREE.DirectionalLight(0xffe9c4,1.75); sonne.castShadow=true; sonne.shadow.mapSize.set(2048,2048); sonne.shadow.bias=-0.0006; sonne.shadow.normalBias=0.03; sonne.shadow.radius=4; Object.assign(sonne.shadow.camera,{left:-8.5,right:8.5,top:8.5,bottom:-8.5,near:1,far:34}); szene.add(sonne,sonne.target);
@@ -140,23 +150,25 @@ export function baueLandschaft(){ const M=materialien(), G=formen(), szene=new T
     if(W.halt.spielwiese>=i0*FELD-HINTEN&&W.halt.spielwiese<=i0*FELD+VORN){ const p=aufWeg(W,W.halt.spielwiese,0); V.tor.hin(p.x,0,p.z,p.w+PI,1); for(const q of [-1.45,1.45]) fest.push({...aufWeg(W,W.halt.spielwiese,q),r:0.16}); }
     for(const S of alle) S.fertig(); }
 
-  /* ---------- Die Spielwiese: dieselben Kopien, einmal rundherum aufgestellt. Zaun auf dem Rand von FELD (spielwiese.js), draußen Büsche und Bäume, vorn das Tor mit einem Stück Weg ---------- */
-  function wiese(rand,saat2){ for(const S of alle) S.leer(); fest.length=0; feld=null; const w=wuerfelAus('wiese'+saat2), n=46, R=[]; for(let i=0;i<=n;i++){ const a=i/n*2*PI+PI/2; let r=2; while(rand.innen(Math.cos(a)*r,Math.sin(a)*r)>0) r+=0.05; R.push([Math.cos(a)*r,Math.sin(a)*r]); }
-    for(let i=0;i<n;i++){ let [x0,z0]=R[i], [x1,z1]=R[i+1]; const T=rand.tor, da=[x0,z0,x1,z1]; if(Math.abs(z0-T.z)<0.5&&Math.abs(z1-T.z)<0.5&&Math.min(Math.abs(x0-T.x),Math.abs(x1-T.x))<1.45){ if(Math.abs(x0-T.x)<1.45&&Math.abs(x1-T.x)<1.45) continue; if(Math.abs(x0-T.x)<1.45) x0=T.x+Math.sign(x1-T.x)*1.45; else x1=T.x+Math.sign(x0-T.x)*1.45; } void da; V.koppel.hin(x0,0,z0,Math.atan2(-(z1-z0),x1-x0),Math.hypot(x1-x0,z1-z0),1,1); }
-    V.tor.hin(rand.tor.x,0,rand.tor.z,PI,1); const aus=(m0,m1)=>{ for(let k=0;k<30;k++){ const a=w()*6.283, r=8+w()*22, x=Math.cos(a)*r, z=Math.sin(a)*r, d=-rand.innen(x,z); if(d>m0&&d<m1&&!(Math.abs(x)<2.6&&z>0)) return [x,z]; } return null; }, hin=(S,p,g,f)=>{ if(p) S.hin(p[0],0,p[1],w()*6.283,g,g,g,f); };
-    for(let i=0;i<40;i++) hin(w()<0.6?V.baum1:V.baum2,aus(2.2,16),0.85+w()*0.5,TON[w()*5|0]); for(let i=0;i<34;i++) hin(V.busch,aus(0.5,3.2),0.75+w()*0.55,TON[w()*5|0]); for(let i=0;i<34;i++) hin(w()<0.5?V.blume1:V.blume2,aus(0.3,2.0),0.9+w()*0.5);
-    const drin=m=>{ for(let k=0;k<30;k++){ const x=(w()*2-1)*rand.B, z=(w()*2-1)*rand.T; if(rand.innen(x,z)>m) return [x,z]; } return null; }; for(let i=0;i<26;i++) hin(w()<0.5?V.blume1:V.blume2,drin(0.2),0.6+w()*0.4); for(let i=0;i<120;i++) hin(V.gras,w()<0.5?drin(0.1):aus(0.1,5),0.6+w()*0.6,TON[w()*5|0]);
-    const feste=[], F_=(x,z,r)=>feste.push({x,z,r}); V.baum1.hin(5.6,0,-3.9,1.2,1.12,1.12,1.12); F_(5.6,-3.9,0.24); V.bank.hin(5.5,0,-2.75,0.10,1); for(const d of [-0.45,0,0.45]) F_(5.5+d,-2.75,0.30); V.stamm.hin(-4.2,0,-4.3,0.55,1); for(const d of [-0.6,-0.2,0.2,0.6]) F_(-4.2+Math.cos(0.55)*d,-4.3-Math.sin(0.55)*d,0.26); V.napf.hin(-7.0,0,1.2,0,1); F_(-7.0,1.2,0.22); V.laterne.hin(2.1,0,7.2,0,1); F_(2.1,7.2,0.10);
-    for(const S of alle) S.fertig(); const N=24, G_={x:[],z:[],w:[],n:N,halt:{}}; for(let i=0;i<120;i++){ const s=Math.max(-0.9,i-24); G_.x.push(rand.tor.x); G_.z.push(rand.tor.z+s); G_.w.push(0); } gehweg(G_,HINTEN); return {feste, napf:{x:-7.0,z:1.2}}; }
+  /* ---------- Die Spielwiese: Was darauf steht, baut wiesenbau.js (einmal). Hier kommt das Drumherum dazu, aus denselben Kopien wie am Weg: Bäume, Büsche, zwei Häuser hinter dem Zaun, Laternen, vorn das Tor mit einem Stück Weg ---------- */
+  let bau=null; const zaunpunkte=rand=>{ const n=46, R=[]; for(let i=0;i<=n;i++){ const a=i/n*2*PI+PI/2; let r=2; while(rand.innen(Math.cos(a)*r,Math.sin(a)*r)>0) r+=0.05; R.push([Math.cos(a)*r,Math.sin(a)*r]); } return R; };
+  const baueWiese=rand=>{ if(!bau){ bau=wiesenbau({kaertchen,UV,krone,wuerfel:wuerfelAus,M,abend,formen:G,innen:rand.innen},zaunpunkte(rand),rand.tor); bau.gruppe.visible=false; szene.add(bau.gruppe); boden_.karte.value=bau.karte; } return bau; };
+  const schattenAn=an=>{ for(const k of ['baum1','baum2','busch','haus1','haus2','latten']) for(const m of V[k].N) m.castShadow=an; };      // auf der Spielwiese stehen sie alle draußen hinter dem Zaun
+  function wiese(rand){ schattenAn(false); for(const S of alle) S.leer(); fest.length=0; feld=null; baueWiese(rand).gruppe.visible=true; boden_.da.value=1; uAb.value=24; const w=wuerfelAus('wiese');
+    V.tor.hin(rand.tor.x,0,rand.tor.z,PI,1); const aus=(m0,m1,vorn=2.6)=>{ for(let k=0;k<40;k++){ const a=w()*6.283, r=8+w()*24, x=Math.cos(a)*r, z=Math.sin(a)*r, d=-rand.innen(x,z); if(d>m0&&d<m1&&!(Math.abs(x)<vorn&&z>0)&&!HAEUSER.some(h=>Math.hypot(x-h[0],z-h[1])<4.6)) return [x,z]; } return null; }, hin=(S,p,g,f)=>{ if(p) S.hin(p[0],0,p[1],w()*6.283,g,g,g,f); };
+    HAEUSER.forEach(([x,z,dreh],i)=>(i%2?V.haus2:V.haus1).hin(x,0,z,dreh,1)); for(const [x,z,dreh] of HAEUSER) for(let i=-3;i<3;i++){ const c=Math.cos(dreh), s=Math.sin(dreh); V.latten.hin(x+i*2*c+3.6*s,0,z-i*2*s+3.6*c,dreh,2,1,1); }
+    for(let i=0;i<42;i++) hin(w()<0.6?V.baum1:V.baum2,aus(3.7,17,3.6),0.85+w()*0.5,TON[w()*5|0]); for(let i=0;i<40;i++) hin(V.busch,aus(1.9,4.6,2.9),0.75+w()*0.60,TON[w()*5|0]); for(let i=0;i<30;i++) hin(w()<0.5?V.blume1:V.blume2,aus(0.35,1.9,1.9),0.9+w()*0.5); for(let i=0;i<150;i++) hin(V.gras,aus(0.15,5,1.7),0.7+w()*0.7,TON[w()*5|0]);
+    const feste=[...bau.feste]; for(const [x,z,r] of [[-1.72,6.55,PI],[2.75,-6.35,0],[-8.55,-1.05,Q_]]){ V.laterne.hin(x,0,z,r,1); feste.push({x,z,r:0.11}); }
+    for(const S of alle) S.fertig(); const N=24, G_={x:[],z:[],w:[],n:N,halt:{}}; for(let i=0;i<120;i++){ const s=Math.max(-0.9,i-24); G_.x.push(rand.tor.x); G_.z.push(rand.tor.z+s); G_.w.push(0); } gehweg(G_,HINTEN); return {feste, huellen:bau.huellen, napf:bau.napf}; }
 
   const L=new THREE.Vector3();
   const S_={szene, sonne, V, abend, uM, fest, M, band, get weg(){ return W; },
     /* 0 Tag, 1 Abend: Himmel, Licht, Dunst und Laub zusammen */
     stimmung(k){ abend.value=k; const m=(a,b)=>new THREE.Color(a).lerp(new THREE.Color(b),k); rundum.color.copy(m(0xf8faff,0xb9b4e6)); rundum.groundColor.copy(m(0xe4d6b4,0xa98a94)); rundum.intensity=2.35-0.95*k; sonne.color.copy(m(0xffe9c4,0xffb184)); sonne.intensity=1.75-0.45*k; szene.fog.color.copy(m(0xd3e2bd,0xb9a5b4)); szene.background.copy(m(0xcfe3ea,0xc4a9b6)); for(const n of ['baum','klein']) M[n].color.copy(m(0xffffff,0xbfa9c4)); },
     /* ein neuer Spaziergang */
-    starte(weg,s,k=0){ W=weg; saat=s; feld=null; band.visible=true; S_.stimmung(k); },
+    starte(weg,s,k=0){ S_.zurueck(); W=weg; saat=s; band.visible=true; S_.stimmung(k); },
     /* zur Spielwiese und zurück auf den Weg */
-    wiese, zurueck(){ feld=null; },
+    wiese, baueWiese, zurueck(){ schattenAn(true); feld=null; boden_.da.value=0; uAb.value=7; if(bau) bau.gruppe.visible=false; }, wiesenBild(dt,kam,sie){ bau.schritt(dt,kam,sie); }, get bau(){ return bau; },
     /* jedes Bild: wo die beiden sind (Weltpunkt), wie weit auf dem Weg, wohin der Weg zeigt */
     schritt(p,s,w){ uM.value.set(p.x,p.z); boden.position.set(p.x,0,p.z); const f=Math.floor(s/FELD); if(f!==feld){ feld=f; baueFelder(f); gehweg(W,f*FELD); } S_.licht(p,w); },
     /* Die Sonne steht immer schräg links hinter ihnen, darum sind beide immer schön hell */
