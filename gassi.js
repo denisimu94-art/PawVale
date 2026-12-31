@@ -91,24 +91,24 @@ export function strafe(haus,n=1){ const g=Math.min(haus.muenzen,ORDNUNG*n); haus
 
 /* ---------- Was unterwegs passiert: einmal vor dem Losgehen ausgewürfelt. s: bei Meter, q: so weit rechts (+) oder links (−) vom Weg ---------- */
 export function plane(W, haus, hund, w=Math.random, jetzt=Date.now()){ const L=W.n, aus=[], frei=(s,a=13)=>s>16&&s<L-14&&aus.every(e=>Math.abs(e.s-s)>a)&&Object.values(W.halt).every(h=>Math.abs(h-s)>12), ort=(von,bis,a)=>{ for(let i=0;i<40;i++){ const s=von+w()*(bis-von); if(frei(s,i<25?a:7)) return s; } return null; }, dazu=(art,s,q,mehr)=>{ if(s!==null) aus.push({art,s,q,...mehr}); };
-  const nK=Math.min(kisten(haus,jetzt), Math.max(L>=GASSI.kurz?1:0,Math.floor(L/KISTEN.abstand))); for(let i=0;i<nK;i++) dazu('kiste',ort(L*i/nK,L*(i+1)/nK),w()<0.7?1.7+w()*1.0:-(1.6+w()*0.6));
+  const nK=Math.min(kisten(haus,jetzt), Math.max(L>=GASSI.kurz?1:0,Math.floor(L/KISTEN.abstand))); for(let i=0;i<nK;i++) dazu('kiste',ort(L*i/nK,L*(i+1)/nK),w()<0.7?1.45+w()*0.45:-(1.55+w()*0.4));
   const G=s=>{ const p=W.karte[klemm(Math.round(s),0,W.n)]; return gegend(p.x,p.y); };
   if(L>=120){ dazu('haufen',ort(L*0.3,L*0.72,10),1.55); }
   const viele=(je,f)=>{ let n=L/je; n=Math.floor(n)+(w()<n%1?1:0); return Array.from({length:n},(_,i)=>f(L*i/n,L*(i+1)/n)); };
-  viele(150,(a,b)=>dazu('nachbar',ort(a,b),-1.75,{wer:nachbar(haus,hund,aus.filter(e=>e.wer).map(e=>e.wer.name),w)}));
+  viele(150,(a,b)=>dazu('nachbar',ort(a,b),1.70,{wer:nachbar(haus,hund,aus.filter(e=>e.wer).map(e=>e.wer.name),w)}));
   viele(85,(a,b)=>{ const s=ort(a,b,9); if(s===null) return; if(w()<0.45+0.55*G(s).wasser) dazu('pfuetze',s,-0.5+w()*1.3,{r:0.50+w()*0.22}); });
-  viele(150,(a,b)=>dazu('muell',ort(a,b,10),0.9+w()*1.1,{sorte:w()*3|0}));
+  viele(150,(a,b)=>dazu('muell',ort(a,b,10),0.7+w()*1.0,{sorte:w()*3|0}));
   return aus.sort((a,b)=>a.s-b.s); }
 const passtZu = (hund,n) => n.name.toLowerCase()!==String(hund.name).toLowerCase();
-/* Wen trifft man? Wen er schon kennt, etwas öfter. Wer heute auf der Spielwiese ist, sitzt nicht am Zaun */
+/* Wen trifft man? Wen er schon kennt, etwas öfter. Wer heute auf der Spielwiese ist, sitzt nicht am Weg */
 export function nachbar(haus,hund,schon=[],w=Math.random){ const l=NACHBARN.filter(n=>passtZu(hund,n)&&!schon.includes(n.name)&&!(haus.wiese.tag===tag()&&haus.wiese.wer.includes(n.name))), g=l.map(n=>1+4*freund(hund,n.name)), s=g.reduce((a,b)=>a+b,0); let r=w()*s; for(let i=0;i<l.length;i++){ r-=g[i]; if(r<=0) return l[i]; } return l[0]; }
 
 /* ---------- Freundschaften: je Hund, mit den 42 Nachbarn (klassen.js). p 0..1 ----------
-   Am Tag zählt jeder nur bis `amTag`: Es braucht viele Treffen, nicht viel Zeit auf einmal. Auf der Wiese bringt gemeinsames Spielen am meisten, am Zaun unterwegs ein bisschen */
-export const FREUND = {amTag:0.17, hallo:0.05, spiel:0.06, zaun:0.05, stufen:[0.001,0.30,0.65,1], worte:['noch nie getroffen','kennt ihr','mag er','Freunde','beste Freunde']};
+   Am Tag zählt jeder nur bis `amTag`: Es braucht viele Treffen, nicht viel Zeit auf einmal. Auf der Wiese bringt gemeinsames Spielen am meisten, unterwegs am Weg ein bisschen */
+export const FREUND = {amTag:0.17, hallo:0.05, spiel:0.06, weg:0.05, stufen:[0.001,0.30,0.65,1], worte:['Fremde','Bekannte','Kumpel','Freunde','beste Freunde']};
 export const freund = (hund,name) => klemm(zahl(hund.freunde?.[name]?.p));
 export const freundStufe = p => FREUND.stufen.filter(g=>p>=g-1e-9).length;      // 0 fremd, 1 bekannt, 2 mag er, 3 Freunde, 4 beste Freunde
-/* was: hallo, spiel oder zaun. Gibt {p, war, stufe, neu: gerade eine Stufe höher} zurück */
+/* was: hallo, spiel oder weg. Gibt {p, war, stufe, neu: gerade eine Stufe höher} zurück */
 export function befreundet(hund,name,was){ const l=hund.freunde??={}, f=l[name]??={p:0,tag:'',heute:0}, war=f.p; if(f.tag!==tag()){ f.tag=tag(); f.heute=0; } const plus=Math.max(0,Math.min(FREUND[was]||0, FREUND.amTag-f.heute)); f.heute+=plus; f.p=klemm(f.p+plus); if(f.p>0.995) f.p=1; const a=freundStufe(war), b=freundStufe(f.p); return {p:f.p, war, stufe:b, neu:b>a}; }
 export const freundeVon = hund => Object.entries(hund.freunde??{}).filter(([,f])=>f.p>0).map(([name,f])=>({...NACHBARN.find(n=>n.name===name), p:f.p, stufe:freundStufe(f.p)})).filter(f=>f.fell).sort((a,b)=>b.p-a.p);
 
@@ -131,3 +131,5 @@ export function freundeAus(roh){ const aus={}; if(roh&&typeof roh==='object'&&!A
 export function draussenAus(h,jetzt=Date.now()){ h.kisten={n:klemm(Math.floor(zahl(h.kisten?.n,KISTEN.vorrat)),0,KISTEN.vorrat), am:Math.max(0,Math.min(zahl(h.kisten?.am),jetzt))}; h.fund={seit:Math.max(0,Math.floor(zahl(h.fund?.seit))), tag:String(h.fund?.tag??''), prisma:Math.max(0,Math.floor(zahl(h.fund?.prisma)))};
   const wer=Array.isArray(h.wiese?.wer)?h.wiese.wer.filter(n=>NACHBARN.some(q=>q.name===n)).slice(0,WIESE.hunde):[]; h.wiese={tag:String(h.wiese?.tag??''), wer}; h.beutel=[...new Set((Array.isArray(h.beutel)?h.beutel:['ball']).filter(id=>typeof id==='string'))].slice(0,BEUTEL); }
 export {LECKERLI, NACHBARN};
+/* ein Herz, das sich mit der Freundschaft füllt */
+export const herzBild = p => { const y=(27.5-24*klemm(p)).toFixed(1), d='M16 27.500C3 18.500 3 5.500 10 5.500c3 0 5 2 6 4.200 1-2.200 3-4.200 6-4.200 7 0 7 13-6 22z', id='hb'+Math.round(klemm(p)*100); return `<svg class="herzchen" viewBox="0 0 32 32" aria-hidden="true"><clipPath id="${id}"><path d="M0 ${y}H32V32H0z"/></clipPath><path d="${d}" fill="#f1dfcb"/><path d="${d}" fill="#e8867c" clip-path="url(#${id})"/></svg>`; };

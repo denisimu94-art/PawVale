@@ -39,8 +39,8 @@ async def karte(pg, ok):
     await js("()=>__spiel.tuerMenue.oeffne('wett')"); ok('Anfänger' in await pg.inner_text('#tuerkarte'), 'die Wettkämpfe fehlen'); await pg.wait_for_timeout(400); await pg.tap('[data-seite=gassi]'); ok(await pg.is_visible('.landkarte'), 'zurück zur Karte geht nicht'); await js("()=>__spiel.tuerMenue.zu()")
 
 # läuft n Bilder mit dem Stick (x,y) und passt auf: niemand springt, steckt ineinander, verlässt den Weg oder reißt sich los
-LAUF='''([n,x,y])=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,f=new Set(); s.joy.x=x; s.joy.y=y; const G=g.sie,H=g.ich.H; let gx=G.x,gz=G.z,hx=H.x,hz=H.z,eng=0; for(let i=0;i<n&&g.an&&g.stand==="weg";i++){ s.bildschritt(1/60); if(!isFinite(G.x+G.z+G.w+H.x+H.z+H.w+g.kam.position.x+g.kam.position.y)){ f.add("NaN"); break; } const a=Math.hypot(G.x-gx,G.z-gz), b=Math.hypot(H.x-hx,H.z-hz), d=Math.hypot(H.x-G.x,H.z-G.z); if(a>0.085) f.add("sie springt "+a.toFixed(2)); if(b>0.14) f.add("er springt "+b.toFixed(2)+" "+(g.lockt?.art??"")); if(d>2.62) f.add("die Leine ist zu lang "+d.toFixed(2)); eng=d<0.30?eng+1:0; if(eng>40) f.add("sie steht in ihm "+d.toFixed(2)); if(G.q<-2.45||G.q>3.4) f.add("neben dem Weg "+G.q.toFixed(2)); if(g.kam.position.y<0.3) f.add("Kamera im Boden"); gx=G.x; gz=G.z; hx=H.x; hz=H.z; } s.joy.x=s.joy.y=0; return {f:[...f],s:G.s,q:G.q,stand:g.stand,laeuft:g.laeuft}; }'''
-START='''async([P,mehr])=>{ const s=__spiel,h=s.stand.hund,G=await import("./gassi.js"); window.__ohneBild=1; if(s.gassi.laeuft) return "läuft noch"; Object.assign(h.zustand,{hunger:.1,durst:.1,energie:1,laune:.7,magen:0,fell:.1,...mehr}); h.schlaf.bis=0; h.gassi.bis=0; const Z=G.zeichnung(G.reichweite(h)); for(const [x,y] of P) Z.zieh({x,y}); s.gassi.los(Z.ganz); for(let i=0;i<80;i++) s.bildschritt(1/60); return s.gassi.weg.n; }'''
+LAUF='''([n,x,y])=>{ window.__ohneBild=1; const s=__spiel,g=s.gassi,f=new Set(); s.joy.x=x; s.joy.y=y; const G=g.sie,H=g.ich.H; let gx=G.x,gz=G.z,hx=H.x,hz=H.z,eng=0; for(let i=0;i<n&&g.an&&g.stand==="weg";i++){ s.bildschritt(1/60); if(!isFinite(G.x+G.z+G.w+H.x+H.z+H.w+g.kam.position.x+g.kam.position.y)){ f.add("NaN"); break; } const a=Math.hypot(G.x-gx,G.z-gz), b=Math.hypot(H.x-hx,H.z-hz), d=Math.hypot(H.x-G.x,H.z-G.z); if(a>0.085) f.add("sie springt "+a.toFixed(2)); if(b>0.14) f.add("er springt "+b.toFixed(2)+" "+(g.lockt?.art??"")); if(d>2.75) f.add("die Leine ist zu lang "+d.toFixed(2)); eng=d<0.30?eng+1:0; if(eng>40) f.add("sie steht in ihm "+d.toFixed(2)); if(G.q<-2.45||G.q>3.4) f.add("neben dem Weg "+G.q.toFixed(2)); if(g.kam.position.y<0.3) f.add("Kamera im Boden"); gx=G.x; gz=G.z; hx=H.x; hz=H.z; } s.joy.x=s.joy.y=0; return {f:[...f],s:G.s,q:G.q,stand:g.stand,laeuft:g.laeuft}; }'''
+START='''async([P,mehr])=>{ const s=__spiel,h=s.stand.hund,G=await import("./gassi.js"); window.__ohneBild=1; if(s.gassi.laeuft) return "läuft noch"; Object.assign(h.zustand,{hunger:.1,durst:.1,energie:1,laune:.7,magen:0,fell:.1,...mehr}); h.schlaf.bis=0; h.gassi.bis=0; const Z=G.zeichnung(G.reichweite(h)); for(const [x,y] of P) Z.zieh({x,y}); s.gassi.los(Z.ganz); for(let i=0;i<80;i++) s.bildschritt(1/60); if(!mehr.mit) s.gassi.liste.length=0; return s.gassi.weg.n; }'''      # ohne `mit` liegt nichts am Weg
 DORF=[[200,235],[240,230],[282,205],[292,150],[284,92],[250,70],[230,120]]; WIESE=[[126,206],[92,194],[62,186]]; WALD=[[126,206],[60,150],[30,120],[60,70],[110,60],[130,120]]
 
 async def weg(pg, ok, info):
@@ -65,6 +65,60 @@ async def weg(pg, ok, info):
     await js(START,[WALD,{}]); await lauf(900,0,-1); await pg.wait_for_timeout(100); await pg.tap('#gassiraus'); a=await js("__spiel.gassi.sie.s"); await js("()=>{__spiel.joy.y=-1; for(let i=0;i<60;i++) __spiel.bildschritt(1/60); __spiel.joy.y=0}"); ok(await js("__spiel.gassi.sie.s")==a and await pg.is_visible('#gassifrage'), 'läuft weiter, während gefragt wird'); await pg.tap('#gassifrage [data-tun=bleib]'); z=await lauf(60,0,-1); ok(z['s']>a, 'Weiterlaufen geht nicht'); await pg.tap('#gassiraus'); await pg.tap('#gassifrage [data-tun=raus]'); await js("()=>{for(let i=0;i<90;i++) __spiel.bildschritt(1/60)}"); q=await js("()=>[__spiel.gassi.laeuft,__spiel.stand.hund.gassi.bis>Date.now()+28*6e4,__spiel.stand.hund.zustand.fell]"); ok(q[0]==False and q[1] and .15<q[2]<.6, f'nach dem Aufhören: {q}')
     for t in sorted(set(alle)): ok(False, 'unterwegs: '+t)
 
+async def unterwegs(pg, ok, info):
+    """Geschenkbox, Pfütze, Müll, Häufchen, Nachbarshund: jedes mit richtigen Fingern oder an der Leine"""
+    js=pg.evaluate; lauf=lambda n,x=0,y=0: js(LAUF,[n,x,y]); G='__spiel.gassi'; alle=[]
+    async def bis(f,sek=20,y=-.45,x=0):
+        for i in range(int(sek*6)):
+            if await js(f): return True
+            alle.extend((await lauf(10,x,y))['f'])
+        return bool(await js(f))
+    async def tippe(art): await pg.touchscreen.tap(*await js("a=>{ __spiel.bildschritt(1/600); const g=__spiel.gassi,T=__THREE,e=a==='hund'?null:g.liste.find(e=>e.art===a&&!e.fertig&&e.ding); const p=a==='hund'?g.ich.objekt.position.clone().add(new T.Vector3(0,.25,0)):new T.Vector3(e.x,.1,e.z); g.kam.updateMatrixWorld(); p.project(g.kam); return [(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]; }",art)); await pg.wait_for_timeout(60)
+    async def neu(L,mehr={}):
+        n=await js(START,[DORF,{'mit':1,**mehr}]); ok(isinstance(n,(int,float)), f'geht nicht los: {n}'); await js("async L=>{ const K=await import('./klassen.js'),g=__spiel.gassi; g.liste.length=0; if(g.gast) g.gast.e=null; for(const e of L) g.liste.push(e.art==='nachbar'?{...e,wer:K.NACHBARN[2]}:e); }",L)
+        for i in range(60):
+            if await js(G+'.gast'): break
+            await pg.wait_for_timeout(100)
+    async def raus(): await js("()=>{document.getElementById('gassiraus').click(); document.querySelector('#gassifrage [data-tun=raus]').click(); for(let i=0;i<90;i++) __spiel.bildschritt(1/60)}")
+    reiz=lambda i: js("i=>{__spiel.gassi.liste[i].reizt=true}",i)
+    # Box: antippen, sie geht hin und macht auf. Der Inhalt ist sofort gespeichert, der Vorrat sinkt
+    await js("()=>{const h=__spiel.stand.haus; h.kisten={n:3,am:Date.now()}; h.fund.seit=0; h.muenzen=100; h.tasche={}; h.inventar.leckerli={}; __spiel.stand.hund.freunde={}}"); await neu([{'art':'kiste','s':13,'q':1.6},{'art':'kiste','s':24,'q':-1.7}]); await bis(G+'.sie.s>8.5'); await tippe('kiste'); ok(await bis(G+'.liste[0].fund',9,0), 'die Box geht beim Antippen nicht auf'); q=await js("()=>{const h=JSON.parse(localStorage.pawvale_haushalt); return [h.kisten.n,h.fund.seit,h.muenzen+Object.values(h.tasche).reduce((a,b)=>a+b,0),__spiel.gassi.liste[0].fund.zahl,document.getElementById('gassioben').innerText]}"); ok(q[0]==2 and q[1]==1 and q[2]==100+q[3] and str(q[3]) in q[4], f'Inhalt der Box: {q}'); await lauf(90)
+    await js("()=>{__spiel.stand.haus.kisten={n:0,am:Date.now()}}"); await bis(G+'.sie.s>20'); await bis(G+'.liste[1].fertig',14,-.45,-.42); ok(await js(G+'.liste[1].fertig&&!'+G+'.liste[1].fund'), 'eine Box ohne Vorrat gibt trotzdem etwas'); await raus()
+    # Pfütze: er springt hinein und wird schmutziger, aber nur einmal je Pfütze. Zieht sie ihn weiter, bleibt er draußen
+    await neu([{'art':'pfuetze','s':12,'q':.4,'r':.6},{'art':'pfuetze','s':40,'q':1.4,'r':.5}]); await bis(G+'.liste[0].ding'); await reiz(0); a=await js('__spiel.stand.hund.zustand.fell'); s=await js(G+'.sie.s'); ok(await bis(G+'.liste[0].nass',14), 'er springt nicht in die Pfütze'); await lauf(200); b=await js('__spiel.stand.hund.zustand.fell'); ds=await js(G+'.sie.s'); n=await js(G+'.weg.n'); ok(abs(b-a-.12-.65*(ds-s)/n)<.012, f'Pfütze macht falsch schmutzig: {b-a:.3f}')
+    await bis(G+'.sie.s>33',20,-.8,-.7); await reiz(1); await bis(G+'.sie.s>46',14,-1,-.7); ok(not await js(G+'.liste[1].nass'), 'er lässt sich nicht an der Pfütze vorbeiziehen'); await raus()
+    # Müll: rufen hilft, ziehen hilft, sonst wird ihm flau. Aufheben geht auch
+    for wie in ('rufen','ziehen','nichts','aufheben'):
+        await neu([{'art':'muell','s':14,'q':1.0,'sorte':1}]); await bis(G+'.liste[0].ding'); await js("w=>{__spiel.gassi.liste[0].reizt=w!=='aufheben'}",wie)
+        if wie=='aufheben': await bis(G+'.sie.s>10.5'); await tippe('muell'); ok(await bis(G+'.liste[0].weg',9,0), 'Müll aufheben geht nicht')
+        else:
+            ok(await bis(G+".lockt?.art==='muell'",14), 'er will nicht zum Müll'); await lauf(50)
+            if wie=='rufen': await tippe('hund'); await lauf(120)
+            elif wie=='ziehen': await lauf(200,-.5,1)
+            else: await lauf(420)
+        z=await js("()=>[__spiel.stand.hund.zustand.magen,__spiel.gassi.liste[0].fertig,__spiel.gassi.beute.muell]"); ok(z[1] and (.7<=z[0]<.95 and z[2]==1 if wie=='nichts' else z[0]<.1 and z[2]==0), f'Müll, {wie}: {z}'); await raus()
+    # Häufchen: sie muss warten, dann antippen. Bleibt es liegen, kostet es am Ende fünf Münzen
+    for putzt in (True,False):
+        await js('()=>{__spiel.stand.haus.muenzen=60}'); await neu([{'art':'haufen','s':10,'q':1.55}]); ok(await bis(G+".lockt?.art==='haufen'",14), 'er macht kein Häufchen'); a=await js(G+'.sie.s'); z=await lauf(150,0,-1); alle.extend(z['f']); ok(z['s']-a<3.6, f'sie zieht ihn dabei weiter: {z["s"]-a}'); ok(await bis(G+'.liste[0].ding',10,0), 'kein Häufchen da')
+        if putzt: await lauf(60); await tippe('haufen'); ok(await bis(G+'.liste[0].fertig',9,0), 'wegräumen geht nicht')
+        await lauf(400,0,-1); await raus(); m=await js('__spiel.stand.haus.muenzen'); ok(m==(60 if putzt else 55), f'Häufchen {"weggeräumt" if putzt else "liegen gelassen"}: {m} Münzen')
+    # Nachbarshund: stehen bleiben, dann kennen sie sich. Weiterziehen zählt nicht
+    for bleibt in (False,True):
+        await js('()=>{__spiel.stand.hund.freunde={}}'); await neu([{'art':'nachbar','s':18,'q':1.7}]); ok(await bis(G+".lockt?.art==='nachbar'",20), 'er begrüßt den Nachbarn nicht'); ok('Brownie' in await js("document.getElementById('gassioben').innerText"), 'der Name fehlt')
+        if bleibt: await lauf(330)
+        else: await lauf(260,-.4,-1)
+        q=await js("()=>__spiel.stand.hund.freunde.Brownie?.p??0"); ok((q>.04) if bleibt else q==0, f'Nachbar, {"bleibt" if bleibt else "zieht weiter"}: {q}'); await raus()
+    # ganze Runden mit allem, was der Zufall bringt, und wilden Fingern: Man kommt immer an
+    import random; w=random.Random(9); zeiten=[]
+    for k,R in enumerate((DORF,WALD,WIESE,DORF,WALD)):
+        await js("()=>{__spiel.stand.haus.kisten={n:3,am:Date.now()}}"); n=await js(START,[R,{'mit':1}]); m=0
+        while m<60*60*8:
+            wild=w.random()<.35; z=await lauf(60 if wild else 150, w.uniform(-1,1) if wild else w.uniform(-.25,.25), w.uniform(-1,.4) if wild else -w.uniform(.5,1)); alle.extend(z['f']); m+=60 if wild else 150
+            if z['stand']!='weg': break
+        ok(z['stand']!='weg', f'Runde {k} kommt nicht an, hängt bei {z["s"]:.0f} von {n}'); zeiten.append(round(m/60)); await js(LAUF.replace('g.an&&g.stand==="weg"','g.an'),[60,0,0]); await js("()=>{document.querySelector('#gassiende .weiter')?.click(); for(let i=0;i<90;i++) __spiel.bildschritt(1/60)}"); ok(not await js(G+'.laeuft'), f'Runde {k} hört nicht auf')
+    info['Sekunden je Runde']=zeiten
+    for t in sorted(set(alle)): ok(False, 'mit Ereignissen: '+t)
+
 async def spaziergang(p, TEXTPASST=None, GROESSEN=()):
     fehler=[]; info={}
     def ok(b, t):
@@ -73,4 +127,5 @@ async def spaziergang(p, TEXTPASST=None, GROESSEN=()):
     for t in await js(REGELN): ok(False, t)
     await karte(pg, ok)
     await weg(pg, ok, info)
+    await unterwegs(pg, ok, info)
     await br.close(); return info, fehler+f

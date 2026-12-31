@@ -127,7 +127,7 @@ export function baueLandschaft(){ const M=materialien(), G=formen(), szene=new T
     for(const S of alle) S.fertig(); }
 
   const L=new THREE.Vector3();
-  const S_={szene, sonne, V, abend, fest, M, band, get weg(){ return W; },
+  const S_={szene, sonne, V, abend, uM, fest, M, band, get weg(){ return W; },
     /* ein neuer Spaziergang */
     starte(weg,s){ W=weg; saat=s; feld=null; band.visible=true; },
     /* jedes Bild: wo die beiden sind (Weltpunkt), wie weit auf dem Weg, wohin der Weg zeigt */

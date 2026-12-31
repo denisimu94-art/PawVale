@@ -146,6 +146,7 @@ export const HALTUNG={
   kuschelt:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.06, nx:1.16, kx:-0.90, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // liegt, Kinn auf ihrem Schoß
   kuschelbett:{...STEHT, by:-0.113,bz:0.0,bp:-0.05, rx:0.03, cx:0.00, nx:0.58, kx:-0.28, vz:0.096,vy:-0.002,vx:0.004,vw:-1.15, hz:0.128,hy:-0.004,hx:0.030,hw:-1.42, spreiz:0.50, sx:-0.55,s2:-0.10},   // im Bett: das Kinn etwas höher, auf ihrem Bauch
   uebel:{...STEHT, by:-0.030,bz:-0.012,bp:-0.10, rx:0.30, cx:0.26, nx:0.62, kx:0.10, vz:0.010, sx:-0.62,s2:-0.15},   // ihm ist schlecht: Rücken rund, Kopf tief, Rute eingeklemmt
+  hockt:{...STEHT, by:-0.066,bz:0.012,bp:-0.52, rx:0.36, cx:0.30, nx:0.26, kx:0.02, vz:-0.010, hz:0.066,hy:0.0,hw:-0.98, spreiz:0.34,weg:0.46, sx:0.95,s2:0.25},   // macht sein Häufchen: Po tief, Rücken rund, Rute hoch
   streckt:{...STEHT, by:-0.006,bz:0.010,bp:0.40, rx:0.02, cx:-0.02, nx:-0.10, kx:-0.12, vz:0.100,vy:-0.006,vx:0.0,vw:-0.62, hz:-0.012, sx:-0.3},
 };
 
