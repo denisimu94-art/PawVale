@@ -21,7 +21,8 @@ export function trainingModus({kamera, szene, sicht, tier, haus, HUND, welpe, st
   const sorten=()=>Object.keys(LECKERLI).filter(id=>dabei(haus,id)>0);
 
   /* ---------- Streicheln als Lob: der Finger auf ihm. Wo er es nicht mag, sieht man es ihm an, und es zählt nicht ---------- */
-  function streiche(dt){ lob.wohl=Math.max(0,lob.wohl-dt); const f=finger.hand; if(!f||zeigt||wurf){ if(f) f.weg=0; if(!f) lob.weg=0; return; } const q=streichel.tast(f.x,f.y), weg=Math.min(f.weg*2*sicht.d*Math.tan(kamera.fov*Math.PI/360)/innerHeight, dt*1.3+0.004); f.weg=0; if(!q||weg<0.0005) return;
+  function streiche(dt){ lob.wohl=Math.max(0,lob.wohl-dt); const f=finger.hand; if(!f||zeigt||wurf){ if(f) f.weg=0; if(!f) lob.weg=0; return; } const q=streichel.tast(f.x,f.y), weg=Math.min(f.weg*2*sicht.d*Math.tan(kamera.fov*Math.PI/360)/innerHeight, dt*1.3+0.004); f.weg=0; if(q) streichel.fuehl(weg,dt); if(!q||weg<0.0005) return;      // fuehl: vibriert wie beim großen Streicheln, seine Pause läuft auch bei ruhigem Finger
+   
     Object.assign(lob,{wohl:0.6, zone:q.zone, seite:q.seite, doof:!!tier.petDislikeZones?.includes(q.zone)}); if(lob.doof){ lob.weg=0; return; }
     lob.weg+=weg; if((lob.herz+=weg)>0.13){ lob.herz=0; herzen.neu(q.w,Math.random()<0.5); } const l=letzter; if(l?.klappt&&!l.gelobt&&l.t<LERNEN.zuspaet){ l.t=Math.max(0,l.t-dt); if(lob.weg>=LOBT){ l.gelobt=true; const vor=offene(tier), k=koennen(tier,l.id); belohnt(tier,l.id,'lob',0,l.f); freut(0.01,'tricks',0.0004); beschrifte(l.id); weiter(vor,k,l.id); merke(); male(); } } }      // solange sie streichelt, läuft die Zeit nicht ab
 

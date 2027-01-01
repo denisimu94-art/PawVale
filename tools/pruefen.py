@@ -528,7 +528,7 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
         for d in (-10,10,28): await finger('touchMove',(x+d,y))
         await finger('touchEnd'); await lauf(6)
     async def neben_ihr(): await js('()=>__spiel.nahAn(false)'); await stell('wohnen',(-0.4,0.9),(0.5,0.7)); await lauf(60)
-    await js('()=>{__spiel.stand.hund.heute={tag:"",bindung:{}}}'); await neben_ihr(); a=await stand(); await drueber(); b=await stand()
+    await js('()=>{__spiel.stand.hund.heute={tag:"",bindung:{}}}'); await neben_ihr(); a=await stand(); await js('()=>{window.__summ=[]; navigator.vibrate=m=>{ __summ.push(m); return true; }}'); await drueber(); b=await stand(); ok(await js('__summ.length===0'), 'beim Drüberwischen vibriert es, das will Nisi erstmal nicht')
     ok(abs(b[3]-0.0005)<1e-9, f'Wischen über ihn zählt nicht: {a} {b}'); ok(abs(b[0]-a[0])+abs(b[1]-a[1])<1e-6 and abs(b[2]-a[2])<1e-6 and not await pg.is_visible('#hundmenu'), f'beim Loben läuft oder dreht sie: {a} {b}')
     await drueber(); ok((await stand())[3]==b[3], 'Loben zählt sofort noch einmal')
     for i in range(5):
@@ -1024,10 +1024,10 @@ async def tricks(pg):      # Trainieren mit echten Fingern
     # Lob mit dem Finger: Streicheln gleich danach hilft auch, aber viel weniger. Wo er es nicht mag, zählt es nicht, und zu spät auch nicht
     async def loben(warte=0, mag=True):
         await kann({'sitz':0.3}); await setz(GUT); await klappt(True); await js('m=>{ const s=__spiel; s.vorher_??=s.stand.hund.petDislikeZones; s.stand.hund.petDislikeZones=m?["tail"]:["head","ears","chin"]; }', mag); await tipp('sitz'); await lauf(8); await fertig(); await lauf(20+warte); a=await k('sitz')
-        q=await js('()=>{const s=__spiel; s.welpe.objekt.updateMatrixWorld(true); __kam.updateMatrixWorld(); const v=s.welpe.K.kopf.getWorldPosition(new __THREE.Vector3()); v.y+=0.10; v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); c=await pg.context.new_cdp_session(pg); P=lambda x: [{'x':q[0]+x,'y':q[1]}]
+        q=await js('()=>{const s=__spiel; s.welpe.objekt.updateMatrixWorld(true); __kam.updateMatrixWorld(); const v=s.welpe.K.kopf.getWorldPosition(new __THREE.Vector3()); v.y+=0.10; v.project(__kam); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}'); c=await pg.context.new_cdp_session(pg); P=lambda x: [{'x':q[0]+x,'y':q[1]}]; await js('()=>{window.__summ=[]; navigator.vibrate=m=>{ __summ.push(m); return true; }}')
         await c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':P(0)})
         for i in range(14): await c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':P(26*(1 if i%2 else -1))}); await lauf(4)
-        o=await js('__spiel.training.miene({blick:[0,0]})'); await c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await lauf(4); return round(a-0.3,4), round(await k('sitz')-a,4), o.get('anlegen',0)
+        ok(await js('__summ.length>2&&__summ.every(m=>m===7)'), f'beim Streicheln im Training vibriert es nicht: {await js("__summ")} mag={mag} warte={warte}'); o=await js('__spiel.training.miene({blick:[0,0]})'); await c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await lauf(4); return round(a-0.3,4), round(await k('sitz')-a,4), o.get('anlegen',0)
     a=await loben(); b=await loben(mag=False); c=await loben(300); info['Streicheln als Lob']=a[:2]; ok(abs(a[1]-a[0]*0.25)<0.002 and a[2]==0, f'Streicheln als Lob: {a}'); ok(b[1]==0 and b[2]>0.5, f'Streicheln, wo er es nicht mag: {b}'); ok(c[1]==0, f'Streicheln zu spät: {c}'); w=await js('__spiel.sicht.w'); await js('()=>{__spiel.stand.hund.petDislikeZones=__spiel.vorher_}')
     await ueben(True); v=await k('sitz'); await lauf(120); await pg.tap('[data-happen=keks]', force=True); await lauf(90); ok(await k('sitz')==v and await js('__spiel.stand.haus.tasche.keks')==3, 'zweites Leckerli zählt noch einmal oder kostet nichts')
     await setz({'magen':0.9}); await lauf(150); await pg.tap('[data-happen=keks]', force=True); ok(await bis('!__spiel.training.phase',12) and await bis('!!__spiel.stand.haus.fleck',25), f'zu viele Leckerli: {await js("[__spiel.hunde.name,__spiel.stand.hund.zustand.magen]")}'); await js('()=>{__spiel.stand.haus.fleck=null}')

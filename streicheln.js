@@ -91,7 +91,7 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
       head:{blick:[b[0]*0.5+s*0.12,0.42], kipp:s*0.10}, ears:{blick:[b[0]*0.4+s*0.25,0.15], kipp:s*0.30}, chin:{blick:[b[0]*0.5,0.68], lehnt:0}, chest:{blick:[b[0]*0.6,0.5], lehnt:0},
       back:{blick:[b[0]*0.4,0.55]}, belly:{blick:[b[0]*0.4,0.3]}, hind:{blick:[s*0.75,0.15], geniesst:0}, paws:{blick:[s*0.25,-0.35], geniesst:0, lehnt:0}, tail:{blick:[s*0.9,0.2], geniesst:0}}[zone]); return o; }
 
-  const S={runter, zieh, hoch, zoom, schritt, haltung, tast, herzen, kamera:0,      // kamera: von wo aus du zuerst schaust
+  const S={fuehl, runter, zieh, hoch, zoom, schritt, haltung, tast, herzen, kamera:0,      // kamera: von wo aus du zuerst schaust
     ruf(){ phase='ruf'; S.bereit=S.reichts=false; S.vorn=undefined; lage=null; }, hin(){ phase='hin'; }, los(){ phase='da'; fort=freude=wohl=stoert=aerger=0; ruhig=9; satt={}; nein=lage=null; zone=''; finger.clear(); zeig(0); }, stelle,
     ab(){ phase=''; nein=null; finger.clear(); },
     get an(){ return phase==='da'||phase==='jubel'; }, get phase(){ return phase; }, get fort(){ return fort; }, set fort(v){ fort=v; }, get freude(){ return freude; }, get liegt(){ return lage==='seite'; }, get nein(){ return nein; }, get zone(){ return zone; }, punkte:P};
