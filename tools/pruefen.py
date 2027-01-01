@@ -420,7 +420,7 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
     tipps={}
     for nein in ([],['chest']):
         await zonen(nein); await js('()=>{const s=__spiel; s.nahAn(false)}'); await stell('wohnen', (2.0,1.6), (0.3,-0.4)); await beginne('Vibration'); q=await ort_('chest'); await js('()=>{__summ.length=0}'); await finger('touchStart', q); await lauf(40); ruhig=await js('__summ.length'); await finger('touchEnd')
-        await js('()=>{__summ.length=0}'); gut=await streich('chest',1.0); tipps[str(nein)]=await js('__summ.length'); ok(gut, f'findet die Brust nicht {await S("phase")} {await S("liegt")} {await S("zone")}'); ok(ruhig==0, f'vibriert, obwohl der Finger ruht: {ruhig}'); ok(await js('__summ.every(m=>m===12)'), 'das Tippen beim Streicheln ist nicht gleichmäßig')
+        await js('()=>{__summ.length=0}'); gut=await streich('chest',1.0); tipps[str(nein)]=await js('__summ.length'); ok(gut, f'findet die Brust nicht {await S("phase")} {await S("liegt")} {await S("zone")}'); ok(ruhig==0, f'vibriert, obwohl der Finger ruht: {ruhig}'); ok(await js('__summ.every(m=>m===7)'), 'das Tippen beim Streicheln ist nicht gleichmäßig')
         await js('()=>{__summ.length=0}'); await finger('touchStart',(20,200))
         for i in range(10): await finger('touchMove',(20+i*4,200)); await lauf(3)
         await finger('touchEnd'); ok(await js('__summ.length')==0, 'vibriert neben dem Hund')

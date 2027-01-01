@@ -63,7 +63,8 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
 
   /* Vibration (Nisi, 1.1.): alle paar Zentimeter Fell ein ganz kurzes Tippen, überall gleich, damit es nicht verrät, was er mag. Herz voll: ein kleiner Freudentanz. Handys ohne Vibration merken nichts davon */
   const brumm=m=>{ try{ navigator.vibrate?.(m); }catch{} }; let strich=0, still=0;
-  function fuehl(weg,dt){ still-=dt; strich+=weg; if(strich>0.035&&still<=0){ strich=0; still=0.07; brumm(12); } }
+  function fuehl(weg,dt){ still-=dt; strich+=weg; if(strich>0.035&&still<=0){ strich=0; still=0.07; brumm(7);      // Stärke kann der Browser nicht, nur Länge: 12 war Nisi zu stark
+    } }
 
   const stelle=q=>lage==='seite'&&q.mitte?'belly':q.zone;      // liegt er auf der Seite, ist die ganze Mitte Bauch
   function streiche(q,weg,dt,wo){ zone=wo; if(Math.abs(V.copy(q.w).sub(welpe.objekt.position).dot(D.set(Math.cos(HUND.w),0,-Math.sin(HUND.w))))>0.03) seite=q.seite;
@@ -71,7 +72,7 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
       wohl=0.55; freude=klemm(freude+weg*1.5); satt[zone]=(satt[zone]||0)+weg; if(lage==='seite'&&zone==='belly') bauch=0.4;
       fort=Math.min(1,fort+weg*0.18*(0.35+0.65/(1+satt[zone]/0.9)));      // immer dieselbe Stelle bringt mit der Zeit weniger
       if((seitHerz+=weg)>0.16){ seitHerz=0; herzen.neu(q.w,freude>0.3&&Math.random()<0.6); }
-      if(fort>=1){ phase='jubel'; brumm([25,60,25,60,50]); S.kamera=sicht.w; S.schwenk?.({w:sicht.w, h:0.30, d:Math.max(sicht.d,1.75)}); for(const f of finger.values()) f.rolle='tot'; } }
+      if(fort>=1){ phase='jubel'; brumm([14,60,14,60,28]); S.kamera=sicht.w; S.schwenk?.({w:sicht.w, h:0.30, d:Math.max(sicht.d,1.75)}); for(const f of finger.values()) f.rolle='tot'; } }
     else if((stoert+=weg+dt*0.3)>0.035&&!nein){ nein={t:2.4, seite, zone}; aerger++; stoert=ruhig=0; freude=wohl=0; if(lage){ lage=null; S.kamera=sicht.w; S.vorn=undefined; }      // lag er gemütlich, setzt er sich wieder auf
       fort=Math.max(0,fort-0.03); } }
 
