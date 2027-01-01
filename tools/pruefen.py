@@ -347,6 +347,7 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
     async def lauf(n): await js('n=>{window.__ohneBild=1; const s=__spiel,H=s.HUND; for(let i=0;i<n;i++){ s.bildschritt(1/60); if(!isFinite(H.x+H.y+H.z+H.w+s.sicht.w+s.sicht.d+s.welpe.K.kopf.rotation.x)) throw Error("NaN beim Streicheln") }}', n)
     def ok(b, t):
         if not b: fehler.append('Streicheln: '+t)
+    await js('()=>{window.__summ=[]; navigator.vibrate=m=>{ __summ.push(m); return true; }}')      # Vibration mitschreiben
     S = lambda f: js('()=>__spiel.streichel.'+f)
     o = lambda: js('()=>{const s=__spiel,e=s.welpe.augen; return {lid:e.uLid.value, maul:e.uOffen.value, zunge:s.welpe.K.zunge.position.z, ohr:s.welpe.K.ohrAL.rotation.x}}')
     ort_ = lambda z: js('''z=>{const S=__spiel.streichel; let b=null,m=-1; const da=(x,y)=>{const q=S.tast(x,y); return !!q&&S.stelle(q)===z}; for(let y=80;y<innerHeight-40;y+=12) for(let x=16;x<innerWidth-16;x+=12) if(da(x,y)){ let n=0; for(const [a,c] of [[12,0],[-12,0],[0,12],[0,-12],[24,0],[-24,0]]) if(da(x+a,y+c)) n++; if(n>m){ m=n; b=[x,y]; } } return b}''', z)
@@ -393,7 +394,7 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
     zeit=0; lag=False; bind=await js('({...__spiel.stand.hund.zustand})')
     while await S('phase')=='da' and zeit<60:
         for z in (['belly','chest'] if await S('liegt') else ['chin','chest','head','hind']): await streich(z,1.0); zeit+=1; lag=lag or await S('liegt')
-    info['Sekunden bis voll']=zeit; ok(await S('phase')=='jubel', f'wird nicht voll: {await S("fort")}'); ok(lag, 'legt sich nicht hin'); hoch=0
+    info['Sekunden bis voll']=zeit; ok(await js('()=>__summ.some(m=>Array.isArray(m))'), 'volles Herz: das Handy vibriert nicht'); ok(await S('phase')=='jubel', f'wird nicht voll: {await S("fort")}'); ok(lag, 'legt sich nicht hin'); hoch=0
     for i in range(60):
         await lauf(5); hoch=max(hoch, await js('__spiel.HUND.y'))
         if not await S('phase'): break
@@ -415,6 +416,15 @@ async def streicheln(pg):      # Streicheln und Kuscheln mit echten Fingern
         await finger('touchEnd'); ok(hat, f'reagiert nicht auf eine ruhige Berührung: {z}')
     await js('()=>__spiel.nahAn(false)'); await lauf(30)
     # Bauch nicht gemocht: er legt sich nicht hin
+    # Vibration: nur beim Streichen über Fell, nicht beim Liegenlassen und nicht daneben, höchstens 15 in der Sekunde, und wo er es nicht mag, genau gleich
+    tipps={}
+    for nein in ([],['chest']):
+        await zonen(nein); await js('()=>{const s=__spiel; s.nahAn(false)}'); await stell('wohnen', (2.0,1.6), (0.3,-0.4)); await beginne('Vibration'); q=await ort_('chest'); await js('()=>{__summ.length=0}'); await finger('touchStart', q); await lauf(40); ruhig=await js('__summ.length'); await finger('touchEnd')
+        await js('()=>{__summ.length=0}'); gut=await streich('chest',1.0); tipps[str(nein)]=await js('__summ.length'); ok(gut, f'findet die Brust nicht {await S("phase")} {await S("liegt")} {await S("zone")}'); ok(ruhig==0, f'vibriert, obwohl der Finger ruht: {ruhig}'); ok(await js('__summ.every(m=>m===12)'), 'das Tippen beim Streicheln ist nicht gleichmäßig')
+        await js('()=>{__summ.length=0}'); await finger('touchStart',(20,200))
+        for i in range(10): await finger('touchMove',(20+i*4,200)); await lauf(3)
+        await finger('touchEnd'); ok(await js('__summ.length')==0, 'vibriert neben dem Hund')
+    info['Vibration je Sekunde']=tipps; ok(all(3<=n<=16 for n in tipps.values()), f'Vibration zu oft oder zu selten: {tipps}')
     await zonen(['belly']); await stell('kueche', *(await js('()=>{const z=__spiel.zimmerAlle.kueche, a=z.punkt(0,0,3), b=z.punkt(a.x+1.2,a.z+0.4,3); return [[a.x,a.z],[b.x,b.z]]}'))); await beginne('in der Küche'); await js('()=>{__spiel.streichel.fort=0.6}'); await streich('head',0.5); ok(not await S('liegt'), 'legt sich hin, obwohl er am Bauch nicht mag')
     await pg.tap('#hundknopf'); await lauf(80); ok(not await js('__spiel.nah') and await S('phase')=='', 'Zurück geht nicht')
     # in jedem Zimmer, von überall; unterwegs loslaufen bricht ab

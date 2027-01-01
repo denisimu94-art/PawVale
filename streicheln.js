@@ -61,19 +61,23 @@ export function streichelModus({kamera, rd, szene, sicht, welpe, HUND, tier, zei
   function hoch(e){ const f=finger.get(e.pointerId); if(!f) return; finger.delete(e.pointerId); if(f.rolle==='zoom') for(const g of finger.values()) g.rolle='tot'; }
   const zoom=k=>{ sicht.d=klemm(sicht.d*k,0.95,2.3); };
 
+  /* Vibration (Nisi, 1.1.): alle paar Zentimeter Fell ein ganz kurzes Tippen, überall gleich, damit es nicht verrät, was er mag. Herz voll: ein kleiner Freudentanz. Handys ohne Vibration merken nichts davon */
+  const brumm=m=>{ try{ navigator.vibrate?.(m); }catch{} }; let strich=0, still=0;
+  function fuehl(weg,dt){ still-=dt; strich+=weg; if(strich>0.035&&still<=0){ strich=0; still=0.07; brumm(12); } }
+
   const stelle=q=>lage==='seite'&&q.mitte?'belly':q.zone;      // liegt er auf der Seite, ist die ganze Mitte Bauch
   function streiche(q,weg,dt,wo){ zone=wo; if(Math.abs(V.copy(q.w).sub(welpe.objekt.position).dot(D.set(Math.cos(HUND.w),0,-Math.sin(HUND.w))))>0.03) seite=q.seite;
     if(lieb(zone)){ if(nein){ nein.t-=dt; return; }
       wohl=0.55; freude=klemm(freude+weg*1.5); satt[zone]=(satt[zone]||0)+weg; if(lage==='seite'&&zone==='belly') bauch=0.4;
       fort=Math.min(1,fort+weg*0.18*(0.35+0.65/(1+satt[zone]/0.9)));      // immer dieselbe Stelle bringt mit der Zeit weniger
       if((seitHerz+=weg)>0.16){ seitHerz=0; herzen.neu(q.w,freude>0.3&&Math.random()<0.6); }
-      if(fort>=1){ phase='jubel'; S.kamera=sicht.w; S.schwenk?.({w:sicht.w, h:0.30, d:Math.max(sicht.d,1.75)}); for(const f of finger.values()) f.rolle='tot'; } }
+      if(fort>=1){ phase='jubel'; brumm([25,60,25,60,50]); S.kamera=sicht.w; S.schwenk?.({w:sicht.w, h:0.30, d:Math.max(sicht.d,1.75)}); for(const f of finger.values()) f.rolle='tot'; } }
     else if((stoert+=weg+dt*0.3)>0.035&&!nein){ nein={t:2.4, seite, zone}; aerger++; stoert=ruhig=0; freude=wohl=0; if(lage){ lage=null; S.kamera=sicht.w; S.vorn=undefined; }      // lag er gemütlich, setzt er sich wieder auf
       fort=Math.max(0,fort-0.03); } }
 
   function schritt(dt){ herzen.schritt(dt,rd.domElement.height); if(phase!=='da') return;
     wohl=Math.max(0,wohl-dt); bauch=Math.max(0,bauch-dt); freude=Math.max(0,freude-dt/7); ruhig+=dt; stoert=Math.max(0,stoert-dt*0.02); if(nein&&(nein.t-=dt)<=0){ nein=null; stoert=0; if(aerger>=3){ S.reichts=true; S.genug?.(); return; } }      // dreimal nicht aufgepasst: jetzt reicht es ihm
-    for(const f of finger.values()) if(f.rolle==='hand'){ const q=tast(f.x,f.y); f.seit=(f.seit||0)+dt; if(q) streiche(q,Math.min(f.weg*meterJePixel()+dt*0.04,dt*1.3+0.004),dt,f.seit<0.25?f.zuerst:stelle(q)); f.weg=0; }      // am Anfang zählt die Stelle, die sie angetippt hat, auch wenn er sich darunter bewegt
+    for(const f of finger.values()) if(f.rolle==='hand'){ const q=tast(f.x,f.y); f.seit=(f.seit||0)+dt; if(q) fuehl(Math.min(f.weg*meterJePixel(),dt*1.3),dt); if(q) streiche(q,Math.min(f.weg*meterJePixel()+dt*0.04,dt*1.3+0.004),dt,f.seit<0.25?f.zuerst:stelle(q)); f.weg=0; }      // am Anfang zählt die Stelle, die sie angetippt hat, auch wenn er sich darunter bewegt
     if(!lage&&fort>0.5&&!nein&&ruhig>5&&lieb('belly')) { lage='seite'; S.kamera=sicht.w; S.vorn=undefined; S.schwenk?.({w:sicht.w, h:Math.max(sicht.h,0.58), d:Math.max(sicht.d,1.78)}); }      // jetzt wird es richtig gemütlich: er legt sich hin und zeigt den Bauch
     zeig(fort); }
 

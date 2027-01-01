@@ -66,7 +66,7 @@ const THEMEN = [
     ['Bürsten','Tipp den Pflegeschrank an und streich mit der Bürste über sein Fell, bis es glänzt. Ist er schmutzig, muss er vorher baden.'],
     ['Shampoos und Bürsten','Die einfachen hast du immer. Bessere gibt es im Katalog.']]],
   [vom('#hundmenu [data-tun=streicheln]'), 'Streicheln und Kuscheln', [
-    ['Streicheln','Streich mit dem Finger über sein Fell. Schau ihn dabei gut an, er zeigt dir, wie er es findet. Oben füllt sich ein Herz.'],
+    ['Streicheln','Streich mit dem Finger über sein Fell. Schau ihn dabei gut an, er zeigt dir, wie er es findet. Oben füllt sich ein Herz. Dein Handy vibriert dabei ganz leicht, wenn es das kann.'],
     ['Hand ist blass','Dann hat er gerade genug. Später mag er wieder.'],
     ['Kurz loben','Ist er bei dir, wisch einfach kurz über ihn, zum Beispiel wenn er das Spielzeug bringt. Er freut sich, auch auf der Spielwiese. Für die Bindung zählt das nur ein klitzekleines bisschen.'],
     ['Kuscheln','Setz dich aufs Sofa oder leg dich ins Bett. Dann ruf ihn oder tipp ihn an. Am Anfang ist er schüchtern. Je mehr er an dir hängt, desto eher kommt er von allein.']]],
