@@ -212,8 +212,9 @@ Dateien: `klassen.js`, `wettkampf.js`, `darsteller.js`, `buehne.js`, `musik.js`,
 - `foto()` macht die kleinen Bilder für Karte, Lager und Spielzeugkiste. Das Bildziel ist schon sRGB: nicht noch einmal umrechnen, sonst werden sie blass (so war es bis 30.12.).
 
 ## Töne
-Dateien: `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.js`, `radioton.js`, `musik.js`, `nahtlos.js`
+Dateien: `stumm.js`, `laute.js`, `klang.js`, `tools/laute.py`, `sounds/HERKUNFT.md`, `radio.js`, `radioton.js`, `musik.js`, `nahtlos.js`
 
+- **Ton aus** (Nisi, 1.1.): ein Knopf (`#tonknopf`, oben links in der zweiten Reihe) für alles, überall an derselben Stelle. `stumm.js`: Wer Ton macht, hängt sich an `ausgang(ac)` statt an `ac.destination`, sonst meldet sich `pruefen.py toene`. Gemerkt in `pawvale_ton`. Wer am Radio einen Song antippt, schaltet ihn wieder an.
 - **Radio von allein an** (Nisi 29.12.): `radioton.js` ist ein eigenes Modul vor `spiel.js` und spielt schon beim Laden, wo der Browser es erlaubt, sonst ab dem ersten Fingertipp. Aus oder ein anderer Song wird in `pawvale_radio` gemerkt. Kein three importieren, sonst wartet die Musik darauf.
 
 - **Musik nie über `<audio>` oder `new Audio()`** (Nisi 29.12.: ihr Handy gab beim Öffnen ständig Benachrichtigungstöne von sich): Chrome auf Android legt dafür eine „Medienwiedergabe“-Benachrichtigung an. `nahtlos.js` holt den ganzen Song, entpackt ihn (32 kHz, gut 40 MB je drei Minuten) und spielt ihn über Web Audio, das meldet nichts.

@@ -28,6 +28,7 @@ const THEMEN = [
     ['Badewanne','Baden. Tippst du sie danach noch einmal an, läuft das Wasser ab.'],
     ['Pflegeschrank im Bad','Bürsten.'],
     ['Spielzeugkiste','Spielzeug herausnehmen und wieder wegräumen.'],
+    ['Ton aus','Der Lautsprecher oben links macht alles still: Musik, Hund und Wettkampf. Noch mal tippen, und der Ton ist wieder da.'],
     ['Radio und Plattenspieler','Einen Song oder alle nacheinander hören. Falls die Musik stört: hier ausmachen.'],
     ['Regal im Schlafzimmer','Hier kommen eure Pokale hin.'],
     ['Kleiderschrank','Hautfarbe, Haarfarbe und Augenfarbe ändern, so oft du willst und immer gratis.'],

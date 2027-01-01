@@ -1,6 +1,6 @@
 // Das Radio im Zimmer: die aufsteigenden Noten und das kleine Menü zum Aussuchen. Songs, Ton und „von allein an“ stehen in radioton.js
 import * as THREE from 'three';
-import {ton, SONGS, ALLE} from './radioton.js';
+import {ton, SONGS, ALLE} from './radioton.js'; import {stumm} from './stumm.js';
 export {SONGS, ALLE};
 
 export function baueRadio(gruppe){
@@ -20,5 +20,6 @@ const PLAY='<path d="M11.200 6.300v19.400c0 1.200 1.300 1.900 2.300 1.300l14.600
 export function radioMenue({radio, waehle}){ const m=document.getElementById('radiomenu'); let seit=0;
   const knopf=(id,name,rechts,bild,jetzt)=>{ const an=radio.an&&radio.wahl===id; return `<button type="button" data-song="${id}" aria-pressed="${an}" aria-label="${name}${an?' ausschalten':' spielen'}"${jetzt?' class="jetzt"':''}><i><svg viewBox="0 0 32 32" aria-hidden="true">${an?PAUSE:bild}</svg></i><span>${name}</span><small>${rechts}</small></button>`; };
   function male(){ m.innerHTML=SONGS.map(l=>knopf(l.id,l.name,l.dauer,PLAY, radio.an&&radio.wahl===ALLE&&radio.lied===l.id)).join('')+knopf(ALLE,'Alle nacheinander','',RUND); }      // bei ALLE ist der fett, der gerade läuft
-  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; const an=b.getAttribute('aria-pressed')==='true'; m.hidden=true; waehle(an?null:b.dataset.song); });
+  m.addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||(e.isTrusted&&performance.now()-seit<350)) return; const an=b.getAttribute('aria-pressed')==='true'; m.hidden=true; if(!an) stumm(false); waehle(an?null:b.dataset.song);      // wer einen Song antippt, will ihn hören: dann geht der Ton wieder an
+  });
   return {oeffne(){ male(); m.hidden=false; seit=performance.now(); }, zu(){ m.hidden=true; }, get offen(){ return !m.hidden; }, get mass(){ return [m.offsetWidth,m.offsetHeight]; }, set ort([x,y]){ m.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`; }}; }

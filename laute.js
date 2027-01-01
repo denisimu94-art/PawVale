@@ -1,5 +1,6 @@
 // Was man vom Hund hört. Jeder Hund hat eine Stimme, die nur zuschaut, was er gerade tut (`o`, dasselbe, was hund.js bekommt): Geht das Maul zum Bellen auf, bellt es, kaut er, knuspert es.
 // Neuer Ton = Datei in sounds/ (geschnitten mit tools/laute.py), Zeile in LAUTE und die Stelle in hoer(), an der er dran ist.
+import {ausgang} from './stumm.js';
 import {schlag as klangSchlag} from './klang.js';
 /* laut: gegen die Musik (0.42 bis 0.50) abgestimmt. art: '' einmal, 'schleife' solange er es tut. teile: Stücke in Sekunden, die in zufälliger Reihenfolge kommen, damit es sich nicht wiederholt. fuge: so lange blenden zwei Stücke ineinander */
 export const LAUTE={
@@ -29,7 +30,7 @@ export function hundeLaute(){ let ac=null, uhr=null, geladen=null; const P={}, z
   let an=()=>true; const jetzt=()=>uhr?uhr():ac.currentTime, bereit=()=>ac&&(uhr?an():ac.state==='running');
 
   function stimme({hoehe=1, laut=1, nass=()=>0}={}){ let aus=null, dumpf=null, wo=-1, t=0, S=null, will='', seit=0, puste=0, gaehnt=-9, letzter=-1, schlagT=0; const vor={}, zahl={tritt:0,schlag:0};
-    function kette(){ if(aus?.context===ac) return aus; dumpf=ac.createBiquadFilter(); dumpf.type='lowpass'; aus=ac.createGain(); aus.gain.value=0; dumpf.connect(aus).connect(ac.destination); wo=-1; return aus; }
+    function kette(){ if(aus?.context===ac) return aus; dumpf=ac.createBiquadFilter(); dumpf.type='lowpass'; aus=ac.createGain(); aus.gain.value=0; dumpf.connect(aus).connect(ausgang(ac)); wo=-1; return aus; }
     function quelle(datei,wann,von,lang,g,tempo){ const b=P[datei]; if(!b) return null; const q=ac.createBufferSource(); q.buffer=b; q.playbackRate.value=tempo; q.connect(g); q.start(wann,von,lang); return q; }
     function einmal(n){ const L=LAUTE[n]; log.push([Math.round(t*100)/100,n,wo]); if(log.length>400) log.shift(); if(!bereit()) return; kette(); let i=Math.random()*L.dateien.length|0; if(i===letzter) i=(i+1)%L.dateien.length; letzter=i; const g=ac.createGain(), j=jetzt(); g.gain.value=L.laut*laut; g.connect(dumpf); quelle(L.dateien[i],j,0,9,g,hoehe*(n==='bellen'?zufall(0.97,1.05):zufall(0.98,1.02))); if(S?.g) { S.g.gain.setTargetAtTime(S.laut*0.25,j,0.02); S.g.gain.setTargetAtTime(S.laut,j+0.35,0.15); } }
     /* ein gerechnetes Geräusch, in `spaeter` Sekunden */

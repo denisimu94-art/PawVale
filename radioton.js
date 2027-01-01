@@ -1,6 +1,6 @@
 // Was aus dem Radio kommt. Läuft als eigenes Modul vor spiel.js, damit die Musik schon auf dem Ladebildschirm anfängt (Nisi, 29.12.): darum hier nichts aus three.
 // Sie ist von allein an, bis man sie am Radio ausmacht. Neuer Song = Datei in sounds/ und eine Zeile in SONGS (raus und ab: siehe nahtlos.js)
-import {nahtlos} from './nahtlos.js';
+import {nahtlos} from './nahtlos.js'; import {ausgang} from './stumm.js';
 
 /* laut: gleicht aus, dass die Aufnahmen verschieden laut sind. Der erste spielt, solange niemand etwas anderes gewählt hat */
 export const SONGS = [
@@ -17,7 +17,7 @@ export const ton = (() => {
   const such=id=>SONGS.find(l=>l.id===id), naechstes=l=>wahl===ALLE?SONGS[(SONGS.indexOf(l)+1)%SONGS.length]:such(wahl);
   /* Zu hören ist erst ab spiel() */
   function wecke(id){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return;
-    if(!ac){ ac=new A(); laut=ac.createGain(); laut.gain.value=0; laut.connect(ac.destination); kette=nahtlos(ac,laut,{naechstes, pegel:l=>l.laut, gewechselt:l=>{ lied=l; }}); }
+    if(!ac){ ac=new A(); laut=ac.createGain(); laut.gain.value=0; laut.connect(ausgang(ac)); kette=nahtlos(ac,laut,{naechstes, pegel:l=>l.laut, gewechselt:l=>{ lied=l; }}); }
     if(ac.state!=='running') ac.resume(); if(!an) kette.lade(such(id)??lied).catch(()=>{}); }
   /* was gerade schon läuft, fängt beim Umschalten nicht von vorn an */
   function spiel(w=wahl){ const lief=an, l=such(w)??lied; wahl=w; an=true; if(!kette||(lief&&l===lied)) return; lied=l;
