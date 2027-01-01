@@ -527,7 +527,7 @@ let woT=0, flott=1;
 /* wen sie anschaut: den, mit dem sie gerade etwas macht, sonst den nächsten. Den, den sie schon anschaut, behält sie, bis ein anderer deutlich näher ist */
 let schautWen=null; function schautAn(x,z){ if(rudel.length<2||ego()||gebe.an) return schautWen=gebe.an&&gebe.wem||dran; const weit=q=>q.HUND.ort===ort?Math.hypot(q.HUND.x-x,q.HUND.z-z)-(q===schautWen?0.4:0):99; return schautWen=rudel.reduce((a,b)=>weit(b)<weit(a)?b:a); }
 function bildschritt(dt){
-  zeit.value += dt; if(wett?.schritt(dt)||gassi?.schritt(dt)) return; if(tuerWar&&!anDerTuer()&&!tuerMenue.offen) tuerWar=false; wanne(dt); NAEPFE.g?.userData.napf?.zeige(stand.haus.napf,dt); REGAL.g?.userData.pokale.zeige(stand.haus.pokale); kissen(dt); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
+  zeit.value += dt; if(wett?.schritt(dt)) return; if(gassi?.schritt(dt)){ const n=gassi.nimmNass(); for(const q of rudel){ if(n&&q.tier===gassi.tier) q.fell.nassGanz=n; q.fell.schritt(dt,q.tier.zustand.fell,q.tier.zustand.glanz,rd.domElement.height); } return; }      // draußen wird das Fell auch nass, schmutzig und wieder trocken if(tuerWar&&!anDerTuer()&&!tuerMenue.offen) tuerWar=false; wanne(dt); NAEPFE.g?.userData.napf?.zeige(stand.haus.napf,dt); REGAL.g?.userData.pokale.zeige(stand.haus.pokale); kissen(dt); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
   let {x,y} = steuer(), l = Math.hypot(x,y), tempo = 0; if(schaut()) x=y=l=0; if(l<=0.12) flott=1;
   if(warte && l<=0.12) warte=false;
   if(l>0.12 && !warte){ gang=null; lage=null; nahAn(false); schenk.ab(); gebe.ab(); wisch.ab(); }
@@ -568,7 +568,7 @@ function bildschritt(dt){
   if(zuschau && (l>0.12 || lage || (gang&&!gang.napf) || ((zuschau.t+=dt)>0.5 && !rudel.some(q=>['fressen','trinken'].includes(q.hunde?.name))))) zuschau=null; else if(zuschau){ ZU.x=zuschau.x; ZU.z=zuschau.z; }
   zuschauT+=((zuschau?1:0)-zuschauT)*(1-Math.exp(-2.5*dt)); const zk=0.45*krault, zn=0.6*zuschauT;
   const mitte = streichel?.an&&streichel.liegt ? 0.10 : 0;      // liegt er auf der Seite, rückt der Kopf mit ins Bild
-  schrankSchritt(dt); ziel.lerp(schrankWahl.offen ? Z1.set(ich.x,0.98,ich.z) : nah&&HUND.ort!==ort ? Z1.copy(welpe.objekt.position).setY(HUND.y+0.40) : nah ? Z1.set(HUND.x+Math.sin(HUND.w)*mitte, HUND.y+(streichel?.an ? (streichel.liegt||HUND.platz ? 0.22 : 0.34) : bade?.an ? 0.36 : buerste?.an ? 0.32 : training?.an ? 0.16 : 0.40), HUND.z+Math.cos(HUND.w)*mitte) : Z1.set(fx+(HUND.x-fx)*zk+(ZU.x-fx)*zn, 0.8-0.25*zn, fz+(HUND.z-fz)*zk+(ZU.z-fz)*zn), Math.min(1,dt*(ego()||rest?4:6)));
+  schrankSchritt(dt); ziel.lerp(schrankWahl.offen ? Z1.set(ich.x,0.98,ich.z) : nah&&HUND.ort!==ort ? Z1.copy(welpe.objekt.position).setY(HUND.y+0.40) : nah ? Z1.set(HUND.x+Math.sin(HUND.w)*mitte, HUND.y+(streichel?.an ? (streichel.liegt||HUND.platz ? 0.22 : 0.34) : bade?.an ? 0.36 : buerste?.an ? 0.32 : training?.an ? 0.16 : 0.40), HUND.z+Math.cos(HUND.w)*mitte) : Z1.set(fx+(HUND.x-fx)*zk+(ZU.x-fx)*zn, 0.8-0.25*zn, fz+(HUND.z-fz)*zk+(ZU.z-fz)*zn), Math.min(1,dt*(ego()||rest?4:schaut()?8:6)));
   if((woT-=dt)<0 && hunde){ woT=0.35; const w=$('wo'), t='🐾 '+(rudel.length>1 ? heisst()+' ' : '')+(hunde.da ? hunde.text : hunde.text+' · '+WO[HUND.ort]); if(w.textContent!==t) w.textContent=t; w.hidden=false; }
   zeichne(dt); }
 function zeichne(dt){

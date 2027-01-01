@@ -88,7 +88,7 @@ export function vergeht(hund, sek){
    Zu Hause staubt es langsam ein (`ZEHRT`, echte Stunden), auch wenn die App zu ist, und nie weiter als bis `zuhause`. Draußen wird er richtig schmutzig: schmutzig(hund,'spaziergang') und so weiter.
    Nach jedem Spaziergang ist er deutlich schmutzig, davon sinkt die Laune in ein paar Minuten, und mit schlechter Laune geht er nicht wieder raus (Nisi, 29.12.): keineLust(). Danach `pruefen.py baden` rechnen lassen. */
 export const FELL = {zuhause:0.6, sauber:0.25, glanz:0.4, schmutzig:0.5, juckt:0.8};      // ab sauber „Normal“, ab schmutzig „Schmutzig“, ab juckt „Sehr schmutzig“ · bis glanz kann er gebürstet „Glänzend“ sein
-export const SCHMUTZ = {spaziergang:0.65, pfuetze:0.12, frisbee:0.35, agility:0.30};      // einmal davon, die Pfütze zählt zum Spaziergang dazu
+export const SCHMUTZ = {spaziergang:0.65, pfuetze:0.12, buddeln:0.12, frisbee:0.35, agility:0.30};      // einmal davon, die Pfütze zählt zum Spaziergang dazu
 const dreckig = z => z.fell>=FELL.schmutzig;
 export const glaenzt = z => z.fell<FELL.glanz&&z.glanz>=0.5;
 const staubt = (hund, h, wann) => { const z=hund.zustand; if(z.fell<FELL.zuhause) z.fell=Math.min(FELL.zuhause, z.fell+h*ZEHRT[wann].fell*Math.min(hund.pflege.staub, z.glanz>=0.5?GLATT:1)); z.glanz=klemm(z.glanz-h*ZEHRT[wann].glanz*hund.pflege.matt); };
