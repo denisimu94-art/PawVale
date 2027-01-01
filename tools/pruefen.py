@@ -1217,9 +1217,10 @@ async def toene(pg):      # Hundelaute: sind alle da, kommen sie zur richtigen Z
     # Der Schalter für alles (stumm.js): jeder Ton hängt daran, er bleibt beim Neuladen, und ein Song am Radio macht ihn wieder an
     for d in sorted(pathlib.Path(__file__).resolve().parent.parent.glob('*.js')):
         if d.name!='stumm.js' and '.destination' in d.read_text(encoding='utf8'): fehler.append(f'Töne: {d.name} geht am Ton-Schalter vorbei, ausgang(ac) aus stumm.js nehmen')
-    M="async()=>{const m=await import('./stumm.js'); return [m.istStumm(),...m.reglerStand()]}"; await js("()=>{for(const m of document.querySelectorAll('#radiomenu,#pfoten')) m.hidden=true}"); a=await js(M)
-    await pg.tap('#tonknopf'); await pg.wait_for_timeout(450); b=await js(M); ok(len(a)>1 and not a[0] and b[0] and max(b[1:])<0.01 and await js("localStorage.pawvale_ton")=='aus', f'der Ton geht nicht überall aus: {a} {b}')
-    await js("()=>{const b=document.createElement('button'); b.dataset.song='rug'; b.setAttribute('aria-pressed','false'); document.getElementById('radiomenu').append(b); b.click(); b.remove()}"); await pg.wait_for_timeout(450); c=await js(M); ok(not c[0] and min(c[1:])>0.99, f'ein Song am Radio macht den Ton nicht wieder an: {c}'); info['Ton aus, an']=[b,c]
+    await js("""async()=>{ const m=await import('./stumm.js'); window.__mess=[]; for(const [ac,g] of m.alleRegler()){ await ac.resume(); const c=ac.createConstantSource(), a=ac.createAnalyser(); c.offset.value=.001; c.connect(g); g.connect(a); c.start(); __mess.push([c,a,g]); } }"""); await pg.wait_for_timeout(300)      # ein unhörbarer Messton durch jeden Regler
+    M="async()=>{const m=await import('./stumm.js'), b=new Float32Array(2048); return [m.istStumm(),...__mess.map(([c,a])=>{ a.getFloatTimeDomainData(b); return Math.max(...b.map(Math.abs)); })]}"; await js("()=>{for(const m of document.querySelectorAll('#radiomenu,#pfoten,#tuer')) m.hidden=true}"); a=await js(M)
+    await pg.tap('#tonknopf'); await pg.wait_for_timeout(450); b=await js(M); ok(len(a)>1 and not a[0] and b[0] and max(b[1:])<1e-5 and await js("localStorage.pawvale_ton")=='aus', f'der Ton geht nicht überall aus: {a} {b}')
+    await js("()=>{const b=document.createElement('button'); b.dataset.song='rug'; b.setAttribute('aria-pressed','false'); document.getElementById('radiomenu').append(b); b.click(); b.remove()}"); await pg.wait_for_timeout(450); c=await js(M); ok(not c[0] and min(c[1:])>5e-4 and min(a[1:])>5e-4, f'ein Song am Radio macht den Ton nicht wieder an: {c}'); info['Ton aus, an']=[b,c]; await js("()=>{ for(const [c,a,g] of __mess){ c.stop(); c.disconnect(); g.disconnect(a); } delete window.__mess; }")
     return info, fehler
 
 async def taufen(pg, name):      # beim ersten Start wird nach dem Namen gefragt
@@ -1238,7 +1239,7 @@ async def speichern(pg):
     await pg.add_init_script('if(sessionStorage.frisch){ localStorage.clear(); delete sessionStorage.frisch }'); await js('sessionStorage.frisch=1'); await neu()     # nur hier im Test: frisch anfangen
     ok(await pg.is_visible('#taufe') and await pg.is_disabled('#taufe button'), 'keine Namensfrage beim ersten Start'); await taufen(pg, 'Erstname')
     ok(await pg.inner_text('#muenzen span')=='100', 'Startgeld ist nicht 100')
-    ok(await js('[...document.querySelectorAll("button")].filter(b=>b.checkVisibility()).map(b=>b.id).join()')=='taschenknopf,pinselknopf,pfotenknopf', 'auf dem Bildschirm liegen andere Knöpfe als Pinsel und Pfote')
+    ok(await js('[...document.querySelectorAll("button")].filter(b=>b.checkVisibility()).map(b=>b.id).join()')=='tonknopf,taschenknopf,pinselknopf,pfotenknopf', 'auf dem Bildschirm liegen andere Knöpfe als Ton, Tasche, Pinsel und Pfote')
 
     # Zustände folgen dem Verhalten
     z = await js('()=>{const s=__spiel; s.stand.hund.zustand.durst=0.9; s.hunde.mach("trinken"); return 1}'); await lauf(60*30)
