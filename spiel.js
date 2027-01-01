@@ -527,7 +527,8 @@ let woT=0, flott=1;
 /* wen sie anschaut: den, mit dem sie gerade etwas macht, sonst den nächsten. Den, den sie schon anschaut, behält sie, bis ein anderer deutlich näher ist */
 let schautWen=null; function schautAn(x,z){ if(rudel.length<2||ego()||gebe.an) return schautWen=gebe.an&&gebe.wem||dran; const weit=q=>q.HUND.ort===ort?Math.hypot(q.HUND.x-x,q.HUND.z-z)-(q===schautWen?0.4:0):99; return schautWen=rudel.reduce((a,b)=>weit(b)<weit(a)?b:a); }
 function bildschritt(dt){
-  zeit.value += dt; if(wett?.schritt(dt)) return; if(gassi?.schritt(dt)){ const n=gassi.nimmNass(); for(const q of rudel){ if(n&&q.tier===gassi.tier) q.fell.nassGanz=n; q.fell.schritt(dt,q.tier.zustand.fell,q.tier.zustand.glanz,rd.domElement.height); } return; }      // draußen wird das Fell auch nass, schmutzig und wieder trocken if(tuerWar&&!anDerTuer()&&!tuerMenue.offen) tuerWar=false; wanne(dt); NAEPFE.g?.userData.napf?.zeige(stand.haus.napf,dt); REGAL.g?.userData.pokale.zeige(stand.haus.pokale); kissen(dt); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
+  zeit.value += dt; if(wett?.schritt(dt)) return; if(gassi?.schritt(dt)){ const n=gassi.nimmNass(); for(const q of rudel){ if(n&&q.tier===gassi.tier) q.fell.nassGanz=n; q.fell.schritt(dt,q.tier.zustand.fell,q.tier.zustand.glanz,rd.domElement.height); } return; }      // draußen wird das Fell auch nass, schmutzig und wieder trocken
+  if(tuerWar&&!anDerTuer()&&!tuerMenue.offen) tuerWar=false; wanne(dt); NAEPFE.g?.userData.napf?.zeige(stand.haus.napf,dt); REGAL.g?.userData.pokale.zeige(stand.haus.pokale); kissen(dt); if(pinsel.an){ pinsel.schritt(dt); return zeichne(dt); }
   let {x,y} = steuer(), l = Math.hypot(x,y), tempo = 0; if(schaut()) x=y=l=0; if(l<=0.12) flott=1;
   if(warte && l<=0.12) warte=false;
   if(l>0.12 && !warte){ gang=null; lage=null; nahAn(false); schenk.ab(); gebe.ab(); wisch.ab(); }
